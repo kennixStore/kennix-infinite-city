@@ -1980,7 +1980,7 @@ const raceGates = raceRoute.map((z,i)=>{
 const vehicleCatalog = [
  {id:"sport",name:"KX Sport",className:"SPORT",paint:[0.92,0.93,0.95],acceleration:12.5,maxSpeed:42,handling:1.0,braking:1.0,grip:1.0,owned:true},
  {id:"muscle",name:"Vortex GT",className:"MUSCLE",paint:[0.52,0.075,0.035],acceleration:13.8,maxSpeed:39,handling:0.88,braking:1.12,grip:.91,owned:false},
- {id:"suv",name:"VORGEN GX",className:"LUXURY 4×4",paint:[0.18,0.23,0.2],acceleration:9.2,maxSpeed:32,handling:0.78,braking:1.28,grip:1.18,owned:false},
+ {id:"suv",name:"VORGEN GX",className:"LUXURY 4×4",paint:[0.025,0.032,0.045],acceleration:9.2,maxSpeed:32,handling:0.78,braking:1.28,grip:1.18,owned:false},
  {id:"hyper",name:"Apex R",className:"HYPER",paint:[0.04,0.32,0.38],acceleration:16.5,maxSpeed:50,handling:1.12,braking:1.08,grip:1.06,owned:false}
 ];
 const savedGarage=(()=>{try{return JSON.parse(localStorage.getItem("kxic-garage")||"{}")}catch{return {}}})();
@@ -2019,7 +2019,7 @@ for(const child of [...car.children]){
 function buildVehicleModel(vehicle){
  const root=new pc.Entity(vehicle.id+" detailed vehicle model");car.addChild(root);
  const bodyMat=makeMat(vehicle.paint,.78,.2), trimMat=makeMat([.018,.022,.028],.45,.25);
- bodyMat.metalness=.28;bodyMat.shininess=58;bodyMat.clearCoat=.84;bodyMat.clearCoatGloss=.94;bodyMat.useMetalness=true;bodyMat.update();
+ bodyMat.metalness=vehicle.id==="suv"?.62:.28;bodyMat.shininess=vehicle.id==="suv"?82:58;bodyMat.clearCoat=.94;bodyMat.clearCoatGloss=.98;bodyMat.useMetalness=true;bodyMat.update();
  const glassMat=makeMat([.025,.095,.14],.52,.1), chromeMat=makeMat([.38,.42,.46],.85,.18);
  glassMat.clearCoat=.96;
  glassMat.clearCoatGloss=.99;
@@ -2129,10 +2129,10 @@ function buildVehicleModel(vehicle){
  const roofY=cabinTopY+.025;
  const roofLength=kind==="suv"?length*.48:kind==="muscle"?length*.25:kind==="hyper"?length*.23:length*.29;
  const roofPanel=block("Painted roof panel",[0,roofY,cabinZ],[width*cabinRoofFactor,.09,roofLength],bodyMat,root);paintParts.push(roofPanel);
- const frontScreen=block("Front windscreen",[0,.99,cabinZ-length*.205],[width*.7,.42,.055],glassMat,root);
- frontScreen.setLocalEulerAngles(-20,0,0);
- const rearScreen=block("Rear windscreen",[0,.99,cabinZ+length*.205],[width*.68,.38,.055],glassMat,root);
- rearScreen.setLocalEulerAngles(20,0,0);
+ const frontScreen=block("Front windscreen",[0,kind==="suv"?1.43:.99,cabinZ-length*.205],[width*(kind==="suv"?.76:.7),kind==="suv"?.5:.42,.055],glassMat,root);
+ frontScreen.setLocalEulerAngles(kind==="suv"?-5:-20,0,0);
+ const rearScreen=block("Rear windscreen",[0,kind==="suv"?1.43:.99,cabinZ+length*.205],[width*(kind==="suv"?.74:.68),kind==="suv"?.48:.38,.055],glassMat,root);
+ rearScreen.setLocalEulerAngles(kind==="suv"?5:20,0,0);
  // Interior details are deliberately visible through the glazing in chase view.
  const interiorMat=makeMat([.035,.043,.05],.18,.72);
  const seatMat=makeMat([.075,.082,.09],.08,.82);
@@ -2156,7 +2156,7 @@ function buildVehicleModel(vehicle){
  block("Digital instrument screen",[-.43,.99,cabinZ-.69],[.29,.12,.025],frontSignatureMat,root);
  block("Centre infotainment display",[0,.86,cabinZ-.23],[.4,.25,.045],glassMat,root);
  block("Infotainment screen glow",[0,.86,cabinZ-.258],[.31,.16,.012],frontSignatureMat,root);
- if(kind==="suv"){const suvRoof=block("SUV roof",[0,1.48,.05],[width*.82,.13,length*.4],bodyMat,root);paintParts.push(suvRoof);}
+ if(kind==="suv"){const suvRoof=block("VORGEN GX floating roof",[0,1.83,.05],[width*.9,.14,length*.47],bodyMat,root);paintParts.push(suvRoof);}
  if(kind==="muscle") {
   block("Bonnet power bulge",[0,.73,-1.12],[.72,.22,1.05],trimMat,root);
   block("Rear spoiler wing",[0,1.02,1.82],[2.05,.12,.34],chromeMat,root);
@@ -2167,8 +2167,16 @@ function buildVehicleModel(vehicle){
   for(const side of [-1,1]) block("Hyper side intake",[side*1.02,.56,.25],[.09,.25,.82],trimMat,root);
  }
  if(kind==="suv"){
-  for(const side of [-1,1]) block("Roof rail",[side*.86,1.57,.05],[.08,.12,1.75],chromeMat,root);
-  block("SUV rear spare detail",[0,.9,2.22],[.85,.72,.16],trimMat,root);
+  for(const side of [-1,1]){
+   block("VORGEN GX roof rail",[side*.96,1.78,.05],[.075,.09,1.9],chromeMat,root);
+   block("VORGEN GX side step",[side*1.19,.22,.05],[.13,.12,2.7],trimMat,root);
+   block("VORGEN GX squared wheel arch",[side*1.12,.42,-1.28],[.13,.76,1.12],trimMat,root);
+   block("VORGEN GX squared rear wheel arch",[side*1.12,.42,1.28],[.13,.76,1.12],trimMat,root);
+  }
+  const spare=block("VORGEN GX rear mounted spare tyre",[0,.93,length*.5+.16],[.78,.22,.78],trimMat,root,"cylinder");spare.setLocalEulerAngles(90,0,0);
+  const spareRim=block("VORGEN GX spare alloy",[0,.93,length*.5+.285],[.48,.045,.48],chromeMat,root,"cylinder");spareRim.setLocalEulerAngles(90,0,0);
+  block("VORGEN GX spare wheel hub",[0,.93,length*.5+.32],[.14,.05,.14],mats.metal,root,"cylinder").setLocalEulerAngles(90,0,0);
+  block("VORGEN GX rear door handle",[.62,1.05,length*.5+.1],[.22,.06,.045],chromeMat,root);
  }
  for(const side of [-1,1]){
   block("Wheel arch trim front",[side*width*.48,.42,-1.28],[.12,.72,1.05],trimMat,root);
@@ -2258,10 +2266,17 @@ function buildVehicleModel(vehicle){
  block("Lower air intake",[0,.25,-length*.5-.07],[1.45,.12,.08],trimMat,root);
  // Give each class its own front-end identity instead of reusing one grille.
  if(kind==="suv"){
-  block("SUV upright grille",[0,.48,-length*.5-.105],[.9,.42,.075],chromeMat,root);
-  for(let bar=-3;bar<=3;bar++)block("SUV vertical grille bar",[bar*.115,.48,-length*.5-.15],[.025,.34,.025],mats.metal,root);
-  const skid=block("SUV brushed skid plate",[0,.19,-length*.5-.15],[1.55,.12,.16],chromeMat,root);
-  block("SUV raised bumper guard",[0,.34,-length*.5-.12],[1.82,.12,.14],trimMat,root);
+  block("VORGEN GX upright grille surround",[0,.59,-length*.5-.105],[.88,.62,.09],trimMat,root);
+  block("VORGEN GX signature grille",[0,.59,-length*.5-.16],[.7,.5,.045],chromeMat,root);
+  for(let bar=-3;bar<=3;bar++)block("VORGEN GX vertical grille slat",[bar*.105,.59,-length*.5-.19],[.025,.43,.025],mats.metal,root);
+  for(const side of [-1,1]){
+   const bezel=block("VORGEN GX round headlamp bezel",[side*.78,.72,-length*.5-.12],[.45,.09,.45],chromeMat,root,"cylinder");bezel.setLocalEulerAngles(90,0,0);
+   const lamp=block("VORGEN GX round LED headlamp",[side*.78,.72,-length*.5-.16],[.34,.12,.34],frontSignatureMat,root,"cylinder");lamp.setLocalEulerAngles(90,0,0);
+   block("VORGEN GX front indicator",[side*1.02,.91,-length*.5-.08],[.18,.1,.12],amberMat,root);
+  }
+  block("VORGEN GX brushed skid plate",[0,.19,-length*.5-.17],[1.65,.14,.18],chromeMat,root);
+  block("VORGEN GX raised bumper guard",[0,.35,-length*.5-.14],[1.9,.14,.16],trimMat,root);
+  block("VORGEN GX squared bonnet edge",[0,.99,-length*.5+.12],[width*.82,.1,.22],bodyMat,root);
  }else if(kind==="muscle"){
   const scoop=block("Muscle car bonnet scoop",[0,.66,-1.12],[.72,.17,.72],trimMat,root);
   block("Muscle wide grille",[0,.45,-length*.5-.145],[1.35,.23,.045],chromeMat,root);
