@@ -1923,7 +1923,7 @@ for (const junctionZ of [-43, 39]) {
   }
 }
 
-const raceRoute = [-15,-39,-64];
+const raceRoute = [-24,-62,-100,-138,-176,-214];
 
 // Authored CC0 AI opponents for the street sprint.
 const raceOpponents=[];
@@ -1957,12 +1957,17 @@ function resetRaceOpponents(){
  });
 }
 function updateRaceOpponents(dt){
- if(!raceActive)return;
- raceOpponents.forEach(opponent=>{
+ if(!raceActive||raceCountdownEnd>performance.now())return;
+ const playerProgress=Math.max(0,19-car.getPosition().z);
+ raceOpponents.forEach((opponent,index)=>{
   if(!opponent||opponent.finished)return;
-  opponent.currentSpeed+=(opponent.spec.speed-opponent.currentSpeed)*Math.min(1,dt*1.15);
+  const aiProgress=19-opponent.z;
+  const gap=playerProgress-aiProgress;
+  const pace=opponent.spec.speed+(gap>18?2.4:gap< -18?-1.8:0);
+  opponent.currentSpeed+=(pace-opponent.currentSpeed)*Math.min(1,dt*1.15);
   opponent.z-=opponent.currentSpeed*dt;
-  const x=opponent.spec.x+Math.sin((19-opponent.z)*.035)*.22;
+  const laneShift=Math.sin((19-opponent.z)*.025+index)*.42;
+  const x=opponent.spec.x+laneShift;
   opponent.entity.setPosition(x,.06,opponent.z);
   opponent.wheels.forEach(wheel=>wheel.rotateLocal(opponent.currentSpeed*dt*105,0,0));
   if(opponent.z<=raceRoute[raceRoute.length-1]-2)opponent.finished=true;
@@ -1993,7 +1998,7 @@ let selectedVehicle=vehicleCatalog.find(v=>v.id===savedGarage.vehicle&&v.owned)|
 let selectedPaint=Array.isArray(savedGarage.paint)?savedGarage.paint:selectedVehicle.paint;
 // Migrate the original near-black starter paint to the new pearl-white default.
 if(selectedVehicle.id==="sport"&&selectedPaint.length===3&&selectedPaint[0]<.08&&selectedPaint[1]<.12&&selectedPaint[2]<.18){selectedPaint=[.92,.93,.95];}
-let cameraMode="chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);
+let cameraMode="chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);
 const garagePaints=[{name:"Pearl White",rgb:[.92,.93,.95]},{name:"Midnight",rgb:[.035,.07,.12]},{name:"Crimson",rgb:[.52,.045,.035]},{name:"Ocean",rgb:[.035,.22,.42]},{name:"Silver",rgb:[.48,.5,.52]},{name:"Gold",rgb:[.55,.34,.08]}];
 function saveGarage(){localStorage.setItem("kxic-garage",JSON.stringify({vehicle:selectedVehicle.id,paint:selectedPaint}))}
 function updateVehicleUnlocks(){
@@ -2633,7 +2638,7 @@ async function requestLandscapeMode(){
  updateOrientationPrompt();
 }
 gameOverlay.querySelector("#start-drive").addEventListener("click",()=>{requestLandscapeMode();raceActive=false;raceGates.forEach(g=>g.enabled=false);hideGarage()});
-gameOverlay.querySelector("#start-race").addEventListener("click",()=>{requestLandscapeMode();raceActive=true;raceCheckpoint=0;raceStart=performance.now();raceGates.forEach((g,i)=>g.enabled=i===0);const q=car.getPosition();q.x=0;q.z=19;car.setPosition(q);speed=0;lateralSpeed=0;resetRaceOpponents();hideGarage()});
+gameOverlay.querySelector("#start-race").addEventListener("click",()=>{requestLandscapeMode();raceActive=true;raceCheckpoint=0;raceStart=0;raceCountdownEnd=performance.now()+3200;raceGates.forEach((g,i)=>g.enabled=i===0);const q=car.getPosition();q.x=0;q.z=19;car.setPosition(q);speed=0;lateralSpeed=0;resetRaceOpponents();hideGarage()});
 gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage()});
 
 const fuelLabel=document.createElement("div");fuelLabel.className="fuel-status";fuelLabel.textContent="FUEL 100%";document.querySelector("#game-stage").appendChild(fuelLabel);
@@ -3872,8 +3877,36 @@ app.on("update", dt => {
   drivenDistance+=Math.abs(speed)*dt;const distanceBucket=Math.floor(drivenDistance/10);if(distanceBucket!==lastDistanceSave){lastDistanceSave=distanceBucket;try{localStorage.setItem("kxic-distance",String(Math.floor(drivenDistance)))}catch{}}
   missionStatusLabel.textContent=`LEVEL ${playerLevel} • ${playerXP} XP • `+(drivenDistance<500?`CITY DRIVE ${Math.min(500,Math.floor(drivenDistance))}/500 M`:"CITY DRIVE COMPLETE");
    updateRaceOpponents(dt);
-  if(raceActive){const target=raceRoute[raceCheckpoint];if(target!==undefined&&Math.abs(p.z-target)<2.4&&Math.abs(p.x)<5.8){raceGates[raceCheckpoint].enabled=false;raceCheckpoint++;if(raceCheckpoint<raceRoute.length)raceGates[raceCheckpoint].enabled=true;else{raceActive=false;const elapsed=(performance.now()-raceStart)/1000;playerXP+=300;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);try{localStorage.setItem("kxic-xp",String(playerXP))}catch{}updateVehicleUnlocks();if(!bestRace||elapsed<bestRace){bestRace=elapsed;localStorage.setItem("kxic-best-race",String(bestRace))}showGarage("SPRINT COMPLETE",`Time: ${elapsed.toFixed(2)}s • +300 XP • ${playerXP} XP total`)}}}
-  raceStatusLabel.textContent=raceActive?`STREET SPRINT • CHECKPOINT ${raceCheckpoint+1}/3 • ${((performance.now()-raceStart)/1000).toFixed(1)}s`:"";
+  if(raceActive){
+   const now=performance.now();
+   if(raceCountdownEnd>now){
+    const count=Math.max(1,Math.ceil((raceCountdownEnd-now)/1000));
+    raceStatusLabel.textContent=count===1?"GO!":`RACE STARTS IN ${count}`;
+   }else{
+    if(!raceStart)raceStart=now;
+    const target=raceRoute[raceCheckpoint];
+    if(target!==undefined&&Math.abs(p.z-target)<2.8&&Math.abs(p.x)<5.8){
+     raceGates[raceCheckpoint].enabled=false;raceCheckpoint++;
+     if(raceCheckpoint<raceRoute.length)raceGates[raceCheckpoint].enabled=true;
+     else{
+      raceActive=false;
+      const elapsed=(now-raceStart)/1000;
+      const playerProgress=19-p.z;
+      const rank=1+raceOpponents.filter(op=>op&&19-op.z>playerProgress).length;
+      const reward=rank===1?500:rank===2?350:250;
+      playerXP+=reward;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);
+      try{localStorage.setItem("kxic-xp",String(playerXP))}catch{}
+      updateVehicleUnlocks();
+      if(!bestRace||elapsed<bestRace){bestRace=elapsed;localStorage.setItem("kxic-best-race",String(bestRace))}
+      showGarage("SPRINT COMPLETE",`POSITION ${rank}/3 • ${elapsed.toFixed(2)}s • +${reward} XP • ${playerXP} XP total`);
+     }
+    }
+    const playerProgress=Math.max(0,19-p.z);
+    const position=1+raceOpponents.filter(op=>op&&19-op.z>playerProgress).length;
+    const progress=Math.min(100,Math.round(playerProgress/233*100));
+    raceStatusLabel.textContent=`STREET SPRINT • P${position}/3 • CHECKPOINT ${raceCheckpoint+1}/${raceRoute.length} • ${progress}% • ${((now-raceStart)/1000).toFixed(1)}s`;
+   }
+  }else raceStatusLabel.textContent="";
   // Smooth follow camera to reduce sudden movement on mobile.
   // Speed-sensitive chase framing opens the view at high speed without
   // making low-speed city driving feel distant or difficult to control.
