@@ -3549,6 +3549,27 @@ app.on("update", dt => {
         }
       }
     }
+    // Drive the scanned character's real walk/idle clips from movement state.
+    // This prevents the rig from walking in place while the pedestrian is stopped.
+    if(pedestrian.importedModel?.anim?.baseLayer&&pedestrian.animationClips?.length){
+      const desiredState=walkRate>0.04?"walk":"idle";
+      if(pedestrian.animationState!==desiredState){
+        const clipName=pedestrian.animationClips.find(name=>name.toLowerCase().includes(desiredState))
+          ||pedestrian.animationClips[0];
+        if(clipName){
+          pedestrian.importedModel.anim.baseLayer.play(clipName);
+          pedestrian.animationState=desiredState;
+        }
+      }
+    }
+    // Turn the character in the direction it is actually travelling, including
+    // when a sidewalk walker reaches an endpoint and reverses direction.
+    if(!pedestrian.activity&&(!pedestrian.crossing||!pedestrian.crossing.waiting)){
+      const facing=pedestrian.axis==="z"
+        ?(pedestrian.direction>0?0:180)
+        :(pedestrian.direction>0?90:-90);
+      pedestrian.entity.setEulerAngles(0,facing,0);
+    }
     pedestrian.phase+=dt*(walkRate===0?1.2:5.2);
     const swing=Math.sin(pedestrian.phase)*(walkRate===0?.08:.42);
     pedestrian.legs[0].setLocalEulerAngles(swing*55,0,0);
@@ -3875,6 +3896,8 @@ function loadPhotorealisticPedestrians(){
       }
       person.importedModel=model;
       person.realisticModel=model;
+      person.animationClips=clipNames;
+      person.animationState=chosen&&chosen.toLowerCase().includes("walk")?"walk":"idle";
     });
   });
 }
