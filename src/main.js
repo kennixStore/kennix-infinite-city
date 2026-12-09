@@ -2167,8 +2167,46 @@ function buildVehicleModel(vehicle){
   for(const side of [-1,1]) block("Hyper side intake",[side*1.02,.56,.25],[.09,.25,.82],trimMat,root);
  }
  if(kind==="suv"){
+  // VORGEN GX front fascia: a bespoke upright luxury 4x4 face.
+  const grilleMat=makeMat([.025,.032,.038],.68,.24);
+  const grilleEdgeMat=makeMat([.42,.36,.22],.78,.2);
+  const headlampRingMat=makeMat([.16,.18,.2],.72,.22);
+  const headlampLensMat=makeMat([.78,.86,.92],.12,.12);
+  headlampLensMat.emissive=new pc.Color(.28,.34,.4);headlampLensMat.update();
+  block("VORGEN GX full width front bumper",[0,.31,-length*.49],[width*.96,.28,.34],trimMat,root);
+  block("VORGEN GX brushed bumper accent",[0,.43,-length*.505],[width*.72,.045,.035],grilleEdgeMat,root);
+  block("VORGEN GX upright grille surround",[0,.66,-length*.505],[.98,.62,.09],grilleEdgeMat,root);
+  block("VORGEN GX dark grille inset",[0,.66,-length*.535],[.86,.51,.055],grilleMat,root);
+  for(let slat=-3;slat<=3;slat++){
+   block("VORGEN GX vertical grille slat",[slat*.115,.66,-length*.555],[.035,.46,.035],grilleEdgeMat,root);
+  }
+  for(const side of [-1,1]){
+   const lampX=side*.83;
+   const lampOuter=block("VORGEN GX round headlamp bezel",[lampX,.72,-length*.505],[.34,.34,.09],headlampRingMat,root,"cylinder");
+   lampOuter.setLocalEulerAngles(90,0,0);
+   const lampInner=block("VORGEN GX round LED headlamp",[lampX,.72,-length*.55],[.245,.245,.055],headlampLensMat,root,"cylinder");
+   lampInner.setLocalEulerAngles(90,0,0);
+   block("VORGEN GX amber front marker",[side*1.08,.66,-length*.51],[.09,.2,.045],amberMat,root);
+   block("VORGEN GX bonnet edge detail",[side*.79,.91,-length*.31],[.045,.035,.66],grilleEdgeMat,root);
+   block("VORGEN GX front recovery point",[side*.82,.24,-length*.54],[.18,.12,.12],grilleEdgeMat,root);
+  }
+  block("VORGEN GX lower front air intake",[0,.29,-length*.555],[.72,.105,.045],grilleMat,root);
+  block("VORGEN GX rear bumper",[0,.31,length*.49],[width*.94,.25,.3],trimMat,root);
+  block("VORGEN GX rear tailgate panel",[0,1.02,length*.505],[1.18,.9,.07],bodyMat,root);
+  block("VORGEN GX rear window",[0,1.43,length*.51],[1.22,.42,.045],glassMat,root);
+  block("VORGEN GX rear wiper",[0,1.25,length*.54],[.62,.035,.035],trimMat,root);
   for(const side of [-1,1]){
    block("VORGEN GX roof rail",[side*.96,1.78,.05],[.075,.09,1.9],chromeMat,root);
+   block("VORGEN GX side step",[side*1.19,.22,.05],[.13,.12,2.7],trimMat,root);
+   block("VORGEN GX squared wheel arch",[side*1.12,.42,-1.28],[.13,.76,1.12],trimMat,root);
+   block("VORGEN GX squared rear wheel arch",[side*1.12,.42,1.28],[.13,.76,1.12],trimMat,root);
+  }
+  const spare=block("VORGEN GX rear mounted spare tyre",[0,.93,length*.5+.16],[.78,.22,.78],trimMat,root,"cylinder");spare.setLocalEulerAngles(90,0,0);
+  const spareRim=block("VORGEN GX spare alloy",[0,.93,length*.5+.285],[.48,.045,.48],chromeMat,root,"cylinder");spareRim.setLocalEulerAngles(90,0,0);
+  block("VORGEN GX spare wheel hub",[0,.93,length*.5+.32],[.14,.05,.14],mats.metal,root,"cylinder").setLocalEulerAngles(90,0,0);
+  block("VORGEN GX rear door handle",[.62,1.05,length*.5+.1],[.22,.06,.045],chromeMat,root);
+ }
+,[side*.96,1.78,.05],[.075,.09,1.9],chromeMat,root);
    block("VORGEN GX side step",[side*1.19,.22,.05],[.13,.12,2.7],trimMat,root);
    block("VORGEN GX squared wheel arch",[side*1.12,.42,-1.28],[.13,.76,1.12],trimMat,root);
    block("VORGEN GX squared rear wheel arch",[side*1.12,.42,1.28],[.13,.76,1.12],trimMat,root);
