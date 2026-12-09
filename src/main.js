@@ -1978,10 +1978,13 @@ const raceGates = raceRoute.map((z,i)=>{
 });
 
 const vehicleCatalog = [
- {id:"sport",name:"KX Sport",className:"SPORT",paint:[0.92,0.93,0.95],acceleration:12.5,maxSpeed:42,handling:1.0,braking:1.0,grip:1.0,owned:true},
- {id:"muscle",name:"Vortex GT",className:"MUSCLE",paint:[0.52,0.075,0.035],acceleration:13.8,maxSpeed:39,handling:0.88,braking:1.12,grip:.91,owned:false},
- {id:"suv",name:"VORGEN GX",className:"LUXURY 4×4",paint:[0.025,0.032,0.045],acceleration:9.2,maxSpeed:32,handling:0.78,braking:1.28,grip:1.18,owned:false},
- {id:"hyper",name:"Apex R",className:"HYPER",paint:[0.04,0.32,0.38],acceleration:16.5,maxSpeed:50,handling:1.12,braking:1.08,grip:1.06,owned:false}
+ {id:"sport",modelKind:"sedan",name:"ELVARO S",className:"LUXURY SEDAN",paint:[.62,.66,.7],acceleration:12.8,maxSpeed:43,handling:1.02,braking:1.05,grip:1.02,owned:true},
+ {id:"suv",modelKind:"suv",name:"VORGEN GX",className:"LUXURY 4×4",paint:[.025,.032,.045],acceleration:9.2,maxSpeed:32,handling:.78,braking:1.28,grip:1.18,owned:false},
+ {id:"lexora",modelKind:"crossover",name:"LEXORA X7",className:"LUXURY CROSSOVER",paint:[.9,.9,.86],acceleration:10.8,maxSpeed:37,handling:.91,braking:1.12,grip:1.1,owned:false},
+ {id:"highlander",modelKind:"familySUV",name:"TERRANO H8",className:"FAMILY SUV",paint:[.035,.095,.2],acceleration:10.2,maxSpeed:35,handling:.86,braking:1.16,grip:1.12,owned:false},
+ {id:"hilux",modelKind:"pickup",name:"RAVOK T",className:"4×4 PICKUP",paint:[.34,.37,.39],acceleration:9.8,maxSpeed:34,handling:.8,braking:1.22,grip:1.2,owned:false},
+ {id:"landcruiser",modelKind:"offroad",name:"MONTERO LX",className:"FULL-SIZE OFF-ROAD SUV",paint:[.075,.16,.105],acceleration:9.4,maxSpeed:33,handling:.76,braking:1.25,grip:1.24,owned:false},
+ {id:"hyper",modelKind:"hyper",name:"VELTRIX R",className:"SUPERCAR",paint:[.62,.025,.018],acceleration:17.2,maxSpeed:53,handling:1.16,braking:1.12,grip:1.08,owned:false}
 ];
 const savedGarage=(()=>{try{return JSON.parse(localStorage.getItem("kxic-garage")||"{}")}catch{return {}}})();
 const savedUnlocks=(()=>{try{return JSON.parse(localStorage.getItem("kxic-unlocked")||'["sport"]')}catch{return ["sport"]}})();
@@ -1994,7 +1997,7 @@ let cameraMode="chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(loc
 const garagePaints=[{name:"Pearl White",rgb:[.92,.93,.95]},{name:"Midnight",rgb:[.035,.07,.12]},{name:"Crimson",rgb:[.52,.045,.035]},{name:"Ocean",rgb:[.035,.22,.42]},{name:"Silver",rgb:[.48,.5,.52]},{name:"Gold",rgb:[.55,.34,.08]}];
 function saveGarage(){localStorage.setItem("kxic-garage",JSON.stringify({vehicle:selectedVehicle.id,paint:selectedPaint}))}
 function updateVehicleUnlocks(){
- const thresholds={muscle:500,suv:1500,hyper:3000};
+ const thresholds={lexora:500,highlander:900,hilux:1300,landcruiser:1800,suv:2300,hyper:3000};
  vehicleCatalog.forEach(vehicle=>{
   const threshold=thresholds[vehicle.id];
   if(threshold&&playerXP>=threshold)vehicle.owned=true;
@@ -2033,13 +2036,13 @@ function buildVehicleModel(vehicle){
  reverseMat=makeMat([.9,.94,1],.08,.18);reverseMat.emissive=new pc.Color(.72,.82,1);reverseMat.update();
  reverseOffMat=makeMat([.34,.37,.4],.08,.28);
  const wheelList=[],paintParts=[],indicators=[],reverseLamps=[];
- const kind=vehicle.id;
- const caliperMat=makeMat(kind==="muscle"?[.72,.045,.018]:kind==="hyper"?[.025,.22,.62]:kind==="suv"?[.68,.48,.08]:[.62,.055,.035],.62,.28);
+ const kind=vehicle.modelKind||vehicle.id;
+ const caliperMat=makeMat(kind==="muscle"?[.72,.045,.018]:kind==="hyper"?[.025,.22,.62]:["suv","offroad","pickup"].includes(kind)?[.68,.48,.08]:[.62,.055,.035],.62,.28);
  const tyreTreadMat=makeMat([.045,.05,.055],.08,.9);
  let steeringWheel;
- const width=kind==="suv"?2.3:kind==="muscle"?2.18:kind==="hyper"?2.02:2.08;
- const length=kind==="suv"?4.72:kind==="muscle"?4.55:kind==="hyper"?4.35:4.25;
- const height=kind==="suv"?1.18:kind==="muscle"?.68:.55;
+ const width=kind==="suv"||kind==="offroad"?2.34:kind==="familySUV"?2.22:kind==="crossover"?2.16:kind==="pickup"?2.12:kind==="muscle"?2.18:kind==="hyper"?2.02:2.08;
+ const length=kind==="offroad"?4.95:kind==="suv"?4.72:kind==="familySUV"?4.86:kind==="crossover"?4.68:kind==="pickup"?5.28:kind==="muscle"?4.55:kind==="hyper"?4.35:4.78;
+ const height=["suv","offroad","familySUV","crossover","pickup"].includes(kind)?1.12:kind==="muscle"?.68:kind==="hyper"?.48:.55;
  const body=block("Vehicle base body",[0,.48,0],[width,height,length],bodyMat,root);
  body.enabled=false;
  // Authored-style procedural shell: a flattened underfloor, broad shoulders,
@@ -2047,7 +2050,7 @@ function buildVehicleModel(vehicle){
  const bodyEntity=new pc.Entity("Sculpted vehicle body shell");
  const bodyMesh=new pc.Mesh(app.graphicsDevice);
  const bodyPositions=[],bodyIndices=[];
- const bodyStations=kind==="suv"?[
+ const bodyStations=["suv","offroad","familySUV","crossover","pickup"].includes(kind)?[
   [-length*.5,width*.38,.28],[-length*.47,width*.46,.38],[-length*.38,width*.49,.48],[-length*.2,width*.5,.5],[length*.2,width*.5,.5],[length*.38,width*.48,.46],[length*.47,width*.44,.38],[length*.5,width*.36,.28]
  ]:[
   [-length*.5,width*.22,.23],[-length*.47,width*.31,.31],[-length*.39,width*.39,.38],[-length*.25,width*.46,.43],[-length*.08,width*.49,.45],[length*.17,width*.48,.44],[length*.34,width*.43,.4],[length*.44,width*.35,.34],[length*.5,width*.23,.24]
@@ -2091,13 +2094,13 @@ function buildVehicleModel(vehicle){
  root.addChild(bodyEntity);
  paintParts.push(bodyEntity);
  const hood=block("Sculpted bonnet",[0,.48+height*.53,-length*.29],[width*.91,.16,length*.34],bodyMat,root);paintParts.push(hood);
- const cabinHeight=kind==="suv"?1.18:kind==="muscle"?.58:.72;
- const cabinZ=kind==="suv"?.02:kind==="muscle"?.12:-.05;
+ const cabinHeight=["suv","offroad","familySUV","crossover"].includes(kind)?1.12:kind==="pickup"?.92:kind==="muscle"?.58:.72;
+ const cabinZ=["suv","offroad","familySUV","crossover"].includes(kind)?.02:kind==="pickup"?-.18:kind==="muscle"?.12:-.05;
  // Lofted cabin shell: tapered pillars, a narrower roof and a model-specific roofline.
  const cabinBaseY=.57,cabinTopY=cabinBaseY+cabinHeight;
- const cabinFrontZ=cabinZ-length*(kind==="suv"?.235:kind==="muscle"?.17:.205);
- const cabinRearZ=cabinZ+length*(kind==="suv"?.235:kind==="muscle"?.17:.205);
- const cabinRoofFactor=kind==="suv"?.9:kind==="muscle"?.76:kind==="hyper"?.68:.73;
+ const cabinFrontZ=cabinZ-length*(["suv","offroad","familySUV","crossover"].includes(kind)?.235:kind==="pickup"?.19:kind==="muscle"?.17:.205);
+ const cabinRearZ=cabinZ+length*(["suv","offroad","familySUV","crossover"].includes(kind)?.235:kind==="pickup"?.18:kind==="muscle"?.17:.205);
+ const cabinRoofFactor=["suv","offroad","familySUV","crossover"].includes(kind)?.9:kind==="pickup"?.84:kind==="muscle"?.76:kind==="hyper"?.68:.73;
  const cabinStations=[
   [cabinFrontZ,width*.31,width*.31,cabinBaseY,cabinTopY-(kind==="suv"?.08:.16)],
   [cabinFrontZ+length*.055,width*.385,width*.34,cabinBaseY,cabinTopY],
@@ -2127,7 +2130,7 @@ function buildVehicleModel(vehicle){
  root.addChild(cabin);
  // Painted roof follows the reduced cabin width and unique roof length.
  const roofY=cabinTopY+.025;
- const roofLength=kind==="suv"?length*.48:kind==="muscle"?length*.25:kind==="hyper"?length*.23:length*.29;
+ const roofLength=["suv","offroad","familySUV","crossover"].includes(kind)?length*.48:kind==="pickup"?length*.34:kind==="muscle"?length*.25:kind==="hyper"?length*.23:length*.29;
  const roofPanel=block("Painted roof panel",[0,roofY,cabinZ],[width*cabinRoofFactor,.09,roofLength],bodyMat,root);paintParts.push(roofPanel);
  const frontScreen=block("Front windscreen",[0,kind==="suv"?1.43:.99,cabinZ-length*.205],[width*(kind==="suv"?.76:.7),kind==="suv"?.5:.42,.055],glassMat,root);
  frontScreen.setLocalEulerAngles(kind==="suv"?-5:-20,0,0);
@@ -2157,6 +2160,35 @@ function buildVehicleModel(vehicle){
  block("Centre infotainment display",[0,.86,cabinZ-.23],[.4,.25,.045],glassMat,root);
  block("Infotainment screen glow",[0,.86,cabinZ-.258],[.31,.16,.012],frontSignatureMat,root);
  if(kind==="suv"){const suvRoof=block("VORGEN GX floating roof",[0,1.83,.05],[width*.9,.14,length*.47],bodyMat,root);paintParts.push(suvRoof);}
+ if(["suv","offroad","familySUV","crossover"].includes(kind)){const roof=block(vehicle.name+" painted roof",[0,cabinTopY+.035,cabinZ],[width*.88,.11,length*.47],bodyMat,root);paintParts.push(roof);}
+ if(kind==="pickup"){
+  // Separate open cargo bed, raised bed rails and tailgate define a pickup silhouette.
+  block("RAVOK T open cargo bed floor",[0,.72,length*.285],[width*.82,.12,length*.32],trimMat,root);
+  for(const side of [-1,1]){
+   block("RAVOK T cargo bed side rail",[side*width*.405,.91,length*.285],[.12,.48,length*.34],bodyMat,root);
+   block("RAVOK T wheel arch flare",[side*width*.49,.43,length*.27],[.16,.78,1.18],trimMat,root);
+   block("RAVOK T side step",[side*width*.52,.22,-.08],[.14,.14,1.55],chromeMat,root);
+  }
+  block("RAVOK T tailgate",[0,.83,length*.47],[width*.83,.52,.12],bodyMat,root);
+  block("RAVOK T rear sports bar",[0,1.28,.42],[width*.78,.08,.08],chromeMat,root);
+ }else if(kind==="offroad"){
+  block("MONTERO LX raised roof rails",[0,cabinTopY+.13,cabinZ],[width*.78,.09,length*.5],chromeMat,root);
+  block("MONTERO LX front bull bar",[0,.38,-length*.54],[width*.86,.16,.22],chromeMat,root);
+  block("MONTERO LX rear spare wheel",[0,1.02,length*.52],[.76,.22,.76],trimMat,root,"cylinder").setLocalEulerAngles(90,0,0);
+  for(const side of [-1,1])block("MONTERO LX high-clearance side step",[side*width*.53,.22,0],[.15,.13,2.7],trimMat,root);
+ }else if(kind==="familySUV"){
+  block("TERRANO H8 roof spoiler",[0,cabinTopY+.08,length*.245],[width*.72,.1,.34],bodyMat,root);
+  block("TERRANO H8 rear hatch glass",[0,cabinTopY-.22,length*.45],[width*.62,.38,.055],glassMat,root);
+  for(const side of [-1,1])block("TERRANO H8 roof rail",[side*width*.39,cabinTopY+.12,cabinZ],[.055,.07,length*.43],chromeMat,root);
+ }else if(kind==="crossover"){
+  block("LEXORA X7 floating roof",[0,cabinTopY+.035,cabinZ],[width*.78,.085,length*.42],bodyMat,root);
+  block("LEXORA X7 rear roof spoiler",[0,cabinTopY+.1,length*.25],[width*.68,.09,.3],trimMat,root);
+  for(const side of [-1,1])block("LEXORA X7 chrome window sweep",[side*width*.4,1.32,cabinZ],[.045,.045,length*.36],chromeMat,root);
+ }else if(kind==="sedan"){
+  block("ELVARO S panoramic glass roof",[0,cabinTopY+.035,cabinZ],[width*.72,.055,length*.34],glassMat,root);
+  block("ELVARO S rear deck lip",[0,.83,length*.43],[width*.68,.08,.24],bodyMat,root);
+  for(const side of [-1,1])block("ELVARO S chrome lower door blade",[side*width*.51,.34,.1],[.045,.07,length*.48],chromeMat,root);
+ }
  if(kind==="muscle") {
   block("Bonnet power bulge",[0,.73,-1.12],[.72,.22,1.05],trimMat,root);
   block("Rear spoiler wing",[0,1.02,1.82],[2.05,.12,.34],chromeMat,root);
@@ -2257,8 +2289,8 @@ function buildVehicleModel(vehicle){
  }
  // Each wheel is a single pivot: tyre, brake disc, rim and spokes now
  // rotate and steer together instead of leaving the alloy details frozen.
- const tyreDiameter=kind==="suv"?.92:kind==="muscle"?.76:kind==="hyper"?.66:.72;
- const tyreWidth=kind==="suv"?.43:kind==="muscle"?.36:kind==="hyper"?.29:.33;
+ const tyreDiameter=["suv","offroad"].includes(kind)?1.02:["familySUV","crossover","pickup"].includes(kind)?.88:kind==="muscle"?.76:kind==="hyper"?.66:.72;
+ const tyreWidth=["suv","offroad","pickup"].includes(kind)?.46:["familySUV","crossover"].includes(kind)?.39:kind==="muscle"?.36:kind==="hyper"?.29:.33;
  const wheelZ=length*.33;
  for(const z of [-wheelZ,wheelZ]){
   for(const side of [-1,1]){
@@ -2284,7 +2316,7 @@ function buildVehicleModel(vehicle){
    block("Machined alloy rim",[rimX,0,0],[rimDiameter,tyreWidth*.22,rimDiameter],chromeMat,wheelPivot,"cylinder").setLocalEulerAngles(0,0,90);
    block("Brake disc",[side*tyreWidth*.43,0,0],[rimDiameter*.78,.045,rimDiameter*.78],mats.metal,wheelPivot,"cylinder").setLocalEulerAngles(0,0,90);
    block("Wheel centre cap",[rimX+side*.035,0,0],[.12,.075,.12],mats.paint,wheelPivot,"cylinder").setLocalEulerAngles(0,0,90);
-   const spokeCount=kind==="suv"?6:kind==="muscle"?5:kind==="hyper"?10:7;
+   const spokeCount=["suv","offroad"].includes(kind)?6:kind==="pickup"?8:kind==="familySUV"?7:kind==="crossover"?10:kind==="muscle"?5:kind==="hyper"?10:7;
    for(let spoke=0;spoke<spokeCount;spoke++){
     const angle=spoke*Math.PI*2/spokeCount;
     const spokeWidth=kind==="hyper"?.032:kind==="muscle"?.065:.045;
@@ -2401,7 +2433,6 @@ for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
 // CC0 authored vehicle assets from tevy.dev. LOD1 balances visual detail and mobile cost.
 const importedVehicleFiles = {
  sport: "https://tevy.dev/models/family-sedan/v1/lod1.glb",
- muscle: "https://tevy.dev/models/muscle-car/v1/lod1.glb",
  hyper: "https://tevy.dev/models/supercar/v2/lod1.glb"
 };
 let importedVehiclesReady = false;
