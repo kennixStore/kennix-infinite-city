@@ -1980,7 +1980,7 @@ const raceGates = raceRoute.map((z,i)=>{
 const vehicleCatalog = [
  {id:"sport",name:"KX Sport",className:"SPORT",paint:[0.92,0.93,0.95],acceleration:12.5,maxSpeed:42,handling:1.0,braking:1.0,grip:1.0,owned:true},
  {id:"muscle",name:"Vortex GT",className:"MUSCLE",paint:[0.52,0.075,0.035],acceleration:13.8,maxSpeed:39,handling:0.88,braking:1.12,grip:.91,owned:false},
- {id:"suv",name:"Ranger X",className:"SUV",paint:[0.18,0.23,0.2],acceleration:9.2,maxSpeed:32,handling:0.78,braking:1.28,grip:1.18,owned:false},
+ {id:"suv",name:"VORGEN GX",className:"LUXURY 4×4",paint:[0.18,0.23,0.2],acceleration:9.2,maxSpeed:32,handling:0.78,braking:1.28,grip:1.18,owned:false},
  {id:"hyper",name:"Apex R",className:"HYPER",paint:[0.04,0.32,0.38],acceleration:16.5,maxSpeed:50,handling:1.12,braking:1.08,grip:1.06,owned:false}
 ];
 const savedGarage=(()=>{try{return JSON.parse(localStorage.getItem("kxic-garage")||"{}")}catch{return {}}})();
@@ -2037,9 +2037,9 @@ function buildVehicleModel(vehicle){
  const caliperMat=makeMat(kind==="muscle"?[.72,.045,.018]:kind==="hyper"?[.025,.22,.62]:kind==="suv"?[.68,.48,.08]:[.62,.055,.035],.62,.28);
  const tyreTreadMat=makeMat([.045,.05,.055],.08,.9);
  let steeringWheel;
- const width=kind==="suv"?2.25:kind==="muscle"?2.18:kind==="hyper"?2.02:2.08;
- const length=kind==="suv"?4.65:kind==="muscle"?4.55:kind==="hyper"?4.35:4.25;
- const height=kind==="suv"?1.05:kind==="muscle"?.68:.55;
+ const width=kind==="suv"?2.3:kind==="muscle"?2.18:kind==="hyper"?2.02:2.08;
+ const length=kind==="suv"?4.72:kind==="muscle"?4.55:kind==="hyper"?4.35:4.25;
+ const height=kind==="suv"?1.18:kind==="muscle"?.68:.55;
  const body=block("Vehicle base body",[0,.48,0],[width,height,length],bodyMat,root);
  body.enabled=false;
  // Authored-style procedural shell: a flattened underfloor, broad shoulders,
@@ -2047,16 +2047,10 @@ function buildVehicleModel(vehicle){
  const bodyEntity=new pc.Entity("Sculpted vehicle body shell");
  const bodyMesh=new pc.Mesh(app.graphicsDevice);
  const bodyPositions=[],bodyIndices=[];
- const bodyStations=[
-  [-length*.5,width*.22,.23],
-  [-length*.47,width*.31,.31],
-  [-length*.39,width*.39,.38],
-  [-length*.25,width*.46,.43],
-  [-length*.08,width*.49,.45],
-  [length*.17,width*.48,.44],
-  [length*.34,width*.43,.4],
-  [length*.44,width*.35,.34],
-  [length*.5,width*.23,.24]
+ const bodyStations=kind==="suv"?[
+  [-length*.5,width*.38,.28],[-length*.47,width*.46,.38],[-length*.38,width*.49,.48],[-length*.2,width*.5,.5],[length*.2,width*.5,.5],[length*.38,width*.48,.46],[length*.47,width*.44,.38],[length*.5,width*.36,.28]
+ ]:[
+  [-length*.5,width*.22,.23],[-length*.47,width*.31,.31],[-length*.39,width*.39,.38],[-length*.25,width*.46,.43],[-length*.08,width*.49,.45],[length*.17,width*.48,.44],[length*.34,width*.43,.4],[length*.44,width*.35,.34],[length*.5,width*.23,.24]
  ];
  const ringSegments=20;
  bodyStations.forEach(([z,halfWidth,halfHeight])=>{
@@ -2097,13 +2091,13 @@ function buildVehicleModel(vehicle){
  root.addChild(bodyEntity);
  paintParts.push(bodyEntity);
  const hood=block("Sculpted bonnet",[0,.48+height*.53,-length*.29],[width*.91,.16,length*.34],bodyMat,root);paintParts.push(hood);
- const cabinHeight=kind==="suv"?1.05:kind==="muscle"?.58:.72;
+ const cabinHeight=kind==="suv"?1.18:kind==="muscle"?.58:.72;
  const cabinZ=kind==="suv"?.02:kind==="muscle"?.12:-.05;
  // Lofted cabin shell: tapered pillars, a narrower roof and a model-specific roofline.
  const cabinBaseY=.57,cabinTopY=cabinBaseY+cabinHeight;
  const cabinFrontZ=cabinZ-length*(kind==="suv"?.235:kind==="muscle"?.17:.205);
  const cabinRearZ=cabinZ+length*(kind==="suv"?.235:kind==="muscle"?.17:.205);
- const cabinRoofFactor=kind==="suv"?.79:kind==="muscle"?.76:kind==="hyper"?.68:.73;
+ const cabinRoofFactor=kind==="suv"?.9:kind==="muscle"?.76:kind==="hyper"?.68:.73;
  const cabinStations=[
   [cabinFrontZ,width*.31,width*.31,cabinBaseY,cabinTopY-(kind==="suv"?.08:.16)],
   [cabinFrontZ+length*.055,width*.385,width*.34,cabinBaseY,cabinTopY],
@@ -2133,7 +2127,7 @@ function buildVehicleModel(vehicle){
  root.addChild(cabin);
  // Painted roof follows the reduced cabin width and unique roof length.
  const roofY=cabinTopY+.025;
- const roofLength=kind==="suv"?length*.39:kind==="muscle"?length*.25:kind==="hyper"?length*.23:length*.29;
+ const roofLength=kind==="suv"?length*.48:kind==="muscle"?length*.25:kind==="hyper"?length*.23:length*.29;
  const roofPanel=block("Painted roof panel",[0,roofY,cabinZ],[width*cabinRoofFactor,.09,roofLength],bodyMat,root);paintParts.push(roofPanel);
  const frontScreen=block("Front windscreen",[0,.99,cabinZ-length*.205],[width*.7,.42,.055],glassMat,root);
  frontScreen.setLocalEulerAngles(-20,0,0);
@@ -2217,8 +2211,8 @@ function buildVehicleModel(vehicle){
  }
  // Each wheel is a single pivot: tyre, brake disc, rim and spokes now
  // rotate and steer together instead of leaving the alloy details frozen.
- const tyreDiameter=kind==="suv"?.78:kind==="muscle"?.76:kind==="hyper"?.66:.72;
- const tyreWidth=kind==="suv"?.39:kind==="muscle"?.36:kind==="hyper"?.29:.33;
+ const tyreDiameter=kind==="suv"?.92:kind==="muscle"?.76:kind==="hyper"?.66:.72;
+ const tyreWidth=kind==="suv"?.43:kind==="muscle"?.36:kind==="hyper"?.29:.33;
  const wheelZ=length*.33;
  for(const z of [-wheelZ,wheelZ]){
   for(const side of [-1,1]){
@@ -2355,7 +2349,6 @@ for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
 const importedVehicleFiles = {
  sport: "https://tevy.dev/models/family-sedan/v1/lod1.glb",
  muscle: "https://tevy.dev/models/muscle-car/v1/lod1.glb",
- suv: "https://tevy.dev/models/suv/v1/lod1.glb",
  hyper: "https://tevy.dev/models/supercar/v2/lod1.glb"
 };
 let importedVehiclesReady = false;
