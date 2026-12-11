@@ -411,7 +411,7 @@ export function createCircuitVisuals(pc, app, track) {
         {x,y:pose.y+.155,z},{x:3.65,y:.035,z:5.2},gridPaint);
       slot.setEulerAngles(0,yaw,0);
       const front = box(pc,root,"Grid position front marker",
-        {x,y:pose.y+.18,z:z+Math.cos(pose.tangent)*2.25},
+        {x:x+Math.sin(pose.tangent)*2.25,y:pose.y+.18,z:z+Math.cos(pose.tangent)*2.25},
         {x:3.65,y:.04,z:.16},line);
       front.setEulerAngles(0,yaw,0);
     }
