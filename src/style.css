@@ -666,3 +666,26 @@ footer span{color:#6650b8}
  .kx-main-menu{padding:14px!important}
  .kx-menu-card{width:min(92vw,390px)!important}
 }
+
+
+/* Circuit race setup and in-race display */
+.race-setup-panel{display:flex;gap:10px;justify-content:center;align-items:end;flex-wrap:wrap;margin:12px 0}
+.race-setup-panel label{display:grid;gap:5px;color:#c8d0d8;font-size:9px;font-weight:800;letter-spacing:.12em;text-align:left}
+.race-setup-panel select{min-height:38px;min-width:130px;padding:0 10px;border:1px solid #53616c;border-radius:5px;background:#101820;color:#f5f3ed;font:700 10px system-ui}
+.circuit-race-hud{position:absolute;z-index:16;inset:12px 12px auto;display:none;pointer-events:none;color:#f5f3ed;text-shadow:0 2px 8px #000;background:linear-gradient(180deg,rgba(3,8,12,.7),transparent);padding:10px 12px 28px}
+.circuit-race-hud.visible{display:block}
+.race-hud-top,.race-hud-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;font:800 11px system-ui;letter-spacing:.12em}
+.race-hud-top strong{color:#e3bd76}
+.race-hud-countdown{position:absolute;left:50%;top:clamp(72px,20vh,150px);transform:translateX(-50%);font:900 clamp(48px,11vw,86px)/1 system-ui;color:#f3d18e;text-shadow:0 5px 24px #000;letter-spacing:.04em}
+.race-hud-bottom{position:absolute;top:54px;left:12px;right:12px;font-size:10px}
+.race-hud-standings{position:absolute;right:0;top:92px;display:grid;gap:4px;padding:8px 10px;border:1px solid #ffffff2c;border-radius:6px;background:#071018b8;font:700 9px/1.25 system-ui;min-width:92px}
+.race-hud-standings span{color:#d5dce1}.race-hud-standings .is-player{color:#f2ca7d}
+#circuit-results{display:grid;gap:4px;margin:18px 0;max-height:42vh;overflow:auto}
+#circuit-results p{display:flex;justify-content:space-between;gap:24px;margin:0;padding:9px 11px;border:1px solid #ffffff20;border-radius:5px;background:#ffffff0b;color:#e9edf1;font-size:12px}
+#circuit-results p:first-child{border-color:#d7b36f;color:#f2d69d}
+@media(max-width:700px){
+ .race-setup-panel{gap:7px}.race-setup-panel select{min-width:118px;font-size:9px}
+ .circuit-race-hud{inset:5px 5px auto;padding:7px 8px 25px}
+ .race-hud-bottom{left:8px;right:8px;top:45px;font-size:9px}
+ .race-hud-standings{top:80px;right:0;min-width:78px;padding:6px 7px;font-size:8px}
+}
