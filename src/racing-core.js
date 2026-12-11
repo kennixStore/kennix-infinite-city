@@ -150,6 +150,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       z: pose.z - Math.sin(pose.tangent) * lane,
       lateralVelocity: 0,
       steering: 0,
+      steeringAngle: 0,
       collisionCooldown: 0,
       offTrack: false,
       lastGateSide: -1
@@ -185,47 +186,84 @@ function projectProgress(track, car) {
 function updateCar(car, race, dt, playerInput) {
   const track = race.track;
   const style = DRIVER_STYLES[car.style] || DRIVER_STYLES.balanced;
-  const lookAhead = 13 + car.speed * 0.22;
+  const lookAhead = 11 + car.speed * 0.28;
   const target = sampleCircuit(track, car.progress + lookAhead);
-  const desiredHeading = target.tangent + (car.lane / track.width) * 0.2;
-  let headingError = Math.atan2(
+  const desiredHeading = target.tangent + (car.lane / track.width) * 0.16;
+  const headingError = Math.atan2(
     Math.sin(desiredHeading - car.heading),
     Math.cos(desiredHeading - car.heading)
   );
-  let throttle = 0.0, brake = 0.0;
+
+  let throttle = 0, brake = 0, steeringCommand = 0;
   if (car.isPlayer) {
     throttle = clamp(playerInput?.throttle ?? 0, 0, 1);
     brake = clamp(playerInput?.brake ?? 0, 0, 1);
-    const steering = clamp(playerInput?.steer ?? 0, -1, 1);
-    headingError += steering * 0.34;
+    steeringCommand = clamp(playerInput?.steer ?? 0, -1, 1);
   } else {
     const cornerDemand = Math.abs(headingError);
     const targetSpeed = (43 - cornerDemand * 31) * style.pace * style.caution;
-    throttle = car.speed < targetSpeed ? 1 : 0.15;
-    brake = car.speed > targetSpeed + 3 ? clamp((car.speed-targetSpeed)/20,0,0.85)*style.braking : 0;
-    // Small, deterministic passing bias; drivers remain on the circuit.
+    throttle = car.speed < targetSpeed ? 1 : 0.12;
+    brake = car.speed > targetSpeed + 2
+      ? clamp((car.speed - targetSpeed) / 18, 0, 0.9) * style.braking
+      : 0;
     const nearby = race.cars.some(other => other !== car &&
-      Math.abs(other.progress-car.progress) < 10 &&
-      Math.abs(other.lane-car.lane) < 2.4);
-    if (nearby && style.overtake > 0.7) car.lane = lerp(car.lane, car.lane > 0 ? -3.2 : 3.2, dt*0.45);
-    else car.lane = lerp(car.lane, (car.id.charCodeAt(car.id.length-1)%2 ? 1 : -1)*1.7, dt*0.2);
+      Math.abs(other.progress - car.progress) < 10 &&
+      Math.abs(other.lane - car.lane) < 2.4);
+    if (nearby && style.overtake > 0.7) {
+      car.lane = lerp(car.lane, car.lane > 0 ? -3.2 : 3.2, dt * 0.45);
+    } else {
+      const preferredLane = car.id.charCodeAt(car.id.length - 1) % 2 ? 1 : -1;
+      car.lane = lerp(car.lane, preferredLane * 1.7, dt * 0.2);
+    }
   }
 
-  car.steering = clamp(headingError * 1.15, -0.45, 0.45);
-  const maxSpeed = 58;
-  const acceleration = throttle * 22 - brake * 39 - (car.speed > 0 ? 1.9 : 0);
+  // A simple bicycle-model chassis: steering changes the front-wheel angle,
+  // wheelbase converts that angle into yaw, and tyre grip limits cornering.
+  // This replaces the old direct heading snap with speed-dependent handling.
+  const correction = clamp(headingError * 1.18, -0.42, 0.42);
+  car.steering = clamp(correction + steeringCommand * 0.30, -0.48, 0.48);
+  car.steeringAngle = car.steering;
+
+  const maxSpeed = 62; // m/s, approximately 223 km/h
+  const aerodynamicDrag = 0.0027 * car.speed * car.speed;
+  const rollingDrag = car.speed > 0 ? 0.16 + car.speed * 0.035 : 0;
+  const acceleration = throttle * 15.5 - brake * 28 - aerodynamicDrag - rollingDrag;
   car.speed = clamp(car.speed + acceleration * dt, 0, maxSpeed);
-  const grip = clamp(1 - Math.abs(headingError) * 0.32, 0.38, 1);
-  const steeringRate = 1.7 * grip * (0.45 + car.speed / maxSpeed);
-  car.heading += clamp(headingError, -0.8, 0.8) * steeringRate * dt;
+
+  const wheelbase = 2.72;
+  const rawYawRate = car.speed > 0.5
+    ? (car.speed / wheelbase) * Math.tan(car.steeringAngle)
+    : 0;
+  const surfaceGrip = car.offTrack ? 5.2 : 10.2;
+  const gripLimitedYawRate = clamp(
+    rawYawRate,
+    -surfaceGrip / Math.max(car.speed, 1),
+    surfaceGrip / Math.max(car.speed, 1)
+  );
+  car.heading += gripLimitedYawRate * dt;
+
+  // Tyre slip builds under cornering and settles with available grip. The
+  // lateral component gives the chassis a small, controllable sense of weight.
+  const lateralTarget = gripLimitedYawRate * car.speed * 0.11;
+  const lateralResponse = car.offTrack ? 2.2 : 5.4;
+  car.lateralVelocity = lerp(
+    car.lateralVelocity || 0,
+    lateralTarget,
+    clamp(lateralResponse * dt, 0, 1)
+  );
   const forwardX = Math.sin(car.heading), forwardZ = Math.cos(car.heading);
-  car.x += forwardX * car.speed * dt;
-  car.z += forwardZ * car.speed * dt;
+  const rightX = Math.cos(car.heading), rightZ = -Math.sin(car.heading);
+  car.x += (forwardX * car.speed + rightX * car.lateralVelocity) * dt;
+  car.z += (forwardZ * car.speed + rightZ * car.lateralVelocity) * dt;
+
   car.progress = projectProgress(track, car);
   const center = sampleCircuit(track, car.progress);
-  const lateral = Math.hypot(car.x-center.x, car.z-center.z);
+  const lateral = Math.hypot(car.x - center.x, car.z - center.z);
   car.offTrack = lateral > track.width * 0.72;
-  if (car.offTrack) car.speed = Math.min(car.speed, 12);
+  if (car.offTrack) {
+    car.speed = Math.min(car.speed, 12);
+    car.lateralVelocity *= Math.max(0, 1 - dt * 3.5);
+  }
 }
 
 export function stepRace(race, dt, playerInput = {}) {
