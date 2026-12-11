@@ -34,8 +34,23 @@ window.addEventListener("unhandledrejection",event=>{
  }
  showRuntimeNotice("GAME STARTUP ERROR",message);
 });
+// Android-first graphics profile: avoid rendering more pixels and shadow
+// cascades than mobile GPUs can sustain. Players can still choose Balanced
+// from the in-game graphics setting.
+const mobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 1 && window.innerWidth < 1100);
+const deviceMemoryGB = Number(navigator.deviceMemory || 0);
+const logicalCores = Number(navigator.hardwareConcurrency || 0);
+const lowEndMobile = mobileDevice &&
+  ((deviceMemoryGB > 0 && deviceMemoryGB <= 4) || (logicalCores > 0 && logicalCores <= 6));
+const savedGraphicsQuality = localStorage.getItem("kxic-quality");
+const initialGraphicsQuality = savedGraphicsQuality ||
+  (lowEndMobile ? "performance" : "balanced");
+const performanceGraphics = initialGraphicsQuality === "performance";
+const mobilePixelRatioCap = performanceGraphics ? 1 : 1.25;
+const desktopPixelRatioCap = performanceGraphics ? 1 : 1.5;
 const app = new pc.Application(canvas, {
-  graphicsDeviceOptions: { antialias: true, alpha: false },
+  graphicsDeviceOptions: { antialias: !lowEndMobile, alpha: false },
   mouse: new pc.Mouse(canvas),
   touch: new pc.TouchDevice(canvas)
 });
@@ -45,7 +60,7 @@ const app = new pc.Application(canvas, {
 const gameStage = document.querySelector("#game-stage");
 app.setCanvasFillMode(pc.FILLMODE_NONE);
 app.setCanvasResolution(pc.RESOLUTION_AUTO);
-app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, mobileDevice ? mobilePixelRatioCap : desktopPixelRatioCap);
 function resizeGameCanvas(){
   const width=Math.max(1,Math.floor(gameStage.getBoundingClientRect().width));
   const height=Math.max(1,Math.floor(gameStage.getBoundingClientRect().height));
@@ -1275,11 +1290,12 @@ sun.addComponent("light", {
   color: new pc.Color(1, 0.94, 0.84),
   intensity: 1.15,
   castShadows: true,
-  shadowResolution: 2048,
+  shadowResolution: mobileDevice ? (performanceGraphics ? 768 : 1024) : 2048,
   shadowType: pc.SHADOW_PCF3_32F,
-  // Extend the useful shadow range across more of the playable downtown.
-  shadowDistance: 175,
-  numCascades: 2,
+  // Mobile uses one cascade to reduce shadow rendering cost; desktop keeps
+  // the longer two-cascade coverage across the playable downtown.
+  shadowDistance: mobileDevice ? 115 : 175,
+  numCascades: mobileDevice ? 1 : 2,
   cascadeBlend: 0.15
 });
 sun.setEulerAngles(48, 32, 0);
@@ -2917,6 +2933,7 @@ function drawMiniMap() {
   mapPositionLabel.textContent="NOVA CITY • "+Math.round(playerPosition.x)+", "+Math.round(playerPosition.z);
 }
 let miniMapElapsed = 0;
+const miniMapRefreshInterval = mobileDevice ? 0.18 : 0.12;
 
 
 let audioContext=null,masterGain=null,engineOscillator=null,engineGain=null,engineFilter=null,engineHarmonic=null,engineHarmonicGain=null,tireSquealOsc=null,tireSquealGain=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
@@ -3214,9 +3231,10 @@ mainMenu.addEventListener("click",event=>{
   actions.querySelector('[data-menu="steering"]').textContent="STEERING: "+steeringMode.toUpperCase();
   localStorage.setItem("kxic-steering",steeringMode);
  }else if(action==="quality"){
-  const next=(localStorage.getItem("kxic-quality")||"balanced")==="balanced"?"performance":"balanced";
+  const next=(localStorage.getItem("kxic-quality")||initialGraphicsQuality)==="balanced"?"performance":"balanced";
   localStorage.setItem("kxic-quality",next);
-  app.graphicsDevice.maxPixelRatio=next==="performance"?1:Math.min(1.5,window.devicePixelRatio||1);
+  const pixelCap=mobileDevice?(next==="performance"?1:1.25):(next==="performance"?1:1.5);
+  app.graphicsDevice.maxPixelRatio=Math.min(window.devicePixelRatio||1,pixelCap);
   app.resizeCanvas();
   actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
  }else if(action==="back"){showMainMenu()}
@@ -4047,7 +4065,7 @@ app.on("update", dt => {
 app.on("update", dt => {
   miniMapElapsed += dt;
   discoveryMessageTimer=Math.max(0,discoveryMessageTimer-dt);
-  if(miniMapElapsed >= 0.12) {
+  if(miniMapElapsed >= miniMapRefreshInterval) {
     miniMapElapsed = 0;
     drawMiniMap();
     const position=car.getPosition();
