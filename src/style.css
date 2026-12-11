@@ -896,3 +896,12 @@ footer span{color:#6650b8}
  .game-overlay.garage-showroom .paint-swatch{width:25px;height:25px}
  .game-overlay.garage-showroom .panel-actions button{min-height:30px}
 }
+
+
+/* Let the real PlayCanvas city and vehicle shots show through the opening layer. */
+.opening-scene{
+ background:
+  radial-gradient(ellipse at 74% 53%,rgba(178,130,61,.14),transparent 34%),
+  linear-gradient(180deg,rgba(3,8,12,.34) 0%,rgba(7,14,18,.24) 46%,rgba(2,5,8,.74) 100%)!important;
+}
+.opening-scene:before{background:repeating-linear-gradient(90deg,transparent 0 8%,rgba(216,173,91,.045) 8.08% 8.18%),linear-gradient(180deg,transparent 45%,rgba(0,0,0,.6) 100%)!important}
