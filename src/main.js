@@ -3317,7 +3317,25 @@ let speakerMuted=false;
 onlinePanel.querySelector("#voice-enable").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{
  if(!cityRoom)throw new Error("Join an online room first.");
  if(roomVoice)return;
- roomVoice=await startRoomVoice(cityRoom.channel,activePlayerSession?.user?.id,activePlayerSession?.user?.user_metadata?.display_name||"Driver",message=>{voiceStatus.textContent=message});
+ roomVoice=await startRoomVoice(
+  cityRoom.channel,
+  activePlayerSession?.user?.id,
+  activePlayerSession?.user?.user_metadata?.display_name||"Driver",
+  message=>{voiceStatus.textContent=message},
+  (peerId,speaking,left=false)=>{
+   const row=onlinePanel.querySelector('[data-voice-peer="'+CSS.escape(peerId)+'"]');
+   if(left){row?.remove();return}
+   let indicator=row;
+   if(!indicator){
+    indicator=document.createElement("p");
+    indicator.dataset.voicePeer=peerId;
+    indicator.className="voice-peer-indicator";
+    voiceStatus.after(indicator);
+   }
+   indicator.classList.toggle("is-speaking",Boolean(speaking));
+   indicator.textContent=(speaking?"SPEAKING • ":"CONNECTED • ")+peerId.slice(0,6);
+  }
+ );
  onlinePanel.querySelector("#voice-mute").disabled=false;
  onlinePanel.querySelector("#voice-speaker").disabled=false;
  onlinePanel.querySelector("#voice-stop").disabled=false;
@@ -3330,7 +3348,7 @@ onlinePanel.querySelector("#voice-mute").addEventListener("click",()=>{
 });
 onlinePanel.querySelector("#voice-speaker").addEventListener("click",()=>{
  speakerMuted=!speakerMuted;
- document.querySelectorAll("audio[data-voice-peer]").forEach(audio=>audio.muted=speakerMuted);
+ roomVoice?.setSpeakerEnabled(!speakerMuted);
  onlinePanel.querySelector("#voice-speaker").textContent=speakerMuted?"SPEAKER OFF":"SPEAKER ON";
 });
 async function stopRoomVoice(){
