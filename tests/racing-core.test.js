@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_CIRCUITS, buildCircuit, createRace, sampleCircuit,
-  stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact, chooseDefensiveLane, assessPlayerPressure
+  stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact, chooseDefensiveLane, assessPlayerPressure, getTrafficSpeedLimit
 } from "../src/racing-core.js";
 
 test("grip-limited bicycle steering respects the tyre friction budget", () => {
@@ -346,4 +346,13 @@ test("AI steering wheel input changes progressively instead of snapping", () => 
     previous = car.steering;
   }
   assert.ok(largestChange < 0.2, "AI steering should not jump sharply between frames");
+});
+
+test("AI traffic speed cap increases following distance with closing speed", () => {
+  const follower = { progress: 40, lane: 0, speed: 32 };
+  const leader = { progress: 55, lane: 1.1, speed: 20 };
+  const limit = getTrafficSpeedLimit(follower, leader, 500);
+  assert.ok(limit < follower.speed, "follower should lift off before reaching the leader");
+  assert.equal(getTrafficSpeedLimit(follower, { ...leader, lane: 5 }, 500), Infinity);
+  assert.equal(getTrafficSpeedLimit(follower, { ...leader, progress: 30 }, 500), Infinity);
 });
