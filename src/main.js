@@ -3774,6 +3774,8 @@ app.on("update", dt => {
       }
       circuitRaceHudClock+=dt;
       if(circuitRaceHudClock>.08){circuitRaceHudClock=0;renderCircuitRaceHud()}
+    }else if(raceExplosion?.active){
+      updateRaceDamageEffects(circuitRace.cars.find(item=>item.isPlayer),dt);
     }
     return;
   }
