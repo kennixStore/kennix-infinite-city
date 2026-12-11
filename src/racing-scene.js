@@ -96,6 +96,42 @@ export function createCircuitVisuals(pc, app, track) {
   const concrete = makeMaterial(pc,[.43,.43,.40],.02,24);
   const foliage = makeMaterial(pc,[.12,.20,.11],0,8);
   const soil = makeMaterial(pc,[.29,.24,.17],0,7);
+  const facade = makeMaterial(pc,[.34,.37,.38],.08,20);
+  const darkGlass = makeMaterial(pc,[.025,.065,.085],.18,72);
+  const warmGlass = makeMaterial(pc,[.58,.39,.19],.08,48);
+  const lampMat = makeMaterial(pc,[.95,.78,.48],.05,80);
+  lampMat.emissive = new pc.Color(.95,.68,.32);
+  lampMat.emissiveIntensity = .55;
+  lampMat.update();
+  // Tileable, deterministic asphalt grain gives the circuit a textured surface
+  // even when the optional high-resolution road scan is unavailable.
+  const roadCanvas = document.createElement("canvas");
+  roadCanvas.width = 256; roadCanvas.height = 256;
+  const roadCtx = roadCanvas.getContext("2d");
+  roadCtx.fillStyle = "#34383b"; roadCtx.fillRect(0,0,256,256);
+  let roadSeed = 18271;
+  const roadRand = () => { roadSeed = (roadSeed * 1664525 + 1013904223) >>> 0; return roadSeed / 4294967296; };
+  for (let i=0;i<3600;i++) {
+    const shade = 38 + Math.floor(roadRand()*42);
+    roadCtx.fillStyle = `rgba(${shade},${shade+2},${shade+4},${.08+roadRand()*.2})`;
+    const size = .4 + roadRand()*1.8;
+    roadCtx.fillRect(roadRand()*256,roadRand()*256,size,size);
+  }
+  for (let i=0;i<22;i++) {
+    roadCtx.strokeStyle = "rgba(12,15,17,.16)";
+    roadCtx.lineWidth = .5 + roadRand();
+    roadCtx.beginPath();
+    const x=roadRand()*256,y=roadRand()*256;
+    roadCtx.moveTo(x,y); roadCtx.lineTo(x+(roadRand()-.5)*34,y+(roadRand()-.5)*22); roadCtx.stroke();
+  }
+  const roadTexture = new pc.Texture(app.graphicsDevice,{width:256,height:256,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
+  roadTexture.name = "KENNIX circuit asphalt grain";
+  roadTexture.addressU = pc.ADDRESS_REPEAT; roadTexture.addressV = pc.ADDRESS_REPEAT;
+  roadTexture.setSource(roadCanvas);
+  road.diffuseMap = roadTexture;
+  road.diffuseMapTiling = new pc.Vec2(2,14);
+  road.shininess = 24;
+  road.update();
   const sun = new pc.Entity("Natural daylight");
   sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,shadowResolution:2048,normalOffsetBias:.04});
   sun.setEulerAngles(42,32,0);
@@ -183,11 +219,57 @@ export function createCircuitVisuals(pc, app, track) {
       tree.setPosition(p.x+30+(i%4)*8,0,p.z+26);
     }
   } else {
-    for(let i=0;i<16;i++){
+    // A layered downtown blockout: varied mid-rise silhouettes, recessed
+    // glazing bands, roof plant and vertical facade fins.
+    for(let i=0;i<22;i++){
       const p=points[(i*5)%points.length];
-      const h=12+(i%5)*7;
-      box(pc,root,"Downtown race tower",{x:p.x+28,y:h/2,z:p.z+22},
-        {x:8+(i%3)*3,y:h,z:9},i%2?concrete:rock);
+      const side=i%2?1:-1;
+      const x=p.x+side*(27+(i%3)*7), z=p.z+((i%4)-1.5)*15;
+      const w=9+(i%4)*2.4, d=10+(i%3)*2.5, h=17+(i%6)*7;
+      const bodyMat=i%3===0?concrete:i%3===1?facade:rock;
+      box(pc,root,"Downtown mid-rise",{x,y:h/2,z},{x:w,y:h,z:d},bodyMat);
+      // Repeated dark window ribbons and warm occupied rooms break up the
+      // monolithic placeholder towers without excessive geometry.
+      for(let floor=1;floor<Math.floor(h/3.2);floor++){
+        const yy=floor*3.05;
+        box(pc,root,"Building glazing band",{x,y:yy,z:z+d/2+.035},{x:w*.82,y:1.48,z:.075},darkGlass);
+        if((floor+i)%3===0){
+          box(pc,root,"Lit office window",{x:x-w*.2,y:yy,z:z+d/2+.09},{x:w*.18,y:1.05,z:.045},warmGlass);
+          box(pc,root,"Lit office window",{x:x+w*.2,y:yy,z:z+d/2+.09},{x:w*.18,y:1.05,z:.045},warmGlass);
+        }
+      }
+      for(const finSide of [-1,1]){
+        box(pc,root,"Facade vertical fin",{x:x+finSide*(w/2-.35),y:h/2,z:z+d/2+.12},{x:.24,y:h,z:.22},concrete);
+      }
+      box(pc,root,"Rooftop plant room",{x,y:h+.8,z},{x:w*.42,y:1.6,z:d*.42},rock);
+      // Small roof parapets add a readable finished roofline.
+      for(const edgeSide of [-1,1]){
+        box(pc,root,"Roof parapet",{x:x+edgeSide*(w/2-.15),y:h+.35,z},{x:.3,y:.7,z:d},concrete);
+      }
+    }
+  }
+  // Street furniture and tree clusters give the road a believable scale.
+  for(let i=0;i<Math.min(18,Math.floor(points.length/3));i++){
+    const p=points[(i*3)%points.length];
+    const side=i%2?1:-1, x=p.x+side*(track.width*.5+5.8), z=p.z;
+    const pole=box(pc,root,"Roadside streetlight pole",{x,y:3.15,z},{x:.16,y:6.3,z:.16},edge);
+    box(pc,root,"Streetlight outreach",{x:x-side*1.15,y:6.05,z},{x:2.3,y:.13,z:.13},edge);
+    box(pc,root,"Streetlight luminaire",{x:x-side*2.1,y:5.9,z},{x:.62,y:.16,z:.34},lampMat);
+    if(track.district!=="Downtown"){
+      for(let crown=0;crown<3;crown++){
+        const treeX=x+side*(8+crown*3.8), treeZ=z+(crown-1)*5;
+        box(pc,root,"Tree trunk",{x:treeX,y:1.5,z:treeZ},{x:.38,y:3,z:.38},soil);
+        const canopy=new pc.Entity("Layered roadside canopy");
+        canopy.addComponent("render",{type:"sphere",material:foliage});
+        canopy.setPosition(treeX,4.05,z+(crown-1)*5);
+        canopy.setLocalScale(2.8,3.2,2.7);
+        root.addChild(canopy);
+        const upper=new pc.Entity("Upper tree canopy");
+        upper.addComponent("render",{type:"sphere",material:grass});
+        upper.setPosition(treeX+.35,5.1,z+(crown-1)*5-.25);
+        upper.setLocalScale(2.05,2.3,2.0);
+        root.addChild(upper);
+      }
     }
   }
   // Start/finish gantry and grid markings.
