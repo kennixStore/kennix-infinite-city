@@ -2908,7 +2908,7 @@ function drawMiniMap() {
 let miniMapElapsed = 0;
 
 
-let audioContext=null,masterGain=null,engineOscillator=null,engineGain=null,engineFilter=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
+let audioContext=null,masterGain=null,engineOscillator=null,engineGain=null,engineFilter=null,engineHarmonic=null,engineHarmonicGain=null,tireSquealOsc=null,tireSquealGain=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
 let cityAmbienceOsc=null,cityAmbienceGain=null,menuMusicA=null,menuMusicB=null,menuMusicGain=null;
 let simulatedGear=1,gearShiftFlash=0;
 function startMenuSoundscape(){
@@ -2953,6 +2953,15 @@ function initialiseVehicleAudio(){
   engineFilter=audioContext.createBiquadFilter();engineFilter.type="lowpass";engineFilter.frequency.value=520;
   engineGain=audioContext.createGain();engineGain.gain.value=0;
   engineOscillator.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(masterGain||audioContext.destination);engineOscillator.start();
+  // A quieter octave layer adds engine body without relying on downloaded audio.
+  engineHarmonic=audioContext.createOscillator();engineHarmonic.type="triangle";engineHarmonic.frequency.value=116;
+  engineHarmonicGain=audioContext.createGain();engineHarmonicGain.gain.value=0;
+  engineHarmonic.connect(engineHarmonicGain);engineHarmonicGain.connect(masterGain||audioContext.destination);engineHarmonic.start();
+  // Tyre squeal is a filtered tone whose level follows lateral slip/handbrake.
+  tireSquealOsc=audioContext.createOscillator();tireSquealOsc.type="sawtooth";tireSquealOsc.frequency.value=920;
+  const squealFilter=audioContext.createBiquadFilter();squealFilter.type="bandpass";squealFilter.frequency.value=1450;squealFilter.Q.value=2.2;
+  tireSquealGain=audioContext.createGain();tireSquealGain.gain.value=0;
+  tireSquealOsc.connect(squealFilter);squealFilter.connect(tireSquealGain);tireSquealGain.connect(masterGain||audioContext.destination);tireSquealOsc.start();
   hornOscillator=audioContext.createOscillator();hornOscillator.type="square";
   hornGain=audioContext.createGain();hornGain.gain.value=0;
   hornOscillator.connect(hornGain);hornGain.connect(masterGain||audioContext.destination);hornOscillator.frequency.value=440;hornOscillator.start();
@@ -2972,7 +2981,7 @@ function setHorn(active){
 }
 utilityBar.querySelector("#audio-toggle").addEventListener("click",()=>{
  try{
-  if(audioEnabled){audioEnabled=false;engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);setHorn(false);stopMenuSoundscape();utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF"}
+  if(audioEnabled){audioEnabled=false;engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(engineHarmonicGain)engineHarmonicGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(tireSquealGain)tireSquealGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);setHorn(false);stopMenuSoundscape();utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF"}
   else initialiseVehicleAudio();
  }catch(error){onlineStatus.textContent=error.message}
 });
@@ -3555,13 +3564,15 @@ app.on("update", dt => {
    const speedRatio=clamp(Math.abs(speed)/Math.max(1,selectedVehicle.maxSpeed),0,1);
    const gearThresholds=[.16,.34,.54,.76];
    let nextGear=1;while(nextGear<=gearThresholds.length&&speedRatio>gearThresholds[nextGear-1])nextGear++;
-   if(nextGear!==simulatedGear){simulatedGear=nextGear;gearShiftFlash=.16;}
+   if(nextGear!==simulatedGear){simulatedGear=nextGear;gearShiftFlash=.16;playAudioCue(150+nextGear*28,.12,"triangle",.025);}
    const gearStart=simulatedGear===1?0:gearThresholds[simulatedGear-2];
    const gearEnd=gearThresholds[simulatedGear-1]??1;
    const gearLoad=clamp((speedRatio-gearStart)/Math.max(.01,gearEnd-gearStart),0,1);
    gearShiftFlash=Math.max(0,gearShiftFlash-dt);
    const revFrequency=engineBase+gearLoad*(selectedVehicle.id==="hyper"?66:54)+(forward?selectedVehicle.acceleration*.8:0);
    engineOscillator.frequency.setTargetAtTime(revFrequency*(gearShiftFlash>0?.78:1),audioContext.currentTime,.055);
+   if(engineHarmonic&&engineHarmonicGain){engineHarmonic.frequency.setTargetAtTime(revFrequency*2.02,audioContext.currentTime,.06);engineHarmonicGain.gain.setTargetAtTime((gamePaused?0:.012+speedRatio*.018)*throttleLoad,audioContext.currentTime,.09);}
+   if(tireSquealOsc&&tireSquealGain){const slip=clamp(Math.abs(lateralSpeed)/7+(handbrakeActive?.48:0),0,1);tireSquealOsc.frequency.setTargetAtTime(780+slip*920,audioContext.currentTime,.035);tireSquealGain.gain.setTargetAtTime(slip>.12&&!gamePaused?slip*.026:0,audioContext.currentTime,.055);}
    if(nitroOscillator&&nitroGain){nitroOscillator.frequency.setTargetAtTime(85+Math.abs(speed)*2.8,audioContext.currentTime,.05);nitroGain.gain.setTargetAtTime(nitroActive?.03:0,audioContext.currentTime,.08);}
    engineFilter.frequency.setTargetAtTime(260+Math.abs(speed)*24,audioContext.currentTime,.1);
    engineGain.gain.setTargetAtTime((gamePaused?0:.045+Math.abs(speed)/Math.max(1,selectedVehicle.maxSpeed)*.085)*throttleLoad,audioContext.currentTime,.1);
