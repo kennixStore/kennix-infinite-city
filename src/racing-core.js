@@ -149,6 +149,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       x: pose.x + Math.cos(pose.tangent) * lane,
       z: pose.z - Math.sin(pose.tangent) * lane,
       lateralVelocity: 0,
+      collisionCooldown: 0,
       offTrack: false,
       lastGateSide: -1
     };
@@ -239,6 +240,7 @@ export function stepRace(race, dt, playerInput = {}) {
     return race;
   }
   race.raceTime += delta;
+  for (const car of race.cars) car.collisionCooldown = Math.max(0, car.collisionCooldown - delta);
   for (const car of race.cars) {
     if (car.completed) continue;
     const previous = wrap(car.progress, race.track.length);
@@ -265,6 +267,35 @@ export function stepRace(race, dt, playerInput = {}) {
       }
     }
   }
+  // Lightweight bumper-to-bumper response keeps the six-car pack physical
+  // without allowing vehicles to tunnel through one another.
+  for (let i=0;i<race.cars.length;i++) {
+    const a=race.cars[i];
+    if(a.completed)continue;
+    for(let j=i+1;j<race.cars.length;j++){
+      const b=race.cars[j];
+      if(b.completed)continue;
+      let dx=b.x-a.x,dz=b.z-a.z;
+      let distance=Math.hypot(dx,dz);
+      const minimum=3.15;
+      if(distance>=minimum)continue;
+      if(distance<.001){dx=1;dz=0;distance=1}
+      const nx=dx/distance,nz=dz/distance;
+      const overlap=minimum-distance;
+      a.x-=nx*overlap*.52;a.z-=nz*overlap*.52;
+      b.x+=nx*overlap*.52;b.z+=nz*overlap*.52;
+      const impact=Math.abs(a.speed-b.speed)+Math.min(a.speed,b.speed)*.35;
+      a.speed=Math.max(0,a.speed-impact*.16);
+      b.speed=Math.max(0,b.speed-impact*.16);
+      a.heading-=nz*.035;b.heading+=nz*.035;
+      if(a.collisionCooldown<=0&&b.collisionCooldown<=0){
+        race.events.push({type:"collision",carIds:[a.id,b.id],impact,time:race.raceTime});
+        a.collisionCooldown=b.collisionCooldown=.65;
+      }
+    }
+  }
+  if(race.events.length>80)race.events.splice(0,race.events.length-80);
+  race.cars.forEach(car=>{car.progress=projectProgress(race.track,car)});
   race.cars.sort((a,b) => {
     if (a.completed && b.completed) return a.finishTime - b.finishTime;
     if (a.completed) return -1;
