@@ -1969,7 +1969,9 @@ let selectedPaint=Array.isArray(savedGarage.paint)?savedGarage.paint:selectedVeh
 if(selectedVehicle.id==="sport"&&selectedPaint.length===3&&selectedPaint[0]<.08&&selectedPaint[1]<.12&&selectedPaint[2]<.18){selectedPaint=[.92,.93,.95];}
 let cameraMode="chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);
 const garagePaints=[{name:"Pearl White",rgb:[.92,.93,.95]},{name:"Midnight",rgb:[.035,.07,.12]},{name:"Crimson",rgb:[.52,.045,.035]},{name:"Ocean",rgb:[.035,.22,.42]},{name:"Silver",rgb:[.48,.5,.52]},{name:"Gold",rgb:[.55,.34,.08]}];
-function saveGarage(){localStorage.setItem("kxic-garage",JSON.stringify({vehicle:selectedVehicle.id,paint:selectedPaint}))}
+const garageRims=[{id:"silver",name:"Machined Silver",rgb:[.48,.52,.56]},{id:"black",name:"Satin Black",rgb:[.055,.065,.075]},{id:"gold",name:"Champagne Gold",rgb:[.58,.39,.16]}];
+let selectedRim=savedGarage.rim||"silver";
+function saveGarage(){localStorage.setItem("kxic-garage",JSON.stringify({vehicle:selectedVehicle.id,paint:selectedPaint,rim:selectedRim}))}
 function updateVehicleUnlocks(){
  const thresholds={lexora:500,highlander:900,hilux:1300,landcruiser:1800,suv:2300,hyper:3000};
  vehicleCatalog.forEach(vehicle=>{
@@ -2009,7 +2011,7 @@ function buildVehicleModel(vehicle){
  const plateMat=makeMat([.72,.75,.74],.12,.55);
  reverseMat=makeMat([.9,.94,1],.08,.18);reverseMat.emissive=new pc.Color(.72,.82,1);reverseMat.update();
  reverseOffMat=makeMat([.34,.37,.4],.08,.28);
- const wheelList=[],paintParts=[],indicators=[],reverseLamps=[];
+ const wheelList=[],paintParts=[],rimParts=[],indicators=[],reverseLamps=[];
  const kind=vehicle.modelKind||vehicle.id;
  const caliperMat=makeMat(kind==="muscle"?[.72,.045,.018]:kind==="hyper"?[.025,.22,.62]:["suv","offroad","pickup"].includes(kind)?[.68,.48,.08]:[.62,.055,.035],.62,.28);
  const tyreTreadMat=makeMat([.045,.05,.055],.08,.9);
@@ -2277,7 +2279,7 @@ function buildVehicleModel(vehicle){
    }
    const rimX=side*tyreWidth*.56;
    const rimDiameter=tyreDiameter*.61;
-   block("Machined alloy rim",[rimX,0,0],[rimDiameter,tyreWidth*.22,rimDiameter],chromeMat,wheelPivot,"cylinder").setLocalEulerAngles(0,0,90);
+   const rim=block("Machined alloy rim",[rimX,0,0],[rimDiameter,tyreWidth*.22,rimDiameter],chromeMat,wheelPivot,"cylinder");rim.setLocalEulerAngles(0,0,90);rimParts.push(rim);
    block("Brake disc",[side*tyreWidth*.43,0,0],[rimDiameter*.78,.045,rimDiameter*.78],mats.metal,wheelPivot,"cylinder").setLocalEulerAngles(0,0,90);
    block("Wheel centre cap",[rimX+side*.035,0,0],[.12,.075,.12],mats.paint,wheelPivot,"cylinder").setLocalEulerAngles(0,0,90);
    const spokeCount=["suv","offroad"].includes(kind)?6:kind==="pickup"?8:kind==="familySUV"?7:kind==="crossover"?10:kind==="muscle"?5:kind==="hyper"?10:7;
@@ -2285,7 +2287,7 @@ function buildVehicleModel(vehicle){
     const angle=spoke*Math.PI*2/spokeCount;
     const spokeWidth=kind==="hyper"?.032:kind==="muscle"?.065:.045;
     const part=block(kind+" alloy wheel spoke",[rimX+side*.04,Math.sin(angle)*rimDiameter*.3,Math.cos(angle)*rimDiameter*.3],[spokeWidth,rimDiameter*.44,.055],chromeMat,wheelPivot);
-    part.setLocalEulerAngles(angle*180/Math.PI,0,0);
+    part.setLocalEulerAngles(angle*180/Math.PI,0,0);rimParts.push(part);
    }
    const caliper=block("Performance brake caliper",[side*tyreWidth*.49,0,rimDiameter*.18],[.11,rimDiameter*.38,.16],caliperMat,wheelPivot);
    caliper.setLocalEulerAngles(0,0,12);
@@ -2388,7 +2390,7 @@ function buildVehicleModel(vehicle){
  const damageParts={scratchParts,bumperDamage,brokenLamp,windshieldCrack,windshieldCracks};
  Object.values(damageParts).flat().forEach(part=>part.enabled=false);
  root.enabled=false;
- return {root,wheels:wheelList,paintParts,brakeLamps,reverseLamps,exhaustFlames,steeringWheel,indicators,bodyMat,damageParts};
+ return {root,wheels:wheelList,paintParts,rimParts,brakeLamps,reverseLamps,exhaustFlames,steeringWheel,indicators,bodyMat,damageParts};
 }
 for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
 
@@ -2506,6 +2508,15 @@ function setPlayerPaint(rgb){
  selectedVehicle.paint=rgb;
  saveGarage();
 }
+function setRimFinish(id=selectedRim){
+ const finish=garageRims.find(item=>item.id===id)||garageRims[0];
+ selectedRim=finish.id;
+ const material=makeMat(finish.rgb,.88,.16);
+ material.metalness=.92;material.shininess=112;material.clearCoat=.55;material.update();
+ const model=vehicleModels[selectedVehicle.id];
+ model?.rimParts?.forEach(part=>{if(part?.render)part.render.material=material});
+ saveGarage();
+}
 function applyVehicleDamage(model,amount=damage){
  const parts=model.damageParts;
  if(!parts)return;
@@ -2570,17 +2581,72 @@ controls.innerHTML = `
   </div>`;
 document.querySelector("#game-stage").appendChild(controls);
 const gameOverlay=document.createElement("section");gameOverlay.className="game-overlay";
-gameOverlay.innerHTML=`<div class="game-panel"><div class="panel-kicker">KENNIX GAME STUDIOS</div><h1 id="panel-title">INFINITE CITY</h1><p id="panel-copy">Choose your ride, then enter the city.</p><div id="garage-list" class="garage-list"></div><div class="paint-list">${garagePaints.map((p,i)=>`<button class="paint-swatch" data-paint="${i}" title="${p.name}" style="--swatch:rgb(${p.rgb.map(v=>Math.round(v*255)).join(",")})"></button>`).join("")}</div><div class="panel-stats" id="vehicle-stats"></div><div class="panel-actions"><button id="start-drive" class="primary-action">EXPLORE NOVA CITY</button><button id="start-race" class="secondary-action">ENTER RACE MODE</button><button id="repair-car" class="secondary-action">REPAIR VEHICLE</button></div><small id="panel-note">Detailed CC0 vehicle models are loading; choose a car and enter the city or start a sprint.</small></div>`;
+gameOverlay.innerHTML=`<div class="game-panel"><div class="panel-kicker">KENNIX GAME STUDIOS / VEHICLE COLLECTION</div><h1 id="panel-title">INFINITE CITY</h1><p id="panel-copy">Choose your ride, then enter the city.</p><div class="garage-section-label">SELECT YOUR VEHICLE</div><div id="garage-list" class="garage-list"></div><div class="garage-section-label">BODY COLOUR</div><div class="paint-list">${garagePaints.map((p,i)=>`<button class="paint-swatch" data-paint="${i}" aria-label="${p.name}" title="${p.name}" style="--swatch:rgb(${p.rgb.map(v=>Math.round(v*255)).join(",")})"></button>`).join("")}</div><div class="garage-section-label">WHEEL FINISH</div><div class="rim-list">${garageRims.map(r=>`<button class="rim-option" data-rim="${r.id}"><i style="--rim:rgb(${r.rgb.map(v=>Math.round(v*255)).join(",")})"></i><span>${r.name}</span></button>`).join("")}</div><div class="panel-stats" id="vehicle-stats"></div><div class="panel-actions"><button id="start-drive" class="primary-action">DRIVE INTO THE CITY</button><button id="start-race" class="secondary-action">RACE MODE</button><button id="repair-car" class="secondary-action">REPAIR VEHICLE</button></div><small id="panel-note">Your selected paint and wheel finish are saved on this device.</small></div>`;
 document.querySelector("#game-stage").appendChild(gameOverlay);
 const panelTitle=gameOverlay.querySelector("#panel-title"),panelCopy=gameOverlay.querySelector("#panel-copy"),garageList=gameOverlay.querySelector("#garage-list"),vehicleStats=gameOverlay.querySelector("#vehicle-stats"),panelNote=gameOverlay.querySelector("#panel-note");
+const garagePreview=document.createElement("div");
+garagePreview.className="garage-preview-hitarea";
+garagePreview.innerHTML='<div class="garage-preview-meta"><span>LIVE SHOWROOM</span><strong id="garage-preview-name">ELVARO S</strong><small id="garage-preview-class">LUXURY SEDAN</small><em>DRAG TO ROTATE VEHICLE</em></div>';
+gameOverlay.appendChild(garagePreview);
+let showroomRoot=null,showroomLights=[],showroomState=null,showroomPointer=null;
+function buildGarageShowroom(){
+ if(showroomRoot)return;
+ showroomRoot=new pc.Entity("KENNIX vehicle showroom turntable");app.root.addChild(showroomRoot);
+ const base=makeMat([.035,.047,.055],.72,.2),top=makeMat([.105,.12,.13],.58,.28),gold=makeMat([.58,.39,.16],.9,.18),stripe=makeMat([.2,.22,.23],.85,.18);
+ block("Showroom plinth",[0,-.12,19],[8.4,.28,8.4],base,showroomRoot,"cylinder");
+ block("Showroom polished deck",[0,.035,19],[7.9,.08,7.9],top,showroomRoot,"cylinder");
+ block("Turntable outer gold ring",[0,.085,19],[7.25,.035,7.25],gold,showroomRoot,"cylinder");
+ block("Turntable inner graphite ring",[0,.108,19],[6.9,.025,6.9],stripe,showroomRoot,"cylinder");
+ block("Showroom rear feature wall",[0,4.2,28],[23,8.5,.35],base,showroomRoot);
+ for(let x=-9;x<=9;x+=3)block("Showroom wall light fin",[x,4.2,27.78],[.055,7.1,.08],gold,showroomRoot);
+ for(const [name,pos,color,intensity,range] of [
+  ["Warm key light",[-4.5,6,14],[1,.79,.52],2.1,18],
+  ["Cool fill light",[4.8,5.4,20],[.56,.72,1],1.45,16],
+  ["Roof softbox",[0,8,23],[1,.91,.76],1.25,20]
+ ]){
+  const lamp=new pc.Entity(name);lamp.addComponent("light",{type:"point",color:new pc.Color(...color),intensity,range,castShadows:false});
+  lamp.setPosition(...pos);app.root.addChild(lamp);showroomLights.push(lamp);
+ }
+ showroomRoot.enabled=false;showroomLights.forEach(light=>light.enabled=false);
+}
+function enterGarageShowroom(){
+ if(showroomState)return;
+ buildGarageShowroom();
+ const cp=car.getPosition(),ce=car.getEulerAngles(),cam=camera.getPosition(),aim=smoothedCameraAim;
+ showroomState={car:{x:cp.x,y:cp.y,z:cp.z},carEuler:{x:ce.x,y:ce.y,z:ce.z},heading,camera:{x:cam.x,y:cam.y,z:cam.z},aim:{x:aim.x,y:aim.y,z:aim.z},fov:camera.camera.fov};
+ car.setPosition(0,.18,19);heading=18;car.setEulerAngles(0,-heading,0);
+ showroomRoot.enabled=true;showroomLights.forEach(light=>light.enabled=true);
+ camera.setPosition(8.4,4.15,10.4);camera.lookAt(-1.7,.82,19);camera.camera.fov=52;
+ gameOverlay.classList.add("garage-showroom");garagePreview.classList.add("active");
+}
+function exitGarageShowroom(){
+ if(!showroomState)return;
+ const state=showroomState;showroomState=null;showroomPointer=null;
+ if(showroomRoot)showroomRoot.enabled=false;showroomLights.forEach(light=>light.enabled=false);
+ car.setPosition(state.car.x,state.car.y,state.car.z);car.setEulerAngles(state.carEuler.x,state.carEuler.y,state.carEuler.z);heading=state.heading;
+ camera.setPosition(state.camera.x,state.camera.y,state.camera.z);camera.camera.fov=state.fov;
+ smoothedCameraAim.set(state.aim.x,state.aim.y,state.aim.z);camera.lookAt(smoothedCameraAim);
+ gameOverlay.classList.remove("garage-showroom");garagePreview.classList.remove("active");
+}
+garagePreview.addEventListener("pointerdown",event=>{if(!showroomState)return;showroomPointer=event.clientX;garagePreview.setPointerCapture(event.pointerId);garagePreview.classList.add("dragging")});
+garagePreview.addEventListener("pointermove",event=>{if(showroomPointer===null||!showroomState)return;const dx=event.clientX-showroomPointer;showroomPointer=event.clientX;heading-=dx*.62;car.setEulerAngles(0,-heading,0)});
+for(const eventName of ["pointerup","pointercancel","lostpointercapture"])garagePreview.addEventListener(eventName,()=>{showroomPointer=null;garagePreview.classList.remove("dragging")});
 function refreshGarage(){
  activateVehicleModel();
  garageList.innerHTML=vehicleCatalog.map(v=>`<button class="vehicle-option ${v.id===selectedVehicle.id?"selected":""} ${v.owned?"":"locked"}" data-vehicle="${v.id}" ${v.owned?"":"disabled"}><strong>${v.name}</strong><span>${v.className}</span><small>${v.owned?"OWNED":`LOCKED • ${({muscle:500,suv:1500,hyper:3000}[v.id]||0)} XP`}</small></button>`).join("");
+ gameOverlay.querySelectorAll(".paint-swatch").forEach((button,index)=>button.classList.toggle("selected",garagePaints[index].rgb.every((value,i)=>Math.abs(value-selectedPaint[i])<.015)));
+ gameOverlay.querySelectorAll(".rim-option").forEach(button=>button.classList.toggle("selected",button.dataset.rim===selectedRim));
+ garagePreview.querySelector("#garage-preview-name").textContent=selectedVehicle.name;
+ garagePreview.querySelector("#garage-preview-class").textContent=selectedVehicle.className;
  vehicleStats.textContent=`TOP SPEED ${Math.round(selectedVehicle.maxSpeed*3.6)} KM/H • ACCELERATION ${selectedVehicle.acceleration.toFixed(1)} • HANDLING ${Math.round(selectedVehicle.handling*100)}%`;
  gameOverlay.querySelector("#repair-car").textContent=damage?`REPAIR VEHICLE • ${damage}% DAMAGE`:"VEHICLE IN GOOD CONDITION";
 }
-function showGarage(title="INFINITE CITY",copy="Choose your ride, then enter the city."){gamePaused=true;gameOverlay.classList.remove("hidden");panelTitle.textContent=title;panelCopy.textContent=copy;refreshGarage()}
-function hideGarage(){gameOverlay.classList.add("hidden");gamePaused=false}
+function showGarage(title="INFINITE CITY",copy="Choose your ride, then enter the city."){
+ gamePaused=true;gameOverlay.classList.remove("hidden");panelTitle.textContent=title;panelCopy.textContent=copy;
+ if(title==="CITY GARAGE")enterGarageShowroom();else exitGarageShowroom();
+ refreshGarage();
+}
+function hideGarage(){exitGarageShowroom();gameOverlay.classList.add("hidden");gamePaused=false}
 
 // Dedicated circuit-racing mode: temporarily suspends the city scene while
 // keeping its camera and UI alive. The original free-drive world is restored
@@ -2652,8 +2718,9 @@ function renderCircuitRaceHud(){
   circuitCountdownLabel.textContent="FINISHED";
  }
 }
-garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]");if(!b||b.disabled)return;selectedVehicle=vehicleCatalog.find(v=>v.id===b.dataset.vehicle)||vehicleCatalog[0];setPlayerPaint(selectedVehicle.paint);refreshGarage()});
+garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]");if(!b||b.disabled)return;selectedVehicle=vehicleCatalog.find(v=>v.id===b.dataset.vehicle)||vehicleCatalog[0];setPlayerPaint(selectedVehicle.paint);setRimFinish(selectedRim);refreshGarage()});
 gameOverlay.querySelector(".paint-list").addEventListener("click",e=>{const b=e.target.closest("[data-paint]");if(!b)return;setPlayerPaint(garagePaints[Number(b.dataset.paint)].rgb);gameOverlay.querySelectorAll(".paint-swatch").forEach(x=>x.classList.toggle("selected",x===b))});
+gameOverlay.querySelector(".rim-list").addEventListener("click",e=>{const b=e.target.closest("[data-rim]");if(!b)return;setRimFinish(b.dataset.rim);gameOverlay.querySelectorAll(".rim-option").forEach(x=>x.classList.toggle("selected",x===b))});
 const orientationPrompt=document.createElement("div");
 orientationPrompt.className="orientation-prompt";
 orientationPrompt.innerHTML='<div class="orientation-card"><span class="orientation-icon">↻</span><strong>TURN YOUR PHONE SIDEWAYS</strong><small>KENNIX: INFINITE CITY is designed for landscape play.</small></div>';
@@ -3039,7 +3106,7 @@ const missionTitleLabel=document.createElement("div");missionTitleLabel.classNam
 
 const raceStatusLabel=document.createElement("div");raceStatusLabel.className="race-status";raceStatusLabel.id="race-status";document.querySelector("#game-stage").appendChild(raceStatusLabel);
 const missionStatusLabel=document.createElement("div");missionStatusLabel.className="mission-status";missionStatusLabel.textContent=`LEVEL ${playerLevel} • ${playerXP} XP • CITY DRIVE ${Math.min(500,Math.floor(drivenDistance))}/500 M`;document.querySelector("#game-stage").appendChild(missionStatusLabel);
-setPlayerPaint(selectedPaint);refreshGarage();showGarage("KENNIX: INFINITE CITY","Welcome to Nova City.");
+setPlayerPaint(selectedPaint);setRimFinish(selectedRim);refreshGarage();showGarage("KENNIX: INFINITE CITY","Welcome to Nova City.");
 // Clean, single-layer opening: no overlapping intro video or 3D race cinematic.
 const openingScene=document.createElement("section");
 openingScene.className="opening-scene";
