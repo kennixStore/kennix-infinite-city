@@ -28,7 +28,7 @@ function seededRandom(seed) {
 }
 
 /** Creates one district chunk and returns a complete cleanup callback. */
-export function createWorldDistrictSection({ pc, app, section }) {
+export function createWorldDistrictSection({ pc, app, section, onTreeCollider = null }) {
   if (!pc?.Entity || !app?.root || !section?.id) {
     throw new TypeError("A PlayCanvas app, engine namespace and district descriptor are required.");
   }
@@ -45,6 +45,7 @@ export function createWorldDistrictSection({ pc, app, section }) {
   const lanePaint = material(pc, [0.83, 0.76, 0.54], 0.8);
   const disposableMaterials = [asphalt, shoulder, earth, trunk, foliage, lanePaint];
   const random = seededRandom(section.seed || 731);
+  const unregisterTrees = [];
 
   addBox(pc, root, "District ground", { x: 0, y: -0.5, z: 0 }, { x: 760, y: 0.7, z: 760 }, earth);
   addBox(pc, root, "District connecting asphalt", { x: 0, y: -0.045, z: 0 }, { x: 13, y: 0.16, z: 760 }, asphalt);
@@ -103,7 +104,12 @@ export function createWorldDistrictSection({ pc, app, section }) {
     if (section.kind === "rural" && Math.abs(x) < 18) continue;
     const tree = new pc.Entity(section.kind === "rural" ? "Countryside tree" : "Waterfront tree");
     root.addChild(tree);
-    tree.setPosition(x, 0, z);
+    tree.setLocalPosition(x, 0, z);
+    if (typeof onTreeCollider === "function") {
+      const collider = { x: section.x + x, z: section.z + z, radius: 1.25, entity: tree, broken: false, tilt: 0, angularVelocity: 0, age: 0 };
+      const unregister = onTreeCollider(collider);
+      if (typeof unregister === "function") unregisterTrees.push(unregister);
+    }
     const height = 2.8 + random() * 2.2;
     addBox(pc, tree, "Tree trunk", { x: 0, y: height * 0.48, z: 0 }, { x: 0.34, y: height, z: 0.34 }, trunk);
     addBox(pc, tree, "Layered tree crown", { x: 0, y: height + 1.15, z: 0 }, { x: 2.5, y: 3.2, z: 2.5 }, foliage, "sphere");
@@ -113,12 +119,13 @@ export function createWorldDistrictSection({ pc, app, section }) {
   return () => {
     if (destroyed) return;
     destroyed = true;
+    unregisterTrees.forEach(unregister => unregister());
     root.destroy();
     disposableMaterials.forEach(item => item.destroy());
   };
 }
 
-export function createConnectedWorld({ pc, app }) {
+export function createConnectedWorld({ pc, app, treeColliders = null }) {
   const sections = [
     { id: "countryside-west", name: "Countryside", kind: "rural", x: 0, z: -650, seed: 4101 },
     { id: "lakeside-east", name: "Lakeside", kind: "lakeside", x: 650, z: 0, seed: 8207 }
@@ -127,7 +134,13 @@ export function createConnectedWorld({ pc, app }) {
     sections,
     loadDistance: 620,
     unloadDistance: 850,
-    onLoad: section => createWorldDistrictSection({ pc, app, section })
+    onLoad: section => createWorldDistrictSection({
+      pc, app, section,
+      onTreeCollider: treeColliders ? collider => {
+        treeColliders.push(collider);
+        return () => { const index = treeColliders.indexOf(collider); if (index !== -1) treeColliders.splice(index, 1); };
+      } : null
+    })
   });
   return streamer;
 }
