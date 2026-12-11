@@ -319,6 +319,9 @@ test("AI lane changes use damped lateral acceleration and settle at the target",
   const car = race.cars[1];
   car.lane = 0;
   car.aiTargetLane = 3.2;
+  // Hold the target steady so this test measures the lane controller itself,
+  // not the separate AI decision system periodically choosing another line.
+  car.aiDecisionTimer = 100;
   let largestStep = 0;
   for (let frame = 0; frame < 180; frame++) {
     stepRace(race, 0.05, {});
