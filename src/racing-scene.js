@@ -516,6 +516,82 @@ export function createCircuitVisuals(pc, app, track) {
       }
     }
   }
+  // Roadside hardscape: raised pedestrian paths, curb stones and small
+  // drainage grates make the road sit inside a built environment.
+  const sidewalk = makeMaterial(pc,[.49,.49,.45],0,16);
+  const curbStone = makeMaterial(pc,[.62,.61,.56],0,14);
+  const drainMetal = makeMaterial(pc,[.19,.22,.23],.58,44);
+  const signFace = makeMaterial(pc,track.district==="Downtown"?[.035,.16,.22]:[.10,.22,.13],.12,34);
+  const signBack = makeMaterial(pc,[.17,.20,.20],.3,30);
+  for(let i=0;i<points.length;i+=4){
+    const a=points[i],b=points[(i+4)%points.length];
+    const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+    const angle=Math.atan2(dx,dz);
+    const midX=(a.x+b.x)/2,midZ=(a.z+b.z)/2,midY=(a.y+b.y)/2;
+    for(const side of [-1,1]){
+      const offset=track.width*.5+3.2;
+      const x=midX+Math.cos(angle)*side*offset;
+      const z=midZ-Math.sin(angle)*side*offset;
+      const path=box(pc,root,"Roadside pedestrian pavement",
+        {x,y:midY+.04,z},{x:2.8,y:.18,z:length+1.2},sidewalk);
+      path.setEulerAngles(0,angle*180/Math.PI,0);
+      const curbX=midX+Math.cos(angle)*side*(track.width*.5+1.55);
+      const curbZ=midZ-Math.sin(angle)*side*(track.width*.5+1.55);
+      const curb=box(pc,root,"Raised concrete road curb",
+        {x:curbX,y:midY+.16,z:curbZ},{x:.28,y:.32,z:length+1.2},curbStone);
+      curb.setEulerAngles(0,angle*180/Math.PI,0);
+      if(i%8===0){
+        const grateX=midX+Math.cos(angle)*side*(track.width*.5+1.8);
+        const grateZ=midZ-Math.sin(angle)*side*(track.width*.5+1.8);
+        const grate=box(pc,root,"Storm drain grate",
+          {x:grateX,y:midY+.34,z:grateZ},{x:.72,y:.045,z:1.1},drainMetal);
+        grate.setEulerAngles(0,angle*180/Math.PI,0);
+        for(let slot=0;slot<4;slot++){
+          const groove=box(pc,root,"Drain grate slot",
+            {x:grateX-.24+slot*.16,y:midY+.366,z:grateZ},
+            {x:.035,y:.012,z:.82},signBack);
+          groove.setEulerAngles(0,angle*180/Math.PI,0);
+        }
+      }
+    }
+  }
+  // Direction boards and speed-zone markers give each circuit a stronger
+  // sense of place. Their faces are deliberately simple, legible colour panels.
+  for(let i=6;i<points.length;i+=18){
+    const p=points[i],next=points[(i+1)%points.length];
+    const angle=Math.atan2(next.x-p.x,next.z-p.z);
+    const side=i%2?1:-1;
+    const x=p.x+Math.cos(angle)*side*(track.width*.5+7.2);
+    const z=p.z-Math.sin(angle)*side*(track.width*.5+7.2);
+    box(pc,root,"Road sign support",{x,y:1.65,z},{x:.16,y:3.3,z:.16},guardrailPost);
+    const board=box(pc,root,"Road direction sign",
+      {x,y:3.15,z},{x:2.25,y:1.12,z:.14},signFace);
+    board.setEulerAngles(0,angle*180/Math.PI,0);
+    const cap=box(pc,root,"Road sign top trim",
+      {x,y:3.74,z},{x:2.28,y:.09,z:.18},reflector);
+    cap.setEulerAngles(0,angle*180/Math.PI,0);
+  }
+  // Low planting beds and stone clusters soften the hard edge of the
+  // countryside and lakeside routes without adding expensive dense foliage.
+  if(track.district!=="Downtown"){
+    const shrubMat=makeMaterial(pc,[.16,.24,.13],0,7);
+    for(let i=3;i<points.length;i+=9){
+      const p=points[i],side=i%2?1:-1;
+      const x=p.x+side*(track.width*.5+10.5),z=p.z+((i%3)-1)*2.6;
+      for(let n=0;n<3;n++){
+        const shrub=new pc.Entity("Roadside shrub cluster");
+        shrub.addComponent("render",{type:"sphere",material:shrubMat});
+        shrub.setPosition(x+(n-1)*1.15,.72,z+(n%2)*.65);
+        shrub.setLocalScale(1.35,1.05,1.25);
+        root.addChild(shrub);
+      }
+      if(i%18===3){
+        box(pc,root,"Landscape stone",{x:x+2.1,y:.42,z:z-1.4},
+          {x:1.7,y:.78,z:1.35},rock);
+      }
+    }
+  }
+
   // Start/finish gantry and grid markings.
   const start=sampleCircuit(track,0);
   const yaw=start.tangent*180/Math.PI;
