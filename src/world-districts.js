@@ -28,7 +28,7 @@ function seededRandom(seed) {
 }
 
 /** Creates one district chunk and returns a complete cleanup callback. */
-export function createWorldDistrictSection({ pc, app, section, onTreeCollider = null }) {
+export function createWorldDistrictSection({ pc, app, section, onTreeCollider = null, onStaticCollider = null }) {
   if (!pc?.Entity || !app?.root || !section?.id) {
     throw new TypeError("A PlayCanvas app, engine namespace and district descriptor are required.");
   }
@@ -46,6 +46,7 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
   const disposableMaterials = [asphalt, shoulder, earth, trunk, foliage, lanePaint];
   const random = seededRandom(section.seed || 731);
   const unregisterTrees = [];
+  const unregisterStatic = [];
 
   addBox(pc, root, "District ground", { x: 0, y: -0.5, z: 0 }, { x: 760, y: 0.7, z: 760 }, earth);
   addBox(pc, root, "District connecting asphalt", { x: 0, y: -0.045, z: 0 }, { x: 13, y: 0.16, z: 760 }, asphalt);
@@ -67,6 +68,25 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
     water.update();
     disposableMaterials.push(water);
     addBox(pc, root, "Lakeside water body", { x: 245, y: -0.18, z: 0 }, { x: 250, y: 0.18, z: 760 }, water);
+    if (typeof onStaticCollider === "function") {
+      const unregister = onStaticCollider({ minX: section.x + 120, maxX: section.x + 370, minZ: section.z - 380, maxZ: section.z + 380, kind: "water" });
+      if (typeof unregister === "function") unregisterStatic.push(unregister);
+    }
+    const dockWood = material(pc, [0.28, 0.18, 0.11], 0.9);
+    const boathouseWall = material(pc, [0.43, 0.38, 0.29], 0.94);
+    disposableMaterials.push(dockWood, boathouseWall);
+    const boathouse = new pc.Entity("Lakeside boathouse");
+    root.addChild(boathouse);
+    boathouse.setLocalPosition(72, 0, -145);
+    addBox(pc, boathouse, "Boathouse walls", { x: 0, y: 1.9, z: 0 }, { x: 18, y: 3.8, z: 15 }, boathouseWall);
+    addBox(pc, boathouse, "Boathouse roof", { x: 0, y: 4.05, z: 0 }, { x: 20, y: 0.5, z: 17 }, mountain);
+    if (typeof onStaticCollider === "function") {
+      const unregister = onStaticCollider({ minX: section.x + 63, maxX: section.x + 81, minZ: section.z - 152.5, maxZ: section.z - 137.5, kind: "building" });
+      if (typeof unregister === "function") unregisterStatic.push(unregister);
+    }
+    for (let i = 0; i < 12; i++) {
+      addBox(pc, root, "Waterfront pier plank", { x: 122 + i * 5.2, y: 0.12, z: 112 }, { x: 5.4, y: 0.2, z: 8 }, dockWood);
+    }
     const shore = material(pc, [0.53, 0.48, 0.34], 0.98);
     disposableMaterials.push(shore);
     addBox(pc, root, "Waterfront sandy bank", { x: 118, y: -0.04, z: 0 }, { x: 16, y: 0.18, z: 760 }, shore);
@@ -93,6 +113,26 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
       const z = -320 + i * 55;
       addBox(pc, root, "Countryside farm field", { x, y: -0.02, z }, { x: 55, y: 0.08, z: 34 }, field);
     }
+    const farmhouseWall = material(pc, [0.62, 0.55, 0.42], 0.94);
+    const barnWall = material(pc, [0.36, 0.19, 0.13], 0.92);
+    const roofMat = material(pc, [0.16, 0.18, 0.18], 0.88);
+    const doorMat = material(pc, [0.12, 0.095, 0.07], 0.9);
+    disposableMaterials.push(farmhouseWall, barnWall, roofMat, doorMat);
+    const addFarmBuilding = (name, x, z, width, depth, wallMat) => {
+      const building = new pc.Entity(name);
+      root.addChild(building);
+      building.setLocalPosition(x, 0, z);
+      addBox(pc, building, name + " walls", { x: 0, y: 2.2, z: 0 }, { x: width, y: 4.4, z: depth }, wallMat);
+      const roof = addBox(pc, building, name + " pitched roof", { x: 0, y: 4.75, z: 0 }, { x: width + 1.2, y: 0.45, z: depth + 1.2 }, roofMat);
+      roof.setEulerAngles(0, 0, 0);
+      addBox(pc, building, name + " entrance", { x: 0, y: 1.05, z: depth / 2 + 0.025 }, { x: 1.25, y: 2.1, z: 0.08 }, doorMat);
+      if (typeof onStaticCollider === "function") {
+        const unregister = onStaticCollider({ minX: section.x + x - width / 2, maxX: section.x + x + width / 2, minZ: section.z + z - depth / 2, maxZ: section.z + z + depth / 2, kind: "building" });
+        if (typeof unregister === "function") unregisterStatic.push(unregister);
+      }
+    };
+    addFarmBuilding("Countryside farmhouse", -72, -135, 19, 15, farmhouseWall);
+    addFarmBuilding("Countryside barn", 78, 175, 25, 20, barnWall);
   }
 
   // Tree clusters are deliberately sparse and deterministic for predictable mobile cost.
@@ -120,12 +160,13 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
     if (destroyed) return;
     destroyed = true;
     unregisterTrees.forEach(unregister => unregister());
+    unregisterStatic.forEach(unregister => unregister());
     root.destroy();
     disposableMaterials.forEach(item => item.destroy());
   };
 }
 
-export function createConnectedWorld({ pc, app, treeColliders = null }) {
+export function createConnectedWorld({ pc, app, treeColliders = null, staticColliders = null }) {
   const sections = [
     { id: "countryside-west", name: "Countryside", kind: "rural", x: 0, z: -650, seed: 4101 },
     { id: "lakeside-east", name: "Lakeside", kind: "lakeside", x: 650, z: 0, seed: 8207 }
@@ -139,6 +180,10 @@ export function createConnectedWorld({ pc, app, treeColliders = null }) {
       onTreeCollider: treeColliders ? collider => {
         treeColliders.push(collider);
         return () => { const index = treeColliders.indexOf(collider); if (index !== -1) treeColliders.splice(index, 1); };
+      } : null,
+      onStaticCollider: staticColliders ? collider => {
+        staticColliders.push(collider);
+        return () => { const index = staticColliders.indexOf(collider); if (index !== -1) staticColliders.splice(index, 1); };
       } : null
     })
   });
