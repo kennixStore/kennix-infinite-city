@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_CIRCUITS, buildCircuit, createRace, sampleCircuit,
-  stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact, chooseDefensiveLane
+  stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact, chooseDefensiveLane, assessPlayerPressure
 } from "../src/racing-core.js";
 
 test("grip-limited bicycle steering respects the tyre friction budget", () => {
@@ -285,4 +285,25 @@ test("defensive lane selection creates space from a faster attacking rival", () 
   assert.ok(Math.abs(target) <= 5);
   assert.equal(chooseDefensiveLane(0, -1.2, 14), 2.2);
   assert.equal(chooseDefensiveLane(0, 1.2, 8), -2);
+});
+
+test("AI recognises player attacks from behind and door-to-door pressure", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const race = createRace({ track });
+  const defender = race.cars.find(car => car.id === "ai-2");
+  const player = race.cars[0];
+  defender.progress = 100;
+  defender.lane = 0;
+  defender.speed = 25;
+  player.progress = 88;
+  player.lane = 0.8;
+  player.speed = 32;
+  const attack = assessPlayerPressure(defender, player, track.length);
+  assert.equal(attack.attackingFromBehind, true);
+  assert.equal(attack.sideBySide, false);
+  player.progress = 101.5;
+  player.lane = 1.2;
+  const alongside = assessPlayerPressure(defender, player, track.length);
+  assert.equal(alongside.sideBySide, true);
+  assert.equal(alongside.attackingFromBehind, false);
 });
