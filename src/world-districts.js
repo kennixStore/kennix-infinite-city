@@ -134,6 +134,42 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
     addFarmBuilding("Countryside barn", 78, 175, 25, 20, barnWall);
   }
 
+  if (section.kind === "rural") {
+    // A small roadside village gives the countryside a recognisable settlement,
+    // rather than leaving the farm buildings isolated in an empty field.
+    const cottageWall = material(pc, [0.58, 0.49, 0.37], 0.96);
+    const cottageRoof = material(pc, [0.24, 0.16, 0.12], 0.9);
+    const cottageTrim = material(pc, [0.18, 0.15, 0.11], 0.88);
+    disposableMaterials.push(cottageWall, cottageRoof, cottageTrim);
+    const cottages = [
+      { x: -118, z: 18, width: 13, depth: 11, turn: -8 },
+      { x: 112, z: -42, width: 15, depth: 12, turn: 12 },
+      { x: 126, z: 72, width: 12, depth: 10, turn: -5 }
+    ];
+    for (let index = 0; index < cottages.length; index++) {
+      const spec = cottages[index];
+      const home = new pc.Entity("Countryside village cottage " + (index + 1));
+      root.addChild(home);
+      home.setLocalPosition(spec.x, 0, spec.z);
+      home.setEulerAngles(0, spec.turn, 0);
+      addBox(pc, home, "Village cottage walls", { x: 0, y: 1.65, z: 0 }, { x: spec.width, y: 3.3, z: spec.depth }, cottageWall);
+      addBox(pc, home, "Village cottage roof", { x: 0, y: 3.42, z: 0 }, { x: spec.width + 1.4, y: 0.55, z: spec.depth + 1.4 }, cottageRoof);
+      addBox(pc, home, "Village cottage doorway", { x: 0, y: 0.95, z: spec.depth / 2 + 0.04 }, { x: 1.1, y: 1.9, z: 0.09 }, cottageTrim);
+      addBox(pc, home, "Village cottage window left", { x: -spec.width * 0.29, y: 1.9, z: spec.depth / 2 + 0.055 }, { x: 1.35, y: 0.9, z: 0.08 }, lanePaint);
+      addBox(pc, home, "Village cottage window right", { x: spec.width * 0.29, y: 1.9, z: spec.depth / 2 + 0.055 }, { x: 1.35, y: 0.9, z: 0.08 }, lanePaint);
+      if (typeof onStaticCollider === "function") {
+        const halfW = spec.width / 2 + 0.7;
+        const halfD = spec.depth / 2 + 0.7;
+        const unregister = onStaticCollider({
+          minX: section.x + spec.x - halfW, maxX: section.x + spec.x + halfW,
+          minZ: section.z + spec.z - halfD, maxZ: section.z + spec.z + halfD,
+          kind: "building"
+        });
+        if (typeof unregister === "function") unregisterStatic.push(unregister);
+      }
+    }
+  }
+
   // Tree clusters are deliberately sparse and deterministic for predictable mobile cost.
   for (let i = 0; i < 64; i++) {
     const side = i % 2 ? 1 : -1;
