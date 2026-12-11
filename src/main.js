@@ -3401,10 +3401,9 @@ let roomVoice=null;
 const remoteDrivers=new Map();
 let roomSnapshotTimer=0;
 async function leaveOnlineRoom(){
- if(roomVoice){await roomVoice.stop();roomVoice=null;voiceStatus.textContent="Voice chat is off."}
- ["voice-mute","voice-speaker","voice-stop"].forEach(id=>onlinePanel.querySelector("#"+id).disabled=true);
- onlinePanel.querySelector("#voice-enable").disabled=false;
+ await stopRoomVoice();
  if(cityRoom){await cityRoom.leave();cityRoom=null}
+ roomSnapshotTimer=0;
  for(const entity of remoteDrivers.values())entity.destroy();
  remoteDrivers.clear();
  onlineStatus.textContent="You left the online city room.";
@@ -3437,6 +3436,7 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
   }
   entity.remoteTargetPosition=new pc.Vec3(snapshot.x,.08,snapshot.z);
   entity.remoteTargetHeading=Number(snapshot.heading)||0;
+   entity.remoteLastSeen=performance.now();
   if(!entity.remoteInitialised){
    entity.setPosition(entity.remoteTargetPosition);
    entity.setEulerAngles(0,entity.remoteTargetHeading,0);
@@ -3859,8 +3859,11 @@ app.on("update", dt => {
   dt=Math.min(Math.max(dt,0),0.05);
   const currentCarPosition=car.getPosition();
   // Smooth network snapshots instead of teleporting remote cars at each packet.
-  for(const driver of remoteDrivers.values()){
+  for(const [driverId,driver] of remoteDrivers){
    if(!driver.remoteInitialised||!driver.remoteTargetPosition)continue;
+   if(performance.now()-(driver.remoteLastSeen||0)>6000){
+    driver.destroy();remoteDrivers.delete(driverId);continue;
+   }
    const current=driver.getPosition();
    current.lerp(current,driver.remoteTargetPosition,1-Math.exp(-dt*11));
    driver.setPosition(current);
