@@ -254,10 +254,13 @@ function loadPbrTexture(url, apply){
     const texture=asset.resource;
     texture.addressU=pc.ADDRESS_REPEAT;
     texture.addressV=pc.ADDRESS_REPEAT;
+    texture.minFilter=pc.FILTER_LINEAR_MIPMAP_LINEAR;
+    texture.magFilter=pc.FILTER_LINEAR;
+    texture.anisotropy=mobileDevice?4:8;
     apply(texture);
   });
 }
-loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/road_Color.jpg",texture=>{
+loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/road_Color.jpg`,texture=>{
   mats.asphalt.diffuseMap=texture;
   mats.asphalt.diffuseMapTiling=new pc.Vec2(4,88);
   // Slightly damp asphalt finish: tighter highlights catch headlights and street lamps.
@@ -265,20 +268,20 @@ loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/road_Color.jpg",texture=
   mats.asphalt.shininess=20;
   mats.asphalt.update();
 });
-loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/road_NormalGL.jpg",texture=>{
+loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/road_NormalGL.jpg`,texture=>{
   mats.asphalt.normalMap=texture;
   mats.asphalt.normalMapTiling=new pc.Vec2(4,88);
   mats.asphalt.bumpiness=.42;
   mats.asphalt.update();
 });
-loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/concrete_Color.jpg",texture=>{
+loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/concrete_Color.jpg`,texture=>{
   mats.concrete.diffuseMap=texture;
   mats.concrete.diffuseMapTiling=new pc.Vec2(3,68);
   mats.concrete.metalness=0;
   mats.concrete.shininess=8;
   mats.concrete.update();
 });
-loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/concrete_NormalGL.jpg",texture=>{
+loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/concrete_NormalGL.jpg`,texture=>{
   mats.concrete.normalMap=texture;
   mats.concrete.normalMapTiling=new pc.Vec2(3,68);
   mats.concrete.bumpiness=.28;
@@ -4798,7 +4801,7 @@ function loadParkedVehicleModels(){
   const files={sport:"sport-coupe.glb",sedan:"sedan.glb",suv:"suv.glb"};
   for(const request of parkedVehicleRequests){
     const filename=files[request.modelType]||files.sedan;
-    app.assets.loadFromUrl(`${import.meta.env.BASE_URL}models/vehicles/`${import.meta.env.BASE_URL}models/vehicles/${filename}`,"container",(error,asset)=>{
+    app.assets.loadFromUrl(`${import.meta.env.BASE_URL}models/vehicles/${filename}`,"container",(error,asset)=>{
       if(error||!asset?.resource){console.warn("Parked GLB unavailable:",filename,error);return;}
       const model=asset.resource.instantiateRenderEntity();
       model.name="Imported parked "+request.modelType;
@@ -4809,6 +4812,32 @@ function loadParkedVehicleModels(){
       request.fallback.enabled=false;
     });
   }
+}
+function loadCityStreetLampModels(){
+  // Detailed authored CC0 lamps replace temporary poles only after the GLB loads.
+  // The separate light entities remain active for actual night-time illumination.
+  const url="https://tevy.dev/models/city-street-lamp/v1/lod1.glb";
+  app.assets.loadFromUrl(url,"container",(error,asset)=>{
+    if(error||!asset?.resource){
+      console.warn("KENNIX detailed street lamp unavailable; retaining local meshes.",error);
+      return;
+    }
+    for(const item of streetLights){
+      if(!item.root||item.root._destroyed)continue;
+      const model=asset.resource.instantiateRenderEntity();
+      model.name="CC0 detailed city street lamp";
+      item.root.addChild(model);
+      model.setLocalPosition(0,0,0);
+      model.setLocalEulerAngles(0,0,0);
+      model.setLocalScale(.72,.72,.72);
+      item.root.children.forEach(child=>{if(child!==model)child.enabled=false;});
+      model.findComponents("render").forEach(component=>{
+        component.castShadows=true;
+        component.receiveShadows=true;
+      });
+    }
+    console.info("Loaded detailed CC0 city street lamps:",streetLights.length);
+  });
 }
 function loadCityNature(){
   // Photoreal botanical assets, CC0 1.0, using compact mobile LOD2 meshes.
@@ -4933,6 +4962,7 @@ setTimeout(()=>{
 activateVehicleModel();
 loadImportedVehicleModels();
 loadCityNature();
+loadCityStreetLampModels();
 loadCityArchitecture();
 loadParkedVehicleModels();
 loadMovingTrafficModels();
