@@ -3468,6 +3468,14 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
  },chat=>{
   if(chat.userId===activePlayerSession?.user?.id)return;
   appendRoomChat(chat.displayName,chat.message);
+ },connectionState=>{
+  const labels={
+   SUBSCRIBED:"Online room connected.",
+   CHANNEL_ERROR:"Online room connection lost. Reconnecting…",
+   TIMED_OUT:"Online room timed out. Reconnecting…",
+   CLOSED:"Online room closed. Reconnecting…"
+  };
+  if(labels[connectionState])onlineStatus.textContent=labels[connectionState];
  });
  onlineStatus.textContent="Connected to room "+cityRoom.room.toUpperCase()+". Keep this screen open or close it to drive online.";
 }));
