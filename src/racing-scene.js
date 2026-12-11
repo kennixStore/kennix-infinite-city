@@ -162,7 +162,7 @@ export function createCircuitVehicles(pc, app, track, race) {
 export function updateCircuitVehicles(visuals, race, dt) {
   visuals.vehicles.forEach(({car,visual})=>{
     visual.root.setPosition(car.x,.05,car.z);
-    visual.root.setEulerAngles(0,car.heading*180/Math.PI,0);
+    visual.root.setEulerAngles(0,180-car.heading*180/Math.PI,0);
     visual.wheels.forEach(wheel=>wheel.rotateLocal(car.speed*dt*125,0,0));
   });
 }
