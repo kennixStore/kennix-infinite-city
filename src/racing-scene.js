@@ -516,6 +516,7 @@ export function createCircuitVisuals(pc, app, track) {
       const w=9+(i%4)*2.4, d=10+(i%3)*2.5, h=17+(i%6)*7;
       const bodyMat=i%3===0?concrete:i%3===1?facade:rock;
       box(pc,root,"Downtown mid-rise",{x,y:h/2,z},{x:w,y:h,z:d},bodyMat);
+      buildingColliders.push({x,z,halfX:w*.5+1.25,halfZ:d*.5+1.25});
       // Repeated dark window ribbons and warm occupied rooms break up the
       // monolithic placeholder towers without excessive geometry.
       const floors=Math.floor(h/3.2);
@@ -834,7 +835,77 @@ export function createCircuitVisuals(pc, app, track) {
   box(pc,gate,"Start gantry left",{x:-track.width*.62,y:3,z:0},{x:.35,y:6,z:.35},line);
   box(pc,gate,"Start gantry right",{x:track.width*.62,y:3,z:0},{x:.35,y:6,z:.35},line);
   box(pc,gate,"Start gantry beam",{x:0,y:5.8,z:0},{x:track.width*1.3,y:.4,z:.4},line);
-  return {root, road, edge, trafficSignalGroups};
+  const pedestrians=[];
+  if(track.district==="Modern City"){
+    const skin=makeMaterial(pc,[.48,.31,.22],0,18);
+    const clothing=[makeMaterial(pc,[.12,.2,.32]),makeMaterial(pc,[.42,.16,.12]),makeMaterial(pc,[.18,.27,.18])];
+    for(let i=0;i<18;i++){
+      const p=sampleCircuit(track,track.length*(i+.35)/18);
+      const side=i%2?1:-1;
+      const offset=track.width*.5+3.7+(i%3)*.45;
+      const person=new pc.Entity("City pedestrian");
+      const body=new pc.Entity("Pedestrian torso");
+      body.addComponent("render",{type:"capsule",material:clothing[i%clothing.length]});
+      body.setLocalPosition(0,1.05,0);body.setLocalScale(.48,.72,.3);person.addChild(body);
+      const head=new pc.Entity("Pedestrian head");
+      head.addComponent("render",{type:"sphere",material:skin});
+      head.setLocalPosition(0,1.72,0);head.setLocalScale(.27,.3,.27);person.addChild(head);
+      for(const legSide of [-1,1]){
+        const leg=new pc.Entity("Pedestrian leg");
+        leg.addComponent("render",{type:"capsule",material:clothing[(i+1)%clothing.length]});
+        leg.setLocalPosition(legSide*.12,.43,0);leg.setLocalScale(.14,.48,.15);person.addChild(leg);
+      }
+      root.addChild(person);
+      person.setPosition(p.x+Math.cos(p.tangent)*side*offset,0,p.z-Math.sin(p.tangent)*side*offset);
+      pedestrians.push({entity:person,homeX:person.getPosition().x,homeZ:person.getPosition().z,runX:0,runZ:0,phase:i*.8,downUntil:0,legs:person.children.filter(n=>n.name==="Pedestrian leg")});
+    }
+  }
+  return {root, road, edge, trafficSignalGroups, buildingColliders, pedestrians};
+}
+
+// Pedestrians react to approaching cars, flee toward the pavement and recover
+// after a low-detail contact response. No graphic injury is depicted.
+export function updateCityPedestrians(visuals, race, dt) {
+  if(!visuals?.pedestrians?.length||!race)return;
+  const cars=race.cars.filter(car=>!car.completed);
+  const now=race.elapsed||0;
+  for(const person of visuals.pedestrians){
+    const pos=person.entity.getPosition();
+    let nearest=null,nearestDistance=Infinity;
+    for(const car of cars){
+      const dx=pos.x-car.x,dz=pos.z-car.z;
+      const distance=Math.hypot(dx,dz);
+      const forward=Math.sin(car.heading)*dx+Math.cos(car.heading)*dz;
+      if(forward>-2&&forward<18&&distance<nearestDistance){nearest=car;nearestDistance=distance;}
+    }
+    if(person.downUntil>now){
+      person.entity.enabled=false;
+      continue;
+    }
+    person.entity.enabled=true;
+    if(nearest&&nearestDistance<13){
+      const dx=pos.x-nearest.x,dz=pos.z-nearest.z;
+      const length=Math.max(.01,Math.hypot(dx,dz));
+      person.runX=dx/length;person.runZ=dz/length;
+    }else{
+      person.runX+=(person.homeX-pos.x)*dt*.45;
+      person.runZ+=(person.homeZ-pos.z)*dt*.45;
+    }
+    const run=Math.hypot(person.runX,person.runZ);
+    if(run>.01){
+      const speed=nearest&&nearestDistance<13?4.2:1.1;
+      const nx=person.runX/run,nz=person.runZ/run;
+      person.entity.setPosition(pos.x+nx*speed*dt,0,pos.z+nz*speed*dt);
+      person.entity.setEulerAngles(0,Math.atan2(nx,nz)*180/Math.PI,0);
+    }
+    if(nearest&&nearestDistance<1.55){
+      nearest.speed*=.48;
+      nearest.lateralVelocity*=.35;
+      person.downUntil=now+2.2;
+      person.entity.enabled=false;
+      race.events.push({type:"pedestrian-contact",carId:nearest.id,time:race.raceTime});
+    }
+  }
 }
 
 // A 16-second signal cycle: green traffic, amber clearance, then red traffic
