@@ -359,6 +359,77 @@ export function createCircuitVisuals(pc, app, track) {
     }
   }
 
+  // Downtown lane dividers, approach arrows and keep-clear hatching
+  // supplement the circuit's racing kerbs with city-road markings.
+  if(track.district==="Downtown"){
+    const lanePaint=makeMaterial(pc,[.84,.83,.75],0,20);
+    const arrowPaint=makeMaterial(pc,[.91,.89,.81],0,22);
+    const hatchPaint=makeMaterial(pc,[.88,.78,.53],0,18);
+    // Two dashed lane separators create three readable traffic lanes.
+    for(let i=2;i<points.length;i+=8){
+      const a=points[i],b=points[(i+2)%points.length];
+      const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+      const angle=Math.atan2(dx,dz);
+      const midX=(a.x+b.x)/2,midZ=(a.z+b.z)/2,midY=(a.y+b.y)/2+.17;
+      for(const side of [-1,1]){
+        const offset=track.width*.18;
+        const dash=box(pc,root,"Downtown dashed lane divider",
+          {x:midX+Math.cos(angle)*side*offset,y:midY,z:midZ-Math.sin(angle)*side*offset},
+          {x:.105,y:.028,z:Math.max(.8,length*.56)},lanePaint);
+        dash.setEulerAngles(0,angle*180/Math.PI,0);
+      }
+    }
+    // A small painted arrow is assembled from a shaft and two head strokes.
+    const addArrow=(p,angle,turn)=>{
+      const yaw=angle*180/Math.PI;
+      const arrow=new pc.Entity(turn==="straight"?"Straight lane arrow":turn+" turn lane arrow");
+      arrow.setPosition(p.x,p.y+.19,p.z);
+      arrow.setEulerAngles(0,yaw,0);
+      root.addChild(arrow);
+      box(pc,arrow,"Lane arrow shaft",{x:0,y:0,z:-.05},{x:.16,y:.035,z:1.7},arrowPaint);
+      if(turn==="straight"||turn==="left"||turn==="right"){
+        for(const wingSide of [-1,1]){
+          const wing=box(pc,arrow,"Lane arrow head",
+            {x:wingSide*.34,y:.01,z:.58},{x:.14,y:.035,z:.78},arrowPaint);
+          wing.setEulerAngles(0,wingSide*42,0);
+        }
+      }
+      if(turn!=="straight"){
+        const side=turn==="left"?-1:1;
+        const branch=box(pc,arrow,"Turn arrow branch",
+          {x:side*.48,y:.01,z:-.05},{x:.14,y:.035,z:1.05},arrowPaint);
+        branch.setEulerAngles(0,side*90,0);
+      }
+    };
+    for(let n=0;n<3;n++){
+      const index=Math.floor(points.length*(n+.28)/3);
+      const p=points[index],next=points[(index+1)%points.length];
+      const angle=Math.atan2(next.x-p.x,next.z-p.z);
+      const laneSide=n===1?-1:1;
+      const lanePoint={
+        x:p.x+Math.cos(angle)*laneSide*(track.width*.2),
+        y:p.y,
+        z:p.z-Math.sin(angle)*laneSide*(track.width*.2)
+      };
+      addArrow(lanePoint,angle,n===0?"straight":n===1?"left":"right");
+      // Diagonal yellow hatching marks a keep-clear approach zone beside
+      // each painted arrow without implying a functioning road intersection.
+      const hatchCenter={
+        x:p.x-Math.cos(angle)*2.8,
+        y:p.y+.17,
+        z:p.z+Math.sin(angle)*2.8
+      };
+      for(let stripe=0;stripe<5;stripe++){
+        const lateral=(stripe-2)*.72;
+        const x=hatchCenter.x+Math.cos(angle)*lateral;
+        const z=hatchCenter.z-Math.sin(angle)*lateral;
+        const hatch=box(pc,root,"Junction keep-clear hatch",
+          {x,y:hatchCenter.y,z},{x:.12,y:.028,z:2.1},hatchPaint);
+        hatch.setEulerAngles(0,angle*180/Math.PI+35,0);
+      }
+    }
+  }
+
   // Continuous metal safety rails sit beyond the kerbs. Short curved
   // sections follow the sampled centreline; regularly spaced posts and
   // reflective plates make the circuit edge readable at racing speed.
