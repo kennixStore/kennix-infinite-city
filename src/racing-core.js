@@ -248,8 +248,10 @@ function updateCar(car, race, dt, playerInput) {
   // Longitudinal drive is traction-limited; braking remains stronger than
   // engine acceleration and both are integrated with the fixed frame delta.
   const tractionDemand = Math.min(1, Math.abs(car.lateralVelocity || 0) / 8);
-  const driveAcceleration = throttle * 13.2 * (1 - tractionDemand * 0.24);
-  const brakingAcceleration = brake * 27 + (car.handbrake ? 5.5 : 0);
+  const driveAcceleration = throttle * (1 - brake) * 13.2 * (1 - tractionDemand * 0.24);
+  // Progressive service braking: stronger at speed, with no simultaneous
+  // full-throttle fighting against the brakes.
+  const brakingAcceleration = brake * (27 + Math.min(9, car.speed * 0.12)) + (car.handbrake ? 5.5 : 0);
   const acceleration = driveAcceleration - brakingAcceleration -
     aerodynamicDrag - rollingDrag;
   car.speed = clamp(car.speed + acceleration * dt, 0, maxSpeed);
