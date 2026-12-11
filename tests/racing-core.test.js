@@ -29,7 +29,7 @@ test("race grid contains player and five distinct AI profiles", () => {
   const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]) });
   assert.equal(race.cars.length, 6);
   assert.equal(race.cars.filter(car => car.isPlayer).length, 1);
-  assert.equal(new Set(race.cars.slice(1).map(car => car.style)).size, 4);
+  assert.equal(new Set(race.cars.filter(car => !car.isPlayer).map(car => car.style)).size, 4);
   assert.equal(race.phase, "grid");
 });
 
@@ -255,10 +255,10 @@ test("AI passing decisions keep cars inside track limits and change lanes smooth
 test("AI driver profiles remain distinct and retain their personalities", () => {
   const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]) });
   assert.deepEqual(
-    race.cars.slice(1).map(car => car.style),
+    race.cars.filter(car => !car.isPlayer).map(car => car.style),
     ["aggressive", "defensive", "technical", "balanced", "aggressive"]
   );
-  assert.ok(race.cars.slice(1).every(car => Number.isFinite(car.aiTargetLane)));
+  assert.ok(race.cars.filter(car => !car.isPlayer).every(car => Number.isFinite(car.aiTargetLane)));
 });
 
 
