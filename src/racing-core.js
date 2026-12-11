@@ -353,10 +353,10 @@ function updateCar(car, race, dt, playerInput) {
   // engineering-grade simulation.
   const lateralLoad=clamp(yawRate*car.speed/9.81,-1.35,1.35);
   const longitudinalLoad=clamp((brakingAcceleration-driveAcceleration)/27,-1,1);
-  const targetRoll=-lateralLoad*.052;
-  const targetPitch=longitudinalLoad*.045;
-  const targetHeave=clamp(Math.abs(lateralLoad)*.018+Math.abs(longitudinalLoad)*.012,0,.04);
-  const spring=1-Math.exp(-dt*8.5), damping=1-Math.exp(-dt*5.2);
+  const targetRoll=-lateralLoad*.062;
+  const targetPitch=longitudinalLoad*.052;
+  const targetHeave=clamp(Math.abs(lateralLoad)*.021+Math.abs(longitudinalLoad)*.015,0,.045);
+  const spring=1-Math.exp(-dt*7.8), damping=1-Math.exp(-dt*4.8);
   car.suspensionRoll=lerp(car.suspensionRoll||0,targetRoll,spring);
   car.suspensionPitch=lerp(car.suspensionPitch||0,targetPitch,spring);
   car.suspensionHeave=lerp(car.suspensionHeave||0,targetHeave,damping);
