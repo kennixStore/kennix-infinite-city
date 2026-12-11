@@ -1967,7 +1967,7 @@ let selectedVehicle=vehicleCatalog.find(v=>v.id===savedGarage.vehicle&&v.owned)|
 let selectedPaint=Array.isArray(savedGarage.paint)?savedGarage.paint:selectedVehicle.paint;
 // Migrate the original near-black starter paint to the new pearl-white default.
 if(selectedVehicle.id==="sport"&&selectedPaint.length===3&&selectedPaint[0]<.08&&selectedPaint[1]<.12&&selectedPaint[2]<.18){selectedPaint=[.92,.93,.95];}
-let cameraMode="chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);
+let cameraMode=localStorage.getItem("kxic-camera")==="close"?"close":"chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);
 const garagePaints=[{name:"Pearl White",rgb:[.92,.93,.95]},{name:"Midnight",rgb:[.035,.07,.12]},{name:"Crimson",rgb:[.52,.045,.035]},{name:"Ocean",rgb:[.035,.22,.42]},{name:"Silver",rgb:[.48,.5,.52]},{name:"Gold",rgb:[.55,.34,.08]}];
 const garageRims=[{id:"silver",name:"Machined Silver",rgb:[.48,.52,.56]},{id:"black",name:"Satin Black",rgb:[.055,.065,.075]},{id:"gold",name:"Champagne Gold",rgb:[.58,.39,.16]}];
 let selectedRim=savedGarage.rim||"silver";
@@ -3161,14 +3161,29 @@ mainMenu.addEventListener("click",event=>{
   gameOverlay.querySelector(".panel-actions").appendChild(back);
   back.addEventListener("click",()=>{back.remove();showMainMenu()},{once:true});
  }else if(action==="settings"){
-  mainMenu.querySelector("#kx-menu-caption").textContent="AUDIO SETTINGS";
-  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"ENABLE SOUND")+'</button><button data-menu="back">BACK</button>';
+  const quality=localStorage.getItem("kxic-quality")||"balanced";
+  mainMenu.querySelector("#kx-menu-caption").textContent="GAME SETTINGS";
+  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+(cameraMode==="chase"?"FOLLOW":"CLOSE")+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+quality.toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
  }else if(action==="sound"){
   try{
    if(!audioEnabled)initialiseVehicleAudio();
    else{audioEnabled=false;stopMenuSoundscape();if(engineGain)engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF";}
   }catch(error){mainMenu.querySelector("#kx-menu-caption").textContent=error.message||"Audio unavailable";}
-  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"ENABLE SOUND")+'</button><button data-menu="back">BACK</button>';
+  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+(cameraMode==="chase"?"FOLLOW":"CLOSE")+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+(localStorage.getItem("kxic-quality")||"balanced").toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
+ }else if(action==="camera"){
+  cameraMode=cameraMode==="chase"?"close":"chase";
+  actions.querySelector('[data-menu="camera"]').textContent="CAMERA: "+(cameraMode==="chase"?"FOLLOW":"CLOSE");
+  localStorage.setItem("kxic-camera",cameraMode);
+ }else if(action==="steering"){
+  setSteeringMode(steeringMode==="arrows"?"wheel":"arrows");
+  actions.querySelector('[data-menu="steering"]').textContent="STEERING: "+steeringMode.toUpperCase();
+  localStorage.setItem("kxic-steering",steeringMode);
+ }else if(action==="quality"){
+  const next=(localStorage.getItem("kxic-quality")||"balanced")==="balanced"?"performance":"balanced";
+  localStorage.setItem("kxic-quality",next);
+  app.graphicsDevice.maxPixelRatio=next==="performance"?1:Math.min(1.5,window.devicePixelRatio||1);
+  app.resizeCanvas();
+  actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
  }else if(action==="back"){showMainMenu()}
  else if(action==="explore"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-drive").click()}
  else if(action==="race"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-race").click()}
@@ -3237,7 +3252,7 @@ window.setTimeout(beginOpeningCinematic,250);
 const steeringModeButton=controls.querySelector(".steering-mode");
 const steeringWheelControl=controls.querySelector(".steering-wheel-control");
 const steeringArrows=controls.querySelector(".steering-arrows");
-let steeringMode="arrows",wheelSteeringInput=0;
+let steeringMode=localStorage.getItem("kxic-steering")==="wheel"?"wheel":"arrows",wheelSteeringInput=0;
 function setSteeringMode(mode){
   steeringMode=mode;
   steeringModeButton.textContent=mode==="wheel"?"STEERING: WHEEL":"STEERING: ARROWS";
@@ -3345,7 +3360,8 @@ app.on("update", dt => {
       }
     }
   }
-  if(openingCinematicActive){updateOpeningFlight(dt);return;}\n  if(gamePaused)return;
+  if(openingCinematicActive){updateOpeningFlight(dt);return;}
+  if(gamePaused)return;
   if(circuitRace){
     if(raceActive){
       const steer=Math.max(-1,Math.min(1,wheelSteeringInput+(isDown("a","arrowleft","left")?-1:0)+(isDown("d","arrowright","right")?1:0)));
