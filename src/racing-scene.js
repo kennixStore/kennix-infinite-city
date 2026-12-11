@@ -490,6 +490,54 @@ export function createCircuitVisuals(pc, app, track) {
       for(const edgeSide of [-1,1]){
         box(pc,root,"Roof parapet",{x:x+edgeSide*(w/2-.15),y:h+.35,z},{x:.3,y:.7,z:d},concrete);
       }
+
+      // Selected buildings receive projecting balconies, with thin rails
+      // and side returns to break the repeated flat-window silhouette.
+      if(i%3===1){
+        for(let floor=2;floor<floors;floor+=2){
+          const yy=floor*3.05;
+          box(pc,root,"Apartment balcony slab",
+            {x,y:yy-.82,z:z+d/2+.72},{x:w*.52,y:.16,z:1.28},concrete);
+          box(pc,root,"Balcony glass balustrade",
+            {x,y:yy-.22,z:z+d/2+1.32},{x:w*.5,y:.92,z:.075},darkGlass);
+          for(const end of [-1,1]){
+            box(pc,root,"Balcony side return",
+              {x:x+end*w*.26,y:yy-.22,z:z+d/2+.76},
+              {x:.075,y:.92,z:1.05},guardrailMetal);
+          }
+        }
+      }
+      // A defined retail frontage gives the base of each tower a street-level
+      // scale: shop glazing, a sign fascia and structural entrance piers.
+      box(pc,root,"Retail shopfront glazing",
+        {x,y:1.38,z:z+d/2+.19},{x:w*.78,y:2.35,z:.08},darkGlass);
+      box(pc,root,"Retail sign fascia",
+        {x,y:2.82,z:z+d/2+.25},{x:w*.82,y:.48,z:.16},signFace);
+      for(const pierSide of [-1,1]){
+        box(pc,root,"Retail entrance stone pier",
+          {x:x+pierSide*w*.43,y:1.62,z:z+d/2+.22},
+          {x:.42,y:3.05,z:.38},concrete);
+      }
+      // Rooftop silhouettes vary between residential water tanks and slim
+      // communications masts rather than repeating identical plant rooms.
+      if(i%4===0){
+        const tankX=x+w*.22,tankZ=z-d*.12;
+        const tank=new pc.Entity("Rooftop water tank");
+        tank.addComponent("render",{type:"cylinder",material:guardrailPost});
+        tank.setPosition(tankX,h+2.25,tankZ);
+        tank.setLocalScale(1.7,1.65,1.7);
+        root.addChild(tank);
+        box(pc,root,"Water tank support frame",
+          {x:tankX,y:h+1.35,z:tankZ},{x:1.9,y:.22,z:1.9},guardrailMetal);
+      }else if(i%4===2){
+        box(pc,root,"Rooftop communications mast",
+          {x:x-w*.2,y:h+2.5,z:z+d*.18},{x:.09,y:4.2,z:.09},guardrailMetal);
+        for(let antenna=0;antenna<3;antenna++){
+          box(pc,root,"Rooftop antenna crossbar",
+            {x:x-w*.2,y:h+1.65+antenna*.72,z:z+d*.18},
+            {x:1.1-antenna*.18,y:.07,z:.07},guardrailMetal);
+        }
+      }
     }
   }
   // Street furniture and tree clusters give the road a believable scale.
