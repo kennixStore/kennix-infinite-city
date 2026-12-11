@@ -59,3 +59,42 @@ test("braking reduces speed and coasting applies drag", () => {
   for (let i = 0; i < 12; i++) stepRace(race, 0.05, { throttle: 0, brake: 1 });
   assert.ok(car.speed < cruisingSpeed);
 });
+
+
+test("handbrake engages a rear-grip slide and slows the car", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const normalRace = createRace({ track });
+  const driftRace = createRace({ track });
+  for (let i = 0; i < 66; i++) {
+    stepRace(normalRace, 0.05, { throttle: 1 });
+    stepRace(driftRace, 0.05, { throttle: 1 });
+  }
+  const normalCar = normalRace.cars.find(item => item.isPlayer);
+  const driftCar = driftRace.cars.find(item => item.isPlayer);
+  for (let i = 0; i < 16; i++) {
+    stepRace(normalRace, 0.05, { throttle: 0.6, steer: 1 });
+    stepRace(driftRace, 0.05, { throttle: 0.6, steer: 1, handbrake: true });
+  }
+  assert.equal(driftCar.handbrake, true);
+  assert.ok(driftCar.speed < normalCar.speed);
+  assert.ok(Number.isFinite(driftCar.lateralVelocity));
+});
+
+test("steering authority is reduced as speed rises", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[1]);
+  const slowRace = createRace({ track });
+  const fastRace = createRace({ track });
+  const slowCar = slowRace.cars.find(item => item.isPlayer);
+  const fastCar = fastRace.cars.find(item => item.isPlayer);
+  slowCar.speed = 8;
+  fastCar.speed = 48;
+  // A zero-duration-independent step is avoided by moving both races into
+  // their running phase and applying identical driver input.
+  for (const race of [slowRace, fastRace]) {
+    race.phase = "racing";
+    race.countdown = 0;
+  }
+  stepRace(slowRace, 0.05, { steer: 1 });
+  stepRace(fastRace, 0.05, { steer: 1 });
+  assert.ok(Math.abs(slowCar.steeringAngle) > Math.abs(fastCar.steeringAngle));
+});
