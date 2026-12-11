@@ -3848,7 +3848,8 @@ app.on("update", dt => {
   });
   // The cockpit steering wheel follows the same smoothed steering input as the front tyres.
   if(activeSteeringWheel){
-   activeSteeringWheel.setLocalEulerAngles(0,0,steeringAngle*2.8);
+   if(activeSteeringWheelImported) activeSteeringWheel.setLocalEulerAngles(0,0,steeringAngle*2.8);
+   else activeSteeringWheel.setLocalEulerAngles(90,0,steeringAngle*2.8);
   }
   activeVehicleWheels.forEach((wheel,index)=>{
     const isFront=index<2;
