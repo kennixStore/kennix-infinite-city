@@ -56,6 +56,23 @@ export function assessPlayerPressure(car, player, trackLength) {
   };
 }
 
+/**
+ * Calculate a conservative following-speed cap for an AI car approaching
+ * another car in a nearby lane. The gap includes a speed-dependent buffer.
+ */
+export function getTrafficSpeedLimit(follower, leader, trackLength) {
+  if (!follower || !leader || follower === leader || leader.destroyed || leader.completed) return Infinity;
+  let gap = leader.progress - follower.progress;
+  if (gap > trackLength * 0.5) gap -= trackLength;
+  if (gap < -trackLength * 0.5) gap += trackLength;
+  const lateral = Math.abs(leader.lane - follower.lane);
+  if (gap <= 0 || gap >= 30 || lateral >= 4.1) return Infinity;
+  const closingSpeed = Math.max(0, follower.speed - leader.speed);
+  const safeGap = 7 + closingSpeed * 0.85;
+  const remainingGap = Math.max(0, gap - safeGap);
+  return Math.max(0, leader.speed + remainingGap * 1.05);
+}
+
 export const DRIVER_STYLES = Object.freeze({
   aggressive: { pace: 1.04, braking: 0.82, caution: 0.72, overtake: 1.0 },
   defensive:  { pace: 0.94, braking: 1.12, caution: 1.2,  overtake: 0.38 },
@@ -336,12 +353,8 @@ function updateCar(car, race, dt, playerInput) {
       let gap = other.progress - car.progress;
       if (gap > track.length * 0.5) gap -= track.length;
       if (gap < -track.length * 0.5) gap += track.length;
-      const sameLane = Math.abs(other.lane - car.lane) < 2.35;
-      if (gap > 0 && gap < 24 && sameLane) {
-        const safeGap = Math.max(0, gap - 5.5);
-        const followingLimit = Math.max(0, other.speed + safeGap * 1.15);
-        trafficSpeedLimit = Math.min(trafficSpeedLimit, followingLimit);
-      }
+      const followingLimit = getTrafficSpeedLimit(car, other, track.length);
+      trafficSpeedLimit = Math.min(trafficSpeedLimit, followingLimit);
     }
     const controlledTargetSpeed = Math.min(targetSpeed, trafficSpeedLimit);
     const speedError = controlledTargetSpeed - car.speed;
@@ -386,10 +399,13 @@ function updateCar(car, race, dt, playerInput) {
           if (gap < -track.length * 0.5) gap += track.length;
           const longitudinal = Math.abs(gap);
           const lateral = Math.abs(other.lane - lane);
-          if (longitudinal < 22 && lateral < 3.6) {
-            const proximity = (22 - longitudinal) * (3.6 - lateral);
+          if (longitudinal < 26 && lateral < 4.2) {
+            const proximity = (26 - longitudinal) * (4.2 - lateral);
             const closing = gap > 0 ? Math.max(0, car.speed - other.speed) : Math.max(0, other.speed - car.speed);
-            cost += proximity * (0.18 + Math.min(0.16, closing * 0.012));
+            // Strongly reject a line that would bring the car door-to-door
+            // with another vehicle, especially at high closing speed.
+            cost += proximity * (0.24 + Math.min(0.28, closing * 0.018));
+            if (longitudinal < 7.5 && lateral < 2.5) cost += 18;
           }
         }
         if (cost < bestCost) { bestCost = cost; bestLane = lane; }
