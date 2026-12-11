@@ -3062,6 +3062,23 @@ const miniMapRefreshInterval = mobileDevice ? 0.18 : 0.12;
 
 let audioContext=null,masterGain=null,engineOscillator=null,engineGain=null,engineFilter=null,engineHarmonic=null,engineHarmonicGain=null,tireSquealOsc=null,tireSquealGain=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
 let cityAmbienceOsc=null,cityAmbienceGain=null,menuMusicA=null,menuMusicB=null,menuMusicGain=null;
+let impactNoiseBuffer=null;
+function playImpactSound(intensity=1){
+ if(!audioContext||!audioEnabled)return;
+ const duration=.19,frames=Math.floor(audioContext.sampleRate*duration);
+ if(!impactNoiseBuffer){
+  impactNoiseBuffer=audioContext.createBuffer(1,frames,audioContext.sampleRate);
+  const data=impactNoiseBuffer.getChannelData(0);
+  for(let i=0;i<frames;i++)data[i]=(Math.random()*2-1)*(1-i/frames);
+ }
+ const source=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();
+ source.buffer=impactNoiseBuffer;filter.type="lowpass";filter.frequency.value=360+clamp(intensity,0,1)*1450;
+ gain.gain.setValueAtTime(.0001,audioContext.currentTime);
+ gain.gain.exponentialRampToValueAtTime(.045+clamp(intensity,0,1)*.13,audioContext.currentTime+.008);
+ gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+duration);
+ source.connect(filter);filter.connect(gain);gain.connect(masterGain||audioContext.destination);
+ source.start();source.stop(audioContext.currentTime+duration+.02);
+}
 let simulatedGear=1,gearShiftFlash=0;
 function startMenuSoundscape(){
  if(!audioContext||!audioEnabled)return;
@@ -3590,6 +3607,9 @@ function updateDrivingCamera(position, headingRadians, forwardSign, speedRatio, 
 
 
 app.on("update", dt => {
+  // Clamp long background-tab frames so physics cannot jump through geometry
+  // when Android resumes the game after a pause or tab suspension.
+  dt=Math.min(Math.max(dt,0),0.05);
   const currentCarPosition=car.getPosition();
   for(const tree of destructibleTreeColliders){
     if(tree.broken){
@@ -3786,7 +3806,7 @@ app.on("update", dt => {
     damage=clamp(damage+Math.min(14,impactSpeed*.32),0,100);
     try{localStorage.setItem("kxic-damage",String(damage))}catch{}
     refreshVehicleDamage();
-    if(audioEnabled&&audioContext)playAudioCue(72,.22,"sawtooth",.075);
+    if(audioEnabled&&audioContext)playImpactSound(clamp(impactSpeed/32,0,1));
   }
   if(hitProp&&impactSpeed>5.5){
     hitProp.broken=true;hitProp.age=0;
@@ -3794,7 +3814,7 @@ app.on("update", dt => {
     hitProp.fallDirection=(impactDx*Math.cos(heading*Math.PI/180)+impactDz*Math.sin(heading*Math.PI/180))>=0?1:-1;
     hitProp.angularVelocity=(hitProp.kind==="sign"?150:105)*clamp(impactSpeed/22,.35,1.7);
     spawnPropDebris(hitProp);
-    if(audioEnabled&&audioContext)playAudioCue(hitProp.kind==="barrier"?95:125,.18,"square",.065);
+    if(audioEnabled&&audioContext)playImpactSound(clamp(impactSpeed/30,0,1));
     speed*=hitProp.kind==="barrier"?.52:.62;lateralSpeed*=.35;
     damage=clamp(damage+Math.min(8,impactSpeed*.16),0,100);
     localStorage.setItem("kxic-damage",String(damage));refreshVehicleDamage();
@@ -3802,6 +3822,7 @@ app.on("update", dt => {
   if(hitLamp&&impactSpeed>7.5){
     hitLamp.broken=true;hitLamp.resetTimer=0;hitLamp.glow.enabled=false;
     speed*=.38;lateralSpeed*=.25;
+    if(audioEnabled&&audioContext)playImpactSound(clamp(impactSpeed/30,0,1));
     damage=clamp(damage+Math.min(12,impactSpeed*.28),0,100);
     localStorage.setItem("kxic-damage",String(damage));refreshVehicleDamage();
   }
@@ -4049,6 +4070,12 @@ app.on("update", dt => {
     const npcPos = npc.entity.getPosition();
     npc.hitCooldown = Math.max(0, npc.hitCooldown - dt);
 
+    // Hide distant traffic meshes on mobile while keeping their simulation active.
+    const trafficDistance=Math.hypot(npcPos.x-p.x,npcPos.z-p.z);
+    const trafficRenderRange=lowEndMobile?118:(mobileDevice?158:238);
+    const shouldRenderTraffic=trafficDistance<trafficRenderRange;
+    if(npc.entity.enabled!==shouldRenderTraffic)npc.entity.enabled=shouldRenderTraffic;
+
     // Predictive following: maintain a speed-dependent gap and brake smoothly.
     let targetSpeed = npc.cruiseSpeed;
     const sameAxis = npc.axis === "z" ? "z" : "x";
@@ -4170,7 +4197,7 @@ app.on("update", dt => {
     const dz = npcPos.z - p.z;
     if (npc.hitCooldown === 0 && Math.abs(dx) < 1.65 && Math.abs(dz) < 3.05) {
       speed *= 0.32;
-      if(audioEnabled&&audioContext)playAudioCue(58,.24,"sawtooth",.09);
+      if(audioEnabled&&audioContext)playImpactSound(clamp(Math.abs(speed)/35,0,1));
       damage=Math.min(100,damage+8);try{localStorage.setItem("kxic-damage",String(damage))}catch{}refreshVehicleDamage();refreshGarage();
       lateralSpeed += dx >= 0 ? -1.8 : 1.8;
       heading += dx >= 0 ? -4 : 4;
