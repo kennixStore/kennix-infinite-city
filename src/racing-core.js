@@ -149,6 +149,10 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       x: pose.x + Math.cos(pose.tangent) * lane,
       z: pose.z - Math.sin(pose.tangent) * lane,
       lateralVelocity: 0,
+      suspensionHeave: 0,
+      suspensionPitch: 0,
+      suspensionRoll: 0,
+      suspensionVelocity: 0,
       handbrake: false,
       steering: 0,
       steeringAngle: 0,
@@ -269,6 +273,18 @@ function updateCar(car, race, dt, playerInput) {
     lateralTarget,
     clamp(lateralResponse * dt, 0, 1)
   );
+  // Approximate sprung-mass response: road curvature, braking and lateral load
+  // feed a damped spring. This is a visual chassis response, not tyre/suspension
+  // engineering-grade simulation.
+  const lateralLoad=clamp(gripLimitedYawRate*car.speed/9.81,-1.35,1.35);
+  const longitudinalLoad=clamp((brakingAcceleration-driveAcceleration)/27,-1,1);
+  const targetRoll=-lateralLoad*.052;
+  const targetPitch=longitudinalLoad*.045;
+  const targetHeave=clamp(Math.abs(lateralLoad)*.018+Math.abs(longitudinalLoad)*.012,0,.04);
+  const spring=1-Math.exp(-dt*8.5), damping=1-Math.exp(-dt*5.2);
+  car.suspensionRoll=lerp(car.suspensionRoll||0,targetRoll,spring);
+  car.suspensionPitch=lerp(car.suspensionPitch||0,targetPitch,spring);
+  car.suspensionHeave=lerp(car.suspensionHeave||0,targetHeave,damping);
   const forwardX = Math.sin(car.heading), forwardZ = Math.cos(car.heading);
   const rightX = Math.cos(car.heading), rightZ = -Math.sin(car.heading);
   car.x += (forwardX * car.speed + rightX * car.lateralVelocity) * dt;
