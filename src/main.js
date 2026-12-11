@@ -296,9 +296,20 @@ function addDriverHands(parent, skinMaterial, sleeveMaterial, rigScale=1) {
   for (const side of [-1, 1]) {
     const forearm = block("Driver forearm", [side*.225,-.105,.065], [.085,.25,.085], sleeveMaterial, rig, "cylinder");
     forearm.setLocalEulerAngles(0,0,side*34);
+    block("Driver wrist cuff", [side*.205,-.055,.055], [.09,.075,.09], sleeveMaterial, rig, "sphere");
     block("Driver palm", [side*.145,.035,.025], [.105,.085,.085], skinMaterial, rig, "sphere");
-    block("Driver thumb", [side*.092,-.008,-.005], [.055,.075,.065], skinMaterial, rig, "sphere");
-    block("Driver wrist", [side*.205,-.07,.06], [.09,.09,.085], skinMaterial, rig, "sphere");
+    // Individual fingers curl around the rim instead of reading as two simple mittens.
+    for(let finger=0;finger<4;finger++){
+      const digit=block("Driver gripping finger",[
+        side*(.17+finger*.006),.067-finger*.031,.012
+      ],[.028,.052,.035],skinMaterial,rig,"sphere");
+      digit.setLocalEulerAngles(0,0,side*(8+finger*4));
+      block("Driver fingertip",[
+        side*(.175+finger*.006),.045-finger*.031,.008
+      ],[.027,.027,.033],skinMaterial,rig,"sphere");
+    }
+    block("Driver thumb", [side*.092,-.008,.005], [.055,.075,.065], skinMaterial, rig, "sphere");
+    block("Driver thumb tip", [side*.075,-.028,-.004], [.045,.045,.045], skinMaterial, rig, "sphere");
   }
   return rig;
 }
@@ -2524,12 +2535,15 @@ function loadImportedVehicleModels(){
    car.addChild(imported);
 
    // Preserve the authored wheel pivots so the game can animate all four tyres.
-   const wheelNames=["wheel_FL","wheel_FR","wheel_RL","wheel_RR"];
+   // Match the actual names in the bundled GLB files and keep the order
+   // expected by the suspension/steering update: front-left, front-right,
+   // rear-left, rear-right.
+   const wheelNames=["wheel-front-left","wheel-front-right","wheel-rear-left","wheel-rear-right"];
    const importedWheels=wheelNames.map(name=>imported.findByName(name)).filter(Boolean);
    model.importedSteeringWheel=imported.findByName("steering_wheel")||imported.findByName("steering");
    if(model.importedSteeringWheel){
     const driverSkin=makeMat([.36,.19,.12],0,.88),driverSleeves=makeMat([.045,.055,.07],.04,.78);
-    model.importedSteeringHands=addDriverHands(model.importedSteeringWheel,driverSkin,driverSleeves,4.5);
+    model.importedSteeringHands=addDriverHands(model.importedSteeringWheel,driverSkin,driverSleeves,1);
     const importedTrim=makeMat([.035,.043,.05],.18,.72);
     const importedLeather=makeMat([.065,.07,.078],.08,.82);
     const importedChrome=makeMat([.34,.39,.43],.82,.22);
@@ -2539,15 +2553,29 @@ function loadImportedVehicleModels(){
     // These details extend that cabin instead of placing a separate fake cockpit over the car.
     block("Imported cockpit dashboard fascia",[0,.61,.77],[1.62,.2,.42],importedTrim,imported);
     block("Imported dashboard soft upper",[0,.73,.72],[1.58,.055,.43],importedLeather,imported);
-    block("Imported digital driver cluster",[.39,.79,.66],[.34,.18,.035],importedScreen,imported);
+    block("Imported instrument binnacle",[.39,.79,.65],[.46,.19,.12],importedTrim,imported);
+    block("Imported digital driver cluster",[.39,.79,.585],[.34,.14,.025],importedScreen,imported);
+    // Twin analogue-style bezels sit either side of the digital readout.
+    for(const gaugeX of [.17,.61]){
+     const bezel=block("Imported instrument gauge bezel",[gaugeX,.79,.584],[.095,.095,.025],importedChrome,imported,"torus");
+     bezel.setLocalEulerAngles(0,0,0);
+     const dial=block("Imported instrument dial",[gaugeX,.79,.579],[.072,.072,.018],importedScreen,imported,"cylinder");
+     dial.setLocalEulerAngles(90,0,0);
+     const needle=block("Imported gauge needle",[gaugeX,.805,.565],[.008,.052,.009],importedChrome,imported);
+     needle.setLocalEulerAngles(0,0,-18);
+    }
     block("Imported centre infotainment display",[-.08,.81,.78],[.42,.24,.035],importedScreen,imported);
+    block("Imported centre display lower trim",[-.08,.66,.78],[.46,.025,.045],importedChrome,imported);
     block("Imported centre console",[0,.43,.3],[.42,.15,.82],importedTrim,imported);
     block("Imported gear selector",[.03,.55,.34],[.09,.2,.09],importedChrome,imported,"cylinder");
+    block("Imported console control dial",[-.12,.53,.04],[.09,.035,.09],importedChrome,imported,"cylinder");
     block("Imported rear view mirror",[0,1.08,1.02],[.28,.07,.07],importedTrim,imported);
+    block("Imported steering column",[.36,.62,.57],[.075,.075,.3],importedTrim,imported,"cylinder").setLocalEulerAngles(90,0,0);
     for(const side of [-1,1]){
      block("Imported dashboard vent surround",[side*.58,.79,.67],[.31,.085,.035],importedChrome,imported);
      for(let slat=0;slat<3;slat++)block("Imported dashboard vent slat",[side*.58,.79+(slat-1)*.02,.645],[.25,.008,.009],importedTrim,imported);
      block("Imported door armrest",[side*.82,.55,.12],[.12,.11,.66],importedLeather,imported);
+     block("Imported door handle",[side*.83,.68,.03],[.045,.035,.16],importedChrome,imported);
     }
    }
    if(importedWheels.length===4){
