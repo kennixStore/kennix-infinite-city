@@ -48,8 +48,40 @@ function cloneRaceMaterials(entity) {
       instance.receiveShadow = true;
       if (!instance.material) return;
       const material = instance.material.clone();
-      material.clearCoat = Math.max(material.clearCoat || 0, .28);
-      material.clearCoatGloss = .82;
+      const label = [
+        material.name,
+        instance.node?.name,
+        instance.mesh?.name
+      ].filter(Boolean).join(" ").toLowerCase();
+
+      // Imported vehicle packs contain paint, glazing, rubber and alloy.
+      // Give each surface a different response instead of clear-coating all
+      // meshes (which makes tyres and windows look like painted plastic).
+      if (/tire|tyre|rubber/.test(label)) {
+        material.metalness = 0;
+        material.clearCoat = 0;
+        material.shininess = 16;
+        material.specular = new pc.Color(.12,.12,.12);
+      } else if (/glass|window|windscreen|windshield|lamp|light/.test(label)) {
+        material.metalness = 0;
+        material.clearCoat = .82;
+        material.clearCoatGloss = .96;
+        material.shininess = 86;
+        material.specular = new pc.Color(.82,.9,1);
+      } else if (/rim|alloy|wheel|chrome|metal/.test(label)) {
+        material.metalness = .78;
+        material.clearCoat = .12;
+        material.clearCoatGloss = .72;
+        material.shininess = 72;
+      } else if (/body|paint|hood|bonnet|door|bumper|fender|wing/.test(label)) {
+        material.metalness = Math.max(material.metalness || 0, .28);
+        material.clearCoat = Math.max(material.clearCoat || 0, .62);
+        material.clearCoatGloss = .9;
+        material.shininess = Math.max(material.shininess || 0, 68);
+      } else {
+        material.clearCoat = Math.max(material.clearCoat || 0, .16);
+        material.clearCoatGloss = .76;
+      }
       material.update();
       instance.material = material;
     });
@@ -81,7 +113,13 @@ function attachRealVehicle(resource, parent, name) {
     !/\//.test(node.name || "")
   );
   const frontWheels = wheels.filter(node => /front/i.test(node.name || ""));
-  return { model, wheels, frontWheels };
+  // Preserve each imported wheel assembly's authored orientation. Replacing
+  // all three Euler angles every frame can flatten exporter-specific pivots.
+  const wheelRestAngles = new Map(wheels.map(wheel => ({
+    wheel,
+    angles: wheel.getLocalEulerAngles().clone()
+  })).map(item => [item.wheel, item.angles]));
+  return { model, wheels, frontWheels, wheelRestAngles };
 }
 
 export function createCircuitVisuals(pc, app, track) {
@@ -419,6 +457,7 @@ export function createCircuitVehicles(pc, app, track, race) {
       visual.model = attached.model;
       visual.wheels = attached.wheels;
       visual.frontWheels = attached.frontWheels;
+      visual.wheelRestAngles = attached.wheelRestAngles;
       console.info("KENNIX realistic race vehicle loaded:", spec.name);
     });
   });
@@ -435,10 +474,14 @@ export function updateCircuitVehicles(visuals, race, dt) {
     const steerDegrees = clamp(car.steering || 0, -.48, .48) * 180 / Math.PI;
     visual.wheels.forEach(wheel => {
       const isFront = visual.frontWheels.includes(wheel);
+      const rest = visual.wheelRestAngles?.get(wheel);
+      const baseX = rest?.x || 0;
+      const baseY = rest?.y || 0;
+      const baseZ = rest?.z || 0;
       wheel.setLocalEulerAngles(
-        visual.wheelSpin * 180 / Math.PI,
-        isFront ? steerDegrees : 0,
-        0
+        baseX + visual.wheelSpin * 180 / Math.PI,
+        baseY + (isFront ? steerDegrees : 0),
+        baseZ
       );
     });
   });
