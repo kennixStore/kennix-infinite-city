@@ -217,7 +217,7 @@ export function applyRaceImpact(race, car, impactSpeed, severity = 1, kind = "ve
     impactSpeed: closingSpeed, kind, time: race.raceTime
   });
 
-  const immediateSolidImpact = kind !== "vehicle" && closingSpeed >= 34 && severity >= 1.15;
+  const immediateSolidImpact = kind !== "vehicle" && closingSpeed >= 60 && severity >= 1.15;
   const immediateCatastrophicDamage = car.damage >= 100;
   if (immediateSolidImpact || immediateCatastrophicDamage) {
     destroyRaceVehicle(race, car, "catastrophic-impact");
