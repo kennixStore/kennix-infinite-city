@@ -84,8 +84,8 @@ export function createCircuitVisuals(pc, app, track) {
   // aligned segments. This avoids requiring a runtime mesh-generation plugin.
   for(let i=0;i<points.length;i++){
     const a=points[i],b=points[(i+1)%points.length];
-    roadSegment(pc,root,a,b,track.width,road,"Asphalt circuit segment");
     roadSegment(pc,root,a,b,track.width+.9,edge,"Circuit shoulder segment");
+    roadSegment(pc,root,a,b,track.width,road,"Asphalt circuit segment");
     if(i%4===0){
       const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2+.13,z:(a.z+b.z)/2};
       const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
@@ -161,7 +161,8 @@ export function createCircuitVehicles(pc, app, track, race) {
 
 export function updateCircuitVehicles(visuals, race, dt) {
   visuals.vehicles.forEach(({car,visual})=>{
-    visual.root.setPosition(car.x,.05,car.z);
+    const surface=sampleCircuit(race.track,car.progress);
+    visual.root.setPosition(car.x,surface.y+.08,car.z);
     visual.root.setEulerAngles(0,180-car.heading*180/Math.PI,0);
     visual.wheels.forEach(wheel=>wheel.rotateLocal(car.speed*dt*125,0,0));
   });
