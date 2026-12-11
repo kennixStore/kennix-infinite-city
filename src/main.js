@@ -1937,7 +1937,9 @@ function loadRaceOpponents(){
   const entity=new pc.Entity(spec.name);app.root.addChild(entity);
   const opponent={entity,spec,model:null,z:19+index*2.4,currentSpeed:0,finished:false,wheels:[]};
   raceOpponents[index]=opponent;
-  entity.setPosition(spec.x,.06,opponent.z);entity.setEulerAngles(0,180,0);
+  entity.setPosition(spec.x,.06,opponent.z);
+  // AI uses the same forward (-Z) orientation as the player car.
+  entity.setEulerAngles(0,0,0);
   app.assets.loadFromUrl(spec.url,"container",(error,asset)=>{
    if(error||!asset?.resource){console.warn("Race opponent vehicle unavailable:",spec.url,error);return;}
    const model=asset.resource.instantiateRenderEntity();
@@ -1953,7 +1955,8 @@ function resetRaceOpponents(){
  raceOpponents.forEach((opponent,index)=>{
   if(!opponent)return;
   opponent.z=19+index*2.4;opponent.currentSpeed=0;opponent.finished=false;
-  opponent.entity.setPosition(opponent.spec.x,.06,opponent.z);opponent.entity.enabled=true;
+  opponent.entity.setPosition(opponent.spec.x,.06,opponent.z);
+  opponent.entity.setEulerAngles(0,0,0);opponent.entity.enabled=true;
  });
 }
 function updateRaceOpponents(dt){
@@ -1966,7 +1969,8 @@ function updateRaceOpponents(dt){
   const pace=opponent.spec.speed+(gap>18?2.4:gap< -18?-1.8:0);
   opponent.currentSpeed+=(pace-opponent.currentSpeed)*Math.min(1,dt*1.15);
   opponent.z-=opponent.currentSpeed*dt;
-  const laneShift=Math.sin((19-opponent.z)*.025+index)*.42;
+  // Keep opponents in their grid lanes; broad wandering looked like loss of control.
+  const laneShift=Math.sin((19-opponent.z)*.012+index)*.10;
   const x=opponent.spec.x+laneShift;
   opponent.entity.setPosition(x,.06,opponent.z);
   opponent.wheels.forEach(wheel=>wheel.rotateLocal(opponent.currentSpeed*dt*105,0,0));
@@ -2638,7 +2642,7 @@ async function requestLandscapeMode(){
  updateOrientationPrompt();
 }
 gameOverlay.querySelector("#start-drive").addEventListener("click",()=>{requestLandscapeMode();raceActive=false;raceGates.forEach(g=>g.enabled=false);hideGarage()});
-gameOverlay.querySelector("#start-race").addEventListener("click",()=>{requestLandscapeMode();raceActive=true;raceCheckpoint=0;raceStart=0;raceCountdownEnd=performance.now()+3200;raceGates.forEach((g,i)=>g.enabled=i===0);const q=car.getPosition();q.x=0;q.z=19;car.setPosition(q);speed=0;lateralSpeed=0;resetRaceOpponents();hideGarage()});
+gameOverlay.querySelector("#start-race").addEventListener("click",()=>{requestLandscapeMode();raceActive=true;raceCheckpoint=0;raceStart=0;raceCountdownEnd=performance.now()+3200;raceGates.forEach((g,i)=>g.enabled=i===0);const q=car.getPosition();q.x=0;q.z=19;car.setPosition(q);car.setEulerAngles(0,0,0);heading=0;steeringAngle=0;speed=0;lateralSpeed=0;resetRaceOpponents();hideGarage()});
 gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage()});
 
 const fuelLabel=document.createElement("div");fuelLabel.className="fuel-status";fuelLabel.textContent="FUEL 100%";document.querySelector("#game-stage").appendChild(fuelLabel);
@@ -3342,28 +3346,29 @@ app.on("update", dt => {
   nitroLabel.classList.toggle("boosting",nitroActive);
 
   const previousSpeed = speed;
-  // More grounded arcade handling: throttle, braking, coasting and tyre grip.
-  // The brake input slows the car first, then engages reverse at low speed.
+  // Signed-speed drivetrain: brake to zero before changing direction.
   if(forward&&fuel>0)fuel=Math.max(0,fuel-dt*(.018+Math.abs(speed)*.0009));
   if(Math.floor(fuel)!==lastFuelSaved){lastFuelSaved=Math.floor(fuel);try{localStorage.setItem("kxic-fuel",String(fuel))}catch{}}
   const speedLimit=Math.max(18,selectedVehicle.maxSpeed*(1-damage/180)*(nitroActive?1.22:1));
+  const engineCondition=1-damage*.0038;
+  const brakeRate=22*selectedVehicle.braking*(1-damage*.0025);
+  const reverseAcceleration=Math.max(3.2,selectedVehicle.acceleration*.38);
   if(forward&&fuel>0){
-    const engineCondition=1-damage*.0038;
-    // Progressive throttle: stronger pull from low speed, gentler near top speed.
-    const speedFraction=clamp(Math.max(0,speed)/speedLimit,0,1);
-    const accelerationFade=1-.58*speedFraction*speedFraction;
-    speed += (speed < 0 ? 22 : selectedVehicle.acceleration*engineCondition*accelerationFade*(nitroActive?1.65:1)) * dt;
-  } else if (reverse) {
-    // Brake firmly while moving forward, then ease into reverse.
-    const brakingRate=speed>1?19*selectedVehicle.braking*(1-damage*.0025):6.2;
-    speed -= brakingRate * dt;
-  } else {
-    // Natural rolling resistance; handbrake remains deliberately stronger.
-    speed *= Math.exp(-(handbrakeActive ? 2.1 : 0.48) * dt);
+    if(speed < -0.35) speed=Math.min(0,speed+brakeRate*dt);
+    else {
+      const speedFraction=clamp(Math.max(0,speed)/speedLimit,0,1);
+      const accelerationFade=1-.58*speedFraction*speedFraction;
+      speed=Math.min(speedLimit,speed+selectedVehicle.acceleration*engineCondition*accelerationFade*(nitroActive?1.65:1)*dt);
+    }
+  }else if(reverse){
+    if(speed > 0.35) speed=Math.max(0,speed-brakeRate*dt);
+    else speed=Math.max(-8,speed-reverseAcceleration*dt);
+  }else{
+    speed*=Math.exp(-(handbrakeActive?2.1:.48)*dt);
+    if(Math.abs(speed)<.06)speed=0;
   }
-
-  if (handbrakeActive && Math.abs(speed) > 2) speed *= Math.exp(-1.45 * dt);
-  speed = clamp(speed, -9, speedLimit);
+  if(handbrakeActive&&Math.abs(speed)>2)speed*=Math.exp(-1.45*dt);
+  speed=clamp(speed,-8,speedLimit);
   const longitudinalAcceleration = dt > 0 ? (speed-previousSpeed)/dt : 0;
   const targetBodyPitch = clamp(-longitudinalAcceleration*.16,-3,3);
   bodyPitch += (targetBodyPitch-bodyPitch)*Math.min(1,dt*5);
@@ -3372,15 +3377,15 @@ app.on("update", dt => {
   // translate the car sideways like a pushed object.
   const steerInput = steeringMode==="wheel" ? wheelSteeringInput : (right ? 1 : 0) - (left ? 1 : 0);
   const speedRatio = clamp(Math.abs(speed) / 30, 0, 1);
-  const directionSign = Math.sign(speed || 1);
-  const maxSteer = 34 * (1 - .48 * speedRatio);
+  const maxSteer = 30 * (1 - .58 * speedRatio);
   const targetSteering = steerInput * maxSteer;
   steeringAngle += (targetSteering - steeringAngle) * (1-Math.exp(-dt*9));
   const gripFactor = handbrakeActive ? .82 : selectedVehicle.grip*(1-damage*.0018);
   const wheelAngleRadians=steeringAngle*Math.PI/180;
   const wheelbase=2.75;
-  const yawRate=(speed*.42/wheelbase)*Math.tan(wheelAngleRadians)*180/Math.PI;
-  heading += yawRate * gripFactor * directionSign * dt;
+  const yawRate=(speed/wheelbase)*Math.tan(wheelAngleRadians)*180/Math.PI;
+  // Signed speed automatically reverses steering response while reversing.
+  heading += yawRate * gripFactor * dt;
 
   // Rear slip is reserved for handbrake turns; ordinary cornering follows
   // the direction the front tyres are pointing.
