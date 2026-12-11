@@ -4773,6 +4773,7 @@ function loadPhotorealisticPedestrians(){
       model.setLocalEulerAngles(0,180,0);
       model.setLocalScale(1,1,1);
       person.entity.addChild(model);
+      enableAuthoredModelShadows(model);
       // Play the rigged GLB clips instead of leaving scanned characters frozen.
       // Keep animation results in this Promise callback scope for state assignment below.
       let clipNames=[];
@@ -4803,6 +4804,17 @@ function loadPhotorealisticPedestrians(){
     });
   });
 }
+function enableAuthoredModelShadows(model){
+  // Imported GLBs need explicit shadow flags just like the local scene meshes.
+  model.findComponents("render").forEach(component=>{
+    component.castShadows=true;
+    component.receiveShadows=true;
+    component.meshInstances.forEach(instance=>{
+      instance.castShadow=true;
+      instance.receiveShadow=true;
+    });
+  });
+}
 function loadCityArchitectureAsset(name,url,placements){
   // Keep replacement buildings solid even while their optional GLB is loading.
   for(const spot of placements)registerBuildingCollider(spot.x,spot.z,spot.width||24,spot.depth||22);
@@ -4819,6 +4831,7 @@ function loadCityArchitectureAsset(name,url,placements){
       entity.setEulerAngles(0,spot.rotation||0,0);
       if(spot.scale) entity.setLocalScale(spot.scale,spot.scale,spot.scale);
       entity.enabled=true;
+      enableAuthoredModelShadows(entity);
       const key=String(spot.x)+","+String(spot.z);
       const placeholder=cityBuildingPlaceholders.get(key);
       if(placeholder) placeholder.enabled=false;
@@ -4857,6 +4870,7 @@ function loadMovingTrafficModels(){
       model.setLocalPosition(0,0,0);
       model.setLocalScale(1,1,1);
       model.enabled=true;
+      enableAuthoredModelShadows(model);
       if(item.fallbackVisuals)item.fallbackVisuals.enabled=false;
     });
   });
@@ -4873,6 +4887,7 @@ function loadParkedVehicleModels(){
       model.setLocalPosition(0,0,0);
       model.setLocalScale(1,1,1);
       model.enabled=true;
+      enableAuthoredModelShadows(model);
       request.fallback.enabled=false;
     });
   }
@@ -5001,6 +5016,7 @@ function loadCityNature(){
       tree.setPosition(slot.x,0,slot.z);
       tree.setEulerAngles(0,(slot.index*47)%360,0);
       tree.setLocalScale(speciesInfo.scale,speciesInfo.scale,speciesInfo.scale);
+      enableAuthoredModelShadows(tree);
       tree.findComponents("render").forEach(component=>{
         component.castShadows=true;
         component.receiveShadows=true;
