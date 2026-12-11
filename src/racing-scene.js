@@ -738,7 +738,7 @@ export function createCircuitVisuals(pc, app, track) {
   }
   // Marked pedestrian crossings and signal heads add recognizable
   // urban road language. Only three crossings are placed per circuit.
-  if(track.district==="Downtown"){
+  if(track.district==="Modern City"){
     const crosswalkMat=makeMaterial(pc,[.88,.87,.79],0,18);
     const signalHousing=makeMaterial(pc,[.075,.085,.09],.38,34);
     const signalRed=makeMaterial(pc,[.72,.035,.025],.04,62);
