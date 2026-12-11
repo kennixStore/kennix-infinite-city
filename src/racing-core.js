@@ -356,7 +356,10 @@ function updateCar(car, race, dt, playerInput) {
       }
       car.aiTargetLane = bestLane;
     }
-    car.lane = lerp(car.lane, car.aiTargetLane ?? 0, clamp(dt * (style.overtake > 0.7 ? 0.82 : 0.58), 0, 1));
+    // Bound lateral travel by elapsed time so a passing decision cannot snap lanes.
+    const laneTarget = car.aiTargetLane ?? 0;
+    const maxLaneStep = Math.max(0, dt) * (style.overtake > 0.7 ? 7.2 : 5.8);
+    car.lane += clamp(laneTarget - car.lane, -maxLaneStep, maxLaneStep);
   }
 
   // Speed-sensitive steering: the same stick movement produces less wheel
