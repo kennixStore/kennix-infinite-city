@@ -1,9 +1,11 @@
-// Peer-to-peer room voice. Signalling uses the existing Supabase Realtime room;
-// audio itself travels directly between browsers (STUN only; no TURN relay).
+// Peer-to-peer room voice. Supabase Realtime carries signalling only;
+// audio travels directly between browsers. STUN is configured; there is no TURN relay.
 export async function startRoomVoice(channel, userId, displayName, onStatus = () => {}, onPeerState = () => {}) {
+  if (!userId) throw new Error("Sign in again before enabling voice chat.");
   if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
     throw new Error("This browser does not support in-game voice chat.");
   }
+
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -17,18 +19,35 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
     if (error?.name === "NotFoundError") throw new Error("No microphone was found on this device.");
     throw new Error("Could not start your microphone: " + (error?.message || "unknown error"));
   }
+
   const peers = new Map();
   let stopped = false;
   let muted = false;
   let speakerEnabled = true;
   let audioContext = null;
-
   const say = message => { if (!stopped) onStatus(message); };
   const send = async payload => {
     if (stopped) return;
-    const result = await channel.send({ type: "broadcast", event: "voice_signal", payload: { ...payload, from: userId } });
+    const result = await channel.send({
+      type: "broadcast",
+      event: "voice_signal",
+      payload: { ...payload, from: userId }
+    });
     if (result !== "ok") throw new Error("Voice connection signalling failed.");
   };
+
+  function disposePeer(peerId, state) {
+    if (state.disconnectTimer) clearTimeout(state.disconnectTimer);
+    if (state.meterFrame) cancelAnimationFrame(state.meterFrame);
+    state.source?.disconnect();
+    state.pc.ontrack = null;
+    state.pc.onicecandidate = null;
+    state.pc.onconnectionstatechange = null;
+    state.pc.close();
+    state.audio?.pause();
+    state.audio?.remove();
+    onPeerState(peerId, false, true, "left");
+  }
 
   function makePeer(peerId) {
     if (peers.has(peerId)) return peers.get(peerId);
@@ -38,23 +57,34 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
         { urls: "stun:stun1.l.google.com:19302" }
       ]
     });
-    const state = { pc, pendingCandidates: [], audio: null, analyser: null, source: null, meterFrame: 0, speaking: false };
+    const state = {
+      pc, pendingCandidates: [], audio: null, analyser: null, source: null,
+      meterFrame: 0, speaking: false, makingOffer: false, ignoreOffer: false,
+      polite: userId.localeCompare(peerId) > 0, disconnectTimer: 0, restartAttempts: 0
+    };
     peers.set(peerId, state);
     stream.getTracks().forEach(track => pc.addTrack(track, stream));
+
     pc.onicecandidate = event => {
-      if (event.candidate) send({ to: peerId, type: "candidate", candidate: event.candidate.toJSON() }).catch(() => {});
-    };
-    pc.onnegotiationneeded = async () => {
-      if (stopped || pc.signalingState !== "stable") return;
-      try {
-        const offer = await pc.createOffer();
-        if (stopped || pc.signalingState !== "stable") return;
-        await pc.setLocalDescription(offer);
-        await send({ to: peerId, type: "offer", description: pc.localDescription });
-      } catch (error) {
-        say("Could not negotiate voice with a driver: " + error.message);
+      if (event.candidate) {
+        send({ to: peerId, type: "candidate", candidate: event.candidate.toJSON() })
+          .catch(error => say(error.message));
       }
     };
+
+    pc.onnegotiationneeded = async () => {
+      try {
+        state.makingOffer = true;
+        if (pc.signalingState !== "stable") return;
+        await pc.setLocalDescription();
+        await send({ to: peerId, type: "description", description: pc.localDescription });
+      } catch (error) {
+        say("Could not negotiate voice with a driver: " + error.message);
+      } finally {
+        state.makingOffer = false;
+      }
+    };
+
     pc.ontrack = event => {
       if (!state.audio) {
         state.audio = document.createElement("audio");
@@ -68,6 +98,7 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
       state.audio.play().catch(() => say("Tap ENABLE VOICE again if your browser blocks speaker playback."));
       try {
         audioContext ||= new AudioContext();
+        if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
         state.analyser = audioContext.createAnalyser();
         state.analyser.fftSize = 512;
         state.source = audioContext.createMediaStreamSource(state.audio.srcObject);
@@ -77,20 +108,54 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
           if (stopped || !peers.has(peerId) || !state.analyser) return;
           state.analyser.getByteTimeDomainData(samples);
           let energy = 0;
-          for (const sample of samples) { const value = (sample - 128) / 128; energy += value * value; }
+          for (const sample of samples) {
+            const value = (sample - 128) / 128;
+            energy += value * value;
+          }
           const speaking = Math.sqrt(energy / samples.length) > 0.035;
           if (speaking !== state.speaking) {
             state.speaking = speaking;
-            onPeerState(peerId, speaking);
+            onPeerState(peerId, speaking, false, "connected");
           }
           state.meterFrame = requestAnimationFrame(measure);
         };
         measure();
-      } catch { /* Audio playback remains available if speech metering is unsupported. */ }
+      } catch {
+        // Audio playback remains available if speech metering is unsupported.
+      }
     };
+
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "connected") say("Voice connected • " + peers.size + " driver(s).");
-      if (pc.connectionState === "failed") say("Voice link failed. This network may need a TURN relay.");
+      if (pc.connectionState === "connected") {
+        if (state.disconnectTimer) clearTimeout(state.disconnectTimer);
+        state.disconnectTimer = 0;
+        say("Voice connected • " + peers.size + " other driver(s).");
+        onPeerState(peerId, state.speaking, false, "connected");
+      } else if (pc.connectionState === "connecting" || pc.connectionState === "new") {
+        onPeerState(peerId, false, false, "connecting");
+      } else if (pc.connectionState === "disconnected") {
+        onPeerState(peerId, false, false, "reconnecting");
+        if (!state.disconnectTimer) {
+          state.disconnectTimer = setTimeout(() => {
+            state.disconnectTimer = 0;
+            if (stopped || pc.connectionState !== "disconnected") return;
+            if (state.restartAttempts < 1) {
+              state.restartAttempts += 1;
+              try { pc.restartIce(); say("Trying to restore a voice connection…"); }
+              catch { say("Voice connection interrupted. Rejoin voice chat to retry."); }
+            }
+          }, 4500);
+        }
+      } else if (pc.connectionState === "failed") {
+        onPeerState(peerId, false, false, "failed");
+        if (state.restartAttempts < 1) {
+          state.restartAttempts += 1;
+          try { pc.restartIce(); say("Voice link failed; trying one ICE restart…"); }
+          catch { say("Voice link failed. This network may need a TURN relay."); }
+        } else {
+          say("Voice link failed. This network may need a TURN relay.");
+        }
+      }
     };
     return state;
   }
@@ -103,51 +168,70 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
 
   async function reconcile(presence) {
     if (stopped) return;
-    const ids = Object.values(presence || {}).flat().map(entry => String(entry.user_id || "")).filter(id => id && id !== userId);
-    const wanted = new Set(ids);
+    const roster = Object.values(presence || {}).flat()
+      .map(entry => String(entry.user_id || ""))
+      .filter(Boolean);
+    const voiceRoster = [...new Set(roster)].sort().slice(0, 5);
+    if (!voiceRoster.includes(userId)) {
+      for (const [id, state] of peers) {
+        disposePeer(id, state);
+        peers.delete(id);
+      }
+      say("Voice supports up to five drivers at once. You can still drive and use room chat.");
+      return;
+    }
+    const wanted = new Set(voiceRoster.filter(id => id !== userId));
     for (const [id, state] of peers) {
       if (!wanted.has(id)) {
-        state.pc.close();
-        if (state.meterFrame) cancelAnimationFrame(state.meterFrame);
-        state.source?.disconnect();
-        state.audio?.remove();
-        onPeerState(id, false, true);
+        disposePeer(id, state);
         peers.delete(id);
       }
     }
     for (const id of wanted) {
-      if (peers.has(id)) continue;
-      // A stable lexical initiator prevents both peers offering simultaneously.
-      // The offer is created by onnegotiationneeded after local tracks are attached.
-      makePeer(id);
+      if (!peers.has(id)) {
+        makePeer(id);
+        onPeerState(id, false, false, "connecting");
+      }
     }
+    if (roster.length > 5) say("Voice room limit: first five drivers are connected to voice.");
   }
 
   channel.on("broadcast", { event: "voice_signal" }, async ({ payload }) => {
     if (stopped || !payload || payload.to !== userId || !payload.from || payload.from === userId) return;
     const peerId = String(payload.from).slice(0, 64);
     const state = makePeer(peerId);
+    const pc = state.pc;
     try {
-      if (payload.type === "offer" && payload.description) {
-        if (userId.localeCompare(peerId) < 0) return;
-        if (state.pc.signalingState !== "stable") await state.pc.setLocalDescription({ type: "rollback" });
-        await state.pc.setRemoteDescription(payload.description);
+      if (payload.type === "description" && payload.description) {
+        const description = payload.description;
+        const readyForOffer = !state.makingOffer &&
+          (pc.signalingState === "stable" || pc.signalingState === "have-local-offer");
+        const offerCollision = description.type === "offer" && !readyForOffer;
+        state.ignoreOffer = !state.polite && offerCollision;
+        if (state.ignoreOffer) return;
+        if (offerCollision) await pc.setLocalDescription({ type: "rollback" });
+        await pc.setRemoteDescription(description);
         await flushCandidates(state);
-        const answer = await state.pc.createAnswer();
-        await state.pc.setLocalDescription(answer);
-        await send({ to: peerId, type: "answer", description: state.pc.localDescription });
-      } else if (payload.type === "answer" && payload.description && state.pc.signalingState === "have-local-offer") {
-        await state.pc.setRemoteDescription(payload.description);
-        await flushCandidates(state);
+        if (description.type === "offer") {
+          await pc.setLocalDescription();
+          await send({ to: peerId, type: "description", description: pc.localDescription });
+        }
       } else if (payload.type === "candidate" && payload.candidate) {
-        if (state.pc.remoteDescription) await state.pc.addIceCandidate(payload.candidate);
-        else state.pendingCandidates.push(payload.candidate);
+        if (pc.remoteDescription) {
+          try { await pc.addIceCandidate(payload.candidate); }
+          catch (error) { if (!state.ignoreOffer) throw error; }
+        } else {
+          state.pendingCandidates.push(payload.candidate);
+        }
       }
     } catch (error) {
       say("Voice setup issue: " + error.message);
     }
   });
-  channel.on("presence", { event: "sync" }, () => reconcile(channel.presenceState()).catch(error => say(error.message)));
+
+  channel.on("presence", { event: "sync" }, () => {
+    reconcile(channel.presenceState()).catch(error => say(error.message));
+  });
   await reconcile(channel.presenceState());
   say("Microphone enabled • connecting to room drivers.");
 
@@ -167,13 +251,14 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
     },
     async stop() {
       if (stopped) return;
-      stopped = true;
-      peers.forEach(state => { state.pc.close(); state.audio?.remove(); });
-      peers.clear();
-      stream.getTracks().forEach(track => track.stop());
-      if (audioContext && audioContext.state !== "closed") await audioContext.close();
-      peers.forEach((state, id) => onPeerState(id, false, true));
       say("Voice chat ended.");
+      for (const [id, state] of peers) disposePeer(id, state);
+      peers.clear();
+      stopped = true;
+      stream.getTracks().forEach(track => track.stop());
+      if (audioContext && audioContext.state !== "closed") {
+        try { await audioContext.close(); } catch {}
+      }
     }
   };
 }
