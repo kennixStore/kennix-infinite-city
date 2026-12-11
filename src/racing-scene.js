@@ -837,27 +837,46 @@ export function createCircuitVisuals(pc, app, track) {
   box(pc,gate,"Start gantry beam",{x:0,y:5.8,z:0},{x:track.width*1.3,y:.4,z:.4},line);
   const pedestrians=[];
   if(track.district==="Modern City"){
-    const skin=makeMaterial(pc,[.48,.31,.22],0,18);
-    const clothing=[makeMaterial(pc,[.12,.2,.32]),makeMaterial(pc,[.42,.16,.12]),makeMaterial(pc,[.18,.27,.18])];
+    // Textured, rigged human GLB character; one shared asset is instanced
+    // across the crowd to keep mobile memory and download costs controlled.
+    const pedestrianUrl="/models/people/casual-walker.glb";
+    app.assets.loadFromUrl(pedestrianUrl,"container",(error,asset)=>{
+      if(error||!asset?.resource){
+        console.error("KENNIX human pedestrian model failed to load:",error);
+        return;
+      }
+      const clips=asset.resource.animations||[];
+      const idle=clips.find(clip=>/idle/i.test(clip.name||""));
+      const walk=clips.find(clip=>/walk/i.test(clip.name||""));
+      if(!walk){
+        console.error("KENNIX pedestrian model is missing a walk animation.");
+        return;
+      }
+      pedestrians.forEach(person=>{
+        const model=asset.resource.instantiateRenderEntity();
+        model.name="Rigged human pedestrian";
+        model.findComponents("render").forEach(component=>{
+          component.castShadows=true;component.receiveShadows=true;
+        });
+        model.addComponent("anim",{activate:true});
+        if(idle)model.anim.assignAnimation("Idle",idle);
+        model.anim.assignAnimation("Walk",walk);
+        model.anim.baseLayer.play(idle?"Idle":"Walk");
+        person.entity.addChild(model);
+        person.model=model;person.anim=model.anim;
+        person.idleName=idle?"Idle":"Walk";person.walkName="Walk";
+      });
+      console.info("KENNIX rigged human pedestrian crowd ready:",pedestrians.length);
+    });
     for(let i=0;i<18;i++){
       const p=sampleCircuit(track,track.length*(i+.35)/18);
       const side=i%2?1:-1;
       const offset=track.width*.5+3.7+(i%3)*.45;
       const person=new pc.Entity("City pedestrian");
-      const body=new pc.Entity("Pedestrian torso");
-      body.addComponent("render",{type:"capsule",material:clothing[i%clothing.length]});
-      body.setLocalPosition(0,1.05,0);body.setLocalScale(.48,.72,.3);person.addChild(body);
-      const head=new pc.Entity("Pedestrian head");
-      head.addComponent("render",{type:"sphere",material:skin});
-      head.setLocalPosition(0,1.72,0);head.setLocalScale(.27,.3,.27);person.addChild(head);
-      for(const legSide of [-1,1]){
-        const leg=new pc.Entity("Pedestrian leg");
-        leg.addComponent("render",{type:"capsule",material:clothing[(i+1)%clothing.length]});
-        leg.setLocalPosition(legSide*.12,.43,0);leg.setLocalScale(.14,.48,.15);person.addChild(leg);
-      }
       root.addChild(person);
       person.setPosition(p.x+Math.cos(p.tangent)*side*offset,0,p.z-Math.sin(p.tangent)*side*offset);
-      pedestrians.push({entity:person,homeX:person.getPosition().x,homeZ:person.getPosition().z,runX:0,runZ:0,phase:i*.8,downUntil:0,legs:person.children.filter(n=>n.name==="Pedestrian leg")});
+      pedestrians.push({entity:person,homeX:person.getPosition().x,homeZ:person.getPosition().z,
+        runX:0,runZ:0,phase:i*.8,downUntil:0,model:null,anim:null,moving:false});
     }
   }
   const rainMaterial=makeMaterial(pc,[.62,.72,.82],.05,70);
@@ -920,10 +939,10 @@ export function updateCityPedestrians(visuals, race, dt) {
       if(forward>-2&&forward<18&&distance<nearestDistance){nearest=car;nearestDistance=distance;}
     }
     if(person.downUntil>now){
-      person.entity.enabled=false;
+      if(person.anim)person.anim.speed=0;
       continue;
     }
-    person.entity.enabled=true;
+    person.entity.enabled=!!person.model;
     if(nearest&&nearestDistance<13){
       const dx=pos.x-nearest.x,dz=pos.z-nearest.z;
       const length=Math.max(.01,Math.hypot(dx,dz));
@@ -933,17 +952,24 @@ export function updateCityPedestrians(visuals, race, dt) {
       person.runZ+=(person.homeZ-pos.z)*dt*.45;
     }
     const run=Math.hypot(person.runX,person.runZ);
+    const fleeing=!!(nearest&&nearestDistance<13);
     if(run>.01){
-      const speed=nearest&&nearestDistance<13?4.2:1.1;
+      const speed=fleeing?3.8:1.05;
       const nx=person.runX/run,nz=person.runZ/run;
       person.entity.setPosition(pos.x+nx*speed*dt,0,pos.z+nz*speed*dt);
       person.entity.setEulerAngles(0,Math.atan2(nx,nz)*180/Math.PI,0);
     }
+    if(person.anim){
+      const moving=run>.12;
+      const state=moving?person.walkName:person.idleName;
+      if(person.anim.baseLayer.activeState!==state)person.anim.baseLayer.play(state);
+      person.anim.speed=moving?(fleeing?2.5:1):1;
+    }
     if(nearest&&nearestDistance<1.55){
       nearest.speed*=.48;
       nearest.lateralVelocity*=.35;
-      person.downUntil=now+2.2;
-      person.entity.enabled=false;
+      person.downUntil=now+1.1;
+      if(person.anim)person.anim.speed=0;
       race.events.push({type:"pedestrian-contact",carId:nearest.id,time:race.raceTime});
     }
   }
