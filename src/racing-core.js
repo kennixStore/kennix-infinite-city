@@ -158,13 +158,58 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       steeringAngle: 0,
       collisionCooldown: 0,
       offTrack: false,
-      lastGateSide: -1
+      lastGateSide: -1,
+      damage: 0,
+      criticalTimer: 0,
+      destroyed: false,
+      lastImpactSpeed: 0
     };
   });
   return {
     track, laps, cars, phase: "grid", countdown: 3, elapsed: 0,
     raceTime: 0, results: null, events: []
   };
+}
+
+function destroyRaceVehicle(race, car, reason = "impact") {
+  if (car.destroyed) return;
+  car.destroyed = true;
+  car.speed = 0;
+  car.lateralVelocity = 0;
+  car.criticalTimer = 0;
+  race.phase = "destroyed";
+  race.events.push({ type: "vehicle-destroyed", carId: car.id, reason, time: race.raceTime });
+  race.results = race.cars.map((entry, index) => ({
+    position: index + 1, carId: entry.id, name: entry.name,
+    finishTime: entry.finishTime
+  }));
+}
+
+// Damage is based on closing speed and the thing struck, rather than raw
+// vehicle speed. Solid track structures transfer more energy than a glancing
+// car-to-car contact.
+export function applyRaceImpact(race, car, impactSpeed, severity = 1, kind = "vehicle") {
+  if (!car?.isPlayer || car.destroyed || !Number.isFinite(impactSpeed)) return 0;
+  const closingSpeed = Math.max(0, impactSpeed);
+  if (closingSpeed < 5) return car.damage || 0;
+  const energy = closingSpeed * Math.max(.1, severity);
+  const points = Math.max(0, (energy - 4) * 1.05);
+  car.damage = clamp((car.damage || 0) + points, 0, 100);
+  car.lastImpactSpeed = closingSpeed;
+  race.events.push({
+    type: "vehicle-damage", carId: car.id, damage: car.damage,
+    impactSpeed: closingSpeed, kind, time: race.raceTime
+  });
+
+  const immediateSolidImpact = kind !== "vehicle" && closingSpeed >= 34 && severity >= 1.15;
+  const immediateCatastrophicDamage = car.damage >= 100;
+  if (immediateSolidImpact || immediateCatastrophicDamage) {
+    destroyRaceVehicle(race, car, "catastrophic-impact");
+  } else if (car.damage >= 65 && !(car.criticalTimer > 0)) {
+    car.criticalTimer = 5.5;
+    race.events.push({ type: "vehicle-critical", carId: car.id, time: race.raceTime });
+  }
+  return car.damage;
 }
 
 function projectProgress(track, car) {
@@ -304,9 +349,15 @@ function updateCar(car, race, dt, playerInput) {
     const dx=car.x-obstacle.x,dz=car.z-obstacle.z;
     if(Math.abs(dx)<obstacle.halfX&&Math.abs(dz)<obstacle.halfZ){
       const pushX=obstacle.halfX-Math.abs(dx),pushZ=obstacle.halfZ-Math.abs(dz);
+      const impactSpeed = Math.abs(car.speed);
       if(pushX<pushZ){car.x=obstacle.x+Math.sign(dx||1)*obstacle.halfX;car.speed*=.42;car.lateralVelocity*=.25;}
       else{car.z=obstacle.z+Math.sign(dz||1)*obstacle.halfZ;car.speed*=.42;car.lateralVelocity*=.25;}
-      if(car.collisionCooldown<=0){race.events.push({type:"building-collision",carId:car.id,time:race.raceTime});car.collisionCooldown=.55;}
+      if(car.collisionCooldown<=0){
+        race.events.push({type:"building-collision",carId:car.id,impact:impactSpeed,time:race.raceTime});
+        applyRaceImpact(race,car,impactSpeed,1.3,"building");
+        car.collisionCooldown=.55;
+        if(car.destroyed)return;
+      }
     }
   }
   car.progress = projectProgress(track, car);
@@ -321,7 +372,7 @@ function updateCar(car, race, dt, playerInput) {
 
 export function stepRace(race, dt, playerInput = {}) {
   const delta = clamp(Number(dt) || 0, 0, 0.05);
-  if (race.phase === "finished" || delta === 0) return race;
+  if (race.phase === "finished" || race.phase === "destroyed" || delta === 0) return race;
   race.elapsed += delta;
   if (race.phase === "grid") {
     race.countdown -= delta;
@@ -333,11 +384,21 @@ export function stepRace(race, dt, playerInput = {}) {
     return race;
   }
   race.raceTime += delta;
-  for (const car of race.cars) car.collisionCooldown = Math.max(0, car.collisionCooldown - delta);
+  for (const car of race.cars) {
+    car.collisionCooldown = Math.max(0, car.collisionCooldown - delta);
+    if (car.isPlayer && car.criticalTimer > 0 && !car.destroyed) {
+      car.criticalTimer = Math.max(0, car.criticalTimer - delta);
+      if (car.criticalTimer === 0) {
+        destroyRaceVehicle(race, car, "engine-fire");
+        return race;
+      }
+    }
+  }
   for (const car of race.cars) {
     if (car.completed) continue;
     const previous = wrap(car.progress, race.track.length);
     updateCar(car, race, delta, car.isPlayer ? playerInput : null);
+    if (race.phase === "destroyed") return race;
     let progressDelta = car.progress - previous;
     if (progressDelta < -race.track.length / 2) progressDelta += race.track.length;
     if (progressDelta > race.track.length / 2) progressDelta -= race.track.length;
@@ -393,7 +454,10 @@ export function stepRace(race, dt, playerInput = {}) {
       const impact=Math.max(0,-relativeNormal);
       if(a.collisionCooldown<=0&&b.collisionCooldown<=0){
         race.events.push({type:"collision",carIds:[a.id,b.id],impact,time:race.raceTime});
+        applyRaceImpact(race,a,impact,.82,"vehicle");
+        applyRaceImpact(race,b,impact,.82,"vehicle");
         a.collisionCooldown=b.collisionCooldown=.65;
+        if(race.phase==="destroyed")return race;
       }
     }
   }
