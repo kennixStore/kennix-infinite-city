@@ -2059,6 +2059,7 @@ function updateVehicleUnlocks(){
 
 const vehicleModels = {};
 let activeVehicleWheels = [];
+let activeVehicleSteerPivots = [];
 let activeSteeringWheel = null;
 let activeSteeringWheelImported = false;
 let activeCockpitSpeedNeedle = null;
@@ -2649,6 +2650,7 @@ function activateVehicleModel(){
  }
  const current=vehicleModels[selectedVehicle.id];
  activeVehicleWheels=current.importedWheels||current.wheels;
+ activeVehicleSteerPivots=current.importedSteerPivots||[];
  activeSteeringWheel=current.importedSteeringWheel||current.steeringWheel;
  activeSteeringWheelImported=!!current.importedSteeringWheel;
  activeCockpitSpeedNeedle=current.importedCockpitSpeedNeedle||current.cockpitSpeedNeedle||null;
@@ -2725,6 +2727,9 @@ function loadImportedVehicleModels(){
      mirrorGlass.setLocalEulerAngles(0,side*8,0);
     }
    }
+   const steerNames=["steer_FL","steer_FR"];
+   model.importedSteerPivots=steerNames.map(name=>imported.findByName(name)).filter(Boolean);
+   model.importedSteerPivots.forEach(pivot=>{pivot.baseLocalEuler=pivot.getLocalEulerAngles().clone()});
    if(importedWheels.length===4){
     importedWheels.forEach(wheel=>{
      const p=wheel.getLocalPosition();
@@ -4215,7 +4220,12 @@ app.on("update", dt => {
     const baseY=wheel.suspensionBaseY??wheelPosition.y;
     wheel.setLocalPosition(wheel.baseLocalX??wheelPosition.x,baseY+(wheel.suspensionOffset||0),wheel.baseLocalZ??wheelPosition.z);
     const rest=wheel.baseLocalEuler||new pc.Vec3(0,0,0);
-    wheel.setLocalEulerAngles(rest.x+wheelSpinAngle,rest.y+steer,rest.z);
+    wheel.setLocalEulerAngles(rest.x+wheelSpinAngle,rest.y,rest.z);
+    if(isFront&&activeVehicleSteerPivots[index]){
+      const pivot=activeVehicleSteerPivots[index];
+      const pivotRest=pivot.baseLocalEuler||new pc.Vec3(0,0,0);
+      pivot.setLocalEulerAngles(pivotRest.x,pivotRest.y+steer,pivotRest.z);
+    }
   });
 
   // Pedestrians use marked crossings, wait for a safe signal phase and pause for approaching traffic.
