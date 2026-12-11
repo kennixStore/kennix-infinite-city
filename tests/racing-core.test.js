@@ -329,3 +329,20 @@ test("AI lane changes use damped lateral acceleration and settle at the target",
   assert.ok(largestStep < 0.2, "lane motion should not look like a sideways shove");
   assert.ok(Math.abs(car.lane - car.aiTargetLane) < 0.2);
 });
+
+test("AI steering wheel input changes progressively instead of snapping", () => {
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[1]) });
+  race.phase = "racing";
+  race.countdown = 0;
+  const car = race.cars[1];
+  let previous = car.steering;
+  let largestChange = 0;
+  for (let frame = 0; frame < 100; frame++) {
+    stepRace(race, 0.05, {});
+    const change = Math.abs(car.steering - previous);
+    largestChange = Math.max(largestChange, change);
+    assert.ok(Number.isFinite(car.aiSteeringVelocity));
+    previous = car.steering;
+  }
+  assert.ok(largestChange < 0.2, "AI steering should not jump sharply between frames");
+});
