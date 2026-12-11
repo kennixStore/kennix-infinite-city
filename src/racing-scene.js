@@ -1,0 +1,172 @@
+import { sampleCircuit } from "./racing-core.js";
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+function makeMaterial(pc, colour, metalness = 0, shininess = 28) {
+  const material = new pc.StandardMaterial();
+  material.diffuse = new pc.Color(colour[0], colour[1], colour[2]);
+  material.metalness = metalness;
+  material.shininess = shininess;
+  material.update();
+  return material;
+}
+
+function box(pc, parent, name, position, scale, material) {
+  const entity = new pc.Entity(name);
+  entity.addComponent("render", { type: "box", material });
+  entity.setPosition(position.x, position.y, position.z);
+  entity.setLocalScale(scale.x, scale.y, scale.z);
+  parent.addChild(entity);
+  return entity;
+}
+
+function roadSegment(pc, parent, a, b, width, material, name) {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const length = Math.hypot(dx, dz);
+  const entity = box(pc, parent, name,
+    { x: (a.x+b.x)/2, y: (a.y+b.y)/2 + .025, z: (a.z+b.z)/2 },
+    { x: width, y: .16, z: length + .8 }, material);
+  entity.setEulerAngles(0, Math.atan2(dx, dz) * 180 / Math.PI, 0);
+  return entity;
+}
+
+function makeRaceCar(pc, parent, colour, isPlayer = false) {
+  const root = new pc.Entity(isPlayer ? "Circuit player car" : "Circuit AI opponent");
+  parent.addChild(root);
+  const paint = makeMaterial(pc, colour, .62, 74);
+  const glass = makeMaterial(pc, [.025,.07,.095], .3, 80);
+  const rubber = makeMaterial(pc, [.018,.02,.023], .05, 12);
+  const alloy = makeMaterial(pc, [.48,.52,.55], .82, 95);
+  const lamp = makeMaterial(pc, [1,.82,.48], .05, 80);
+  const tail = makeMaterial(pc, [.8,.018,.012], .05, 75);
+  box(pc, root, "Racing chassis", {x:0,y:.55,z:0}, {x:1.92,y:.55,z:4.15}, paint);
+  box(pc, root, "Racing bonnet", {x:0,y:.82,z:-1.25}, {x:1.78,y:.15,z:1.35}, paint);
+  box(pc, root, "Racing cabin", {x:0,y:1.02,z:.05}, {x:1.48,y:.68,z:1.92}, glass);
+  box(pc, root, "Racing roof", {x:0,y:1.39,z:.08}, {x:1.3,y:.09,z:1.2}, paint);
+  box(pc, root, "Front splitter", {x:0,y:.28,z:-2.12}, {x:2.02,y:.12,z:.32}, rubber);
+  box(pc, root, "Rear diffuser", {x:0,y:.28,z:2.08}, {x:1.8,y:.12,z:.3}, rubber);
+  for (const side of [-1,1]) {
+    box(pc, root, "LED headlight", {x:side*.62,y:.68,z:-2.1}, {x:.42,y:.16,z:.07}, lamp);
+    box(pc, root, "LED tail light", {x:side*.62,y:.68,z:2.1}, {x:.42,y:.16,z:.07}, tail);
+  }
+  const wheels = [];
+  for (const z of [-1.32,1.32]) for (const side of [-1,1]) {
+    const wheel = new pc.Entity("Rotating racing wheel");
+    wheel.setLocalPosition(side*1.0,.34,z);
+    root.addChild(wheel);
+    const tyre = new pc.Entity("Tyre");
+    tyre.addComponent("render",{type:"cylinder",material:rubber});
+    tyre.setLocalScale(.76,.34,.76);
+    tyre.setLocalEulerAngles(0,0,90);
+    wheel.addChild(tyre);
+    const rim = new pc.Entity("Alloy wheel");
+    rim.addComponent("render",{type:"cylinder",material:alloy});
+    rim.setLocalScale(.43,.37,.43);
+    rim.setLocalEulerAngles(0,0,90);
+    rim.setLocalPosition(side*.18,0,0);
+    wheel.addChild(rim);
+    wheels.push(wheel);
+  }
+  return {root,wheels};
+}
+
+export function createCircuitVisuals(pc, app, track) {
+  const root = new pc.Entity("Circuit environment — " + track.name);
+  app.root.addChild(root);
+  const road = makeMaterial(pc,[.075,.085,.095],0,14);
+  const edge = makeMaterial(pc,[.68,.68,.63],.05,24);
+  const grass = makeMaterial(pc,track.district==="Lakeside"?[.12,.24,.2]:[.13,.25,.14],0,8);
+  const line = makeMaterial(pc,[.88,.78,.52],.05,35);
+  const water = makeMaterial(pc,[.025,.16,.23],.28,85);
+  const rock = makeMaterial(pc,[.25,.28,.29],0,10);
+  const points = track.samples;
+  // Build a continuous-looking road from short overlapping, individually
+  // aligned segments. This avoids requiring a runtime mesh-generation plugin.
+  for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length];
+    roadSegment(pc,root,a,b,track.width,road,"Asphalt circuit segment");
+    roadSegment(pc,root,a,b,track.width+.9,edge,"Circuit shoulder segment");
+    if(i%4===0){
+      const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2+.13,z:(a.z+b.z)/2};
+      const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+      const angle=Math.atan2(dx,dz);
+      for(const side of [-1,1]){
+        const x=center.x+Math.cos(angle)*side*(track.width*.5+.9);
+        const z=center.z-Math.sin(angle)*side*(track.width*.5+.9);
+        const curb=box(pc,root,"Circuit kerb",{x,y:center.y,z},
+          {x:1.05,y:.18,z:Math.max(1,len+1)},line);
+        curb.setEulerAngles(0,angle*180/Math.PI,0);
+      }
+      // Lane dashes are placed near the centre line, not on every segment.
+      const dash=box(pc,root,"Circuit centre dash",center,
+        {x:.13,y:.025,z:Math.max(1,len*.38)},line);
+      dash.setEulerAngles(0,angle*180/Math.PI,0);
+    }
+  }
+  // District-specific visual identity with lightweight geometry.
+  const bounds=points.reduce((b,p)=>({
+    minX:Math.min(b.minX,p.x),maxX:Math.max(b.maxX,p.x),
+    minZ:Math.min(b.minZ,p.z),maxZ:Math.max(b.maxZ,p.z)
+  }),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
+  box(pc,root,"Circuit landscape",
+    {x:(bounds.minX+bounds.maxX)/2,y:-1.2,z:(bounds.minZ+bounds.maxZ)/2},
+    {x:bounds.maxX-bounds.minX+240,y:.5,z:bounds.maxZ-bounds.minZ+240},grass);
+  if(track.district==="Lakeside"){
+    box(pc,root,"Lakeside water",{x:bounds.maxX+55,y:-.5,z:(bounds.minZ+bounds.maxZ)/2},
+      {x:110,y:.3,z:bounds.maxZ-bounds.minZ+150},water);
+    for(let i=0;i<12;i++){
+      const z=bounds.minZ-35+i*14;
+      box(pc,root,"Lakeside rock",{x:bounds.maxX+4,y:.1,z},{x:3,y:1.8,z:5},rock);
+    }
+  } else if(track.district==="Countryside"){
+    for(let i=0;i<18;i++){
+      const p=points[(i*7)%points.length];
+      const tree=new pc.Entity("Countryside tree");
+      root.addChild(tree);
+      box(pc,tree,"Tree trunk",{x:0,y:1.3,z:0},{x:.42,y:2.6,z:.42},rock);
+      const crown=new pc.Entity("Tree crown");
+      crown.addComponent("render",{type:"sphere",material:grass});
+      crown.setLocalPosition(0,3.5,0);crown.setLocalScale(3.4,3.8,3.4);tree.addChild(crown);
+      tree.setPosition(p.x+28+(i%3)*5,0,p.z+22);
+    }
+  } else {
+    for(let i=0;i<16;i++){
+      const p=points[(i*5)%points.length];
+      const h=12+(i%5)*7;
+      box(pc,root,"Downtown race tower",{x:p.x+28,y:h/2,z:p.z+22},
+        {x:8+(i%3)*3,y:h,z:9},i%2?edge:rock);
+    }
+  }
+  // Start/finish gantry and grid markings.
+  const start=sampleCircuit(track,0);
+  const yaw=start.tangent*180/Math.PI;
+  const gate=new pc.Entity("Start finish gantry");
+  gate.setPosition(start.x,start.y,start.z);gate.setEulerAngles(0,yaw,0);root.addChild(gate);
+  box(pc,gate,"Start gantry left",{x:-track.width*.62,y:3,z:0},{x:.35,y:6,z:.35},line);
+  box(pc,gate,"Start gantry right",{x:track.width*.62,y:3,z:0},{x:.35,y:6,z:.35},line);
+  box(pc,gate,"Start gantry beam",{x:0,y:5.8,z:0},{x:track.width*1.3,y:.4,z:.4},line);
+  return {root, road, edge};
+}
+
+export function createCircuitVehicles(pc, app, track, race) {
+  const parent=new pc.Entity("Circuit race grid");
+  app.root.addChild(parent);
+  const palette=[[.8,.035,.02],[.04,.18,.65],[.8,.62,.04],[.08,.38,.22],[.48,.08,.52],[.82,.82,.78]];
+  const vehicles=race.cars.map((car,index)=>({
+    car,
+    visual:makeRaceCar(pc,parent,palette[index],index===0)
+  }));
+  return {parent,vehicles};
+}
+
+export function updateCircuitVehicles(visuals, race, dt) {
+  visuals.vehicles.forEach(({car,visual})=>{
+    visual.root.setPosition(car.x,.05,car.z);
+    visual.root.setEulerAngles(0,car.heading*180/Math.PI,0);
+    visual.wheels.forEach(wheel=>wheel.rotateLocal(car.speed*dt*125,0,0));
+  });
+}
+
+export function destroyCircuitScene(scene) {
+  if(scene?.root&&!scene.root._destroyed)scene.root.destroy();
+}
