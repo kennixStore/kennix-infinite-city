@@ -4774,9 +4774,11 @@ function loadPhotorealisticPedestrians(){
       model.setLocalScale(1,1,1);
       person.entity.addChild(model);
       // Play the rigged GLB clips instead of leaving scanned characters frozen.
+      // Keep animation results in this Promise callback scope for state assignment below.
+      let clipNames=[];
+      let chosen=null;
       if(resource.animations?.length){
         model.addComponent("anim",{activate:true});
-        const clipNames=[];
         for(const animation of resource.animations){
           const clip=animation.resource;
           if(!clip)continue;
@@ -4784,7 +4786,7 @@ function loadPhotorealisticPedestrians(){
           clipNames.push(clip.name);
         }
         const wanted=person.activity?"idle":"walk";
-        const chosen=clipNames.find(name=>name.toLowerCase().includes(wanted))||clipNames[0];
+        chosen=clipNames.find(name=>name.toLowerCase().includes(wanted))||clipNames[0]||null;
         if(chosen&&model.anim.baseLayer)model.anim.baseLayer.play(chosen);
         else if(!chosen)console.warn("No usable animation clip:",info.name);
       }else{
