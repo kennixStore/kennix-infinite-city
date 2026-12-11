@@ -884,9 +884,11 @@ export function createCircuitVisuals(pc, app, track) {
           return;
         }
         const clips=asset.resource.animations||[];
-        const idle=clips.find(clip=>/idle/i.test(clip.name||""));
-        const walk=clips.find(clip=>/walk/i.test(clip.name||""));
-        if(!walk){
+        const idle=clips.find(clip=>/idle/i.test(clip.resource?.name||clip.name||""));
+        const walk=clips.find(clip=>/walk/i.test(clip.resource?.name||clip.name||""));
+        const idleTrack=idle?.resource||idle;
+        const walkTrack=walk?.resource||walk;
+        if(!walkTrack){
           console.error("KENNIX human character has no walk clip:",spec.label);
           return;
         }
@@ -897,8 +899,8 @@ export function createCircuitVisuals(pc, app, track) {
             component.castShadows=true;component.receiveShadows=true;
           });
           model.addComponent("anim",{activate:true});
-          if(idle)model.anim.assignAnimation("Idle",idle);
-          model.anim.assignAnimation("Walk",walk);
+          if(idleTrack)model.anim.assignAnimation("Idle",idleTrack);
+          model.anim.assignAnimation("Walk",walkTrack);
           model.anim.baseLayer.play(idle?"Idle":"Walk");
           person.entity.addChild(model);
           person.model=model;person.anim=model.anim;
