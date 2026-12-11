@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_CIRCUITS, buildCircuit, createRace, sampleCircuit,
-  stepRace, getRaceSnapshot, gripLimitedYawRate
+  stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact
 } from "../src/racing-core.js";
 
 test("grip-limited bicycle steering respects the tyre friction budget", () => {
