@@ -214,7 +214,8 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       aiDecisionTimer: 0,
       aiThrottle: 0,
       aiBrake: 0,
-      aiLaneVelocity: 0
+      aiLaneVelocity: 0,
+      aiSteeringVelocity: 0
     };
   });
   return {
@@ -446,11 +447,33 @@ function updateCar(car, race, dt, playerInput) {
   const correction = clamp(headingError * 1.05, -0.36, 0.36);
   const steeringAuthority = lerp(0.46, 0.22, clamp(car.speed / 55, 0, 1));
   car.handbrake = Boolean(car.isPlayer && playerInput?.handbrake);
-  car.steering = clamp(
+  const desiredSteering = clamp(
     correction + steeringCommand * steeringAuthority,
     -steeringAuthority - 0.12,
     steeringAuthority + 0.12
   );
+  if (car.isPlayer) {
+    car.steering = desiredSteering;
+  } else {
+    // AI steering has finite response and a little damping, like a driver
+    // turning the wheel rather than instantly snapping the front tyres.
+    const steeringError = desiredSteering - car.steering;
+    const steeringAcceleration = clamp(
+      steeringError * 13 - (car.aiSteeringVelocity || 0) * 5.5, -3.8, 3.8
+    );
+    car.aiSteeringVelocity = clamp(
+      (car.aiSteeringVelocity || 0) + steeringAcceleration * dt, -1.7, 1.7
+    );
+    car.steering = clamp(
+      car.steering + car.aiSteeringVelocity * dt,
+      -steeringAuthority - 0.12,
+      steeringAuthority + 0.12
+    );
+    if (Math.abs(steeringError) < 0.008 && Math.abs(car.aiSteeringVelocity) < 0.025) {
+      car.steering = desiredSteering;
+      car.aiSteeringVelocity = 0;
+    }
+  }
   car.steeringAngle = car.steering;
 
   const maxSpeed = 62; // m/s, approximately 223 km/h
