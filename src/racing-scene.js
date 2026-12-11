@@ -1,4 +1,5 @@
 import { sampleCircuit } from "./racing-core.js";
+import { publicAssetUrl } from "./asset-paths.js";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -33,10 +34,10 @@ function roadSegment(pc, parent, a, b, width, material, name) {
 }
 
 const RACE_VEHICLE_ASSETS = [
-  { name: "Sport Coupe", url: "/models/vehicles/sport-coupe.glb" },
-  { name: "Luxury Sedan", url: "/models/vehicles/sedan.glb" },
-  { name: "Performance SUV", url: "/models/vehicles/suv.glb" },
-  { name: "Mid-Engine Sports", url: "/models/vehicles/mid-engine-sports.glb" }
+  { name: "Sport Coupe", url: publicAssetUrl("models/vehicles/sport-coupe.glb") },
+  { name: "Luxury Sedan", url: publicAssetUrl("models/vehicles/sedan.glb") },
+  { name: "Performance SUV", url: publicAssetUrl("models/vehicles/suv.glb") },
+  { name: "Mid-Engine Sports", url: publicAssetUrl("models/vehicles/mid-engine-sports.glb") }
 ];
 
 function cloneRaceMaterials(entity) {
@@ -245,7 +246,7 @@ export function createCircuitVisuals(pc, app, track) {
 
   // Stream the repository's authored PBR road maps over the lightweight
   // procedural grain. The grain remains as a fallback if a texture fails.
-  app.assets.loadFromUrl("/textures/pbr/road_Color.jpg","texture",(error,asset)=>{
+  app.assets.loadFromUrl(publicAssetUrl("textures/pbr/road_Color.jpg"),"texture",(error,asset)=>{
     if(error || !asset?.resource){
       console.warn("KENNIX road colour map unavailable; using generated asphalt grain.",error);
       return;
@@ -254,7 +255,7 @@ export function createCircuitVisuals(pc, app, track) {
     road.diffuseMapTiling=new pc.Vec2(2.4,18);
     road.update();
   });
-  app.assets.loadFromUrl("/textures/pbr/road_NormalGL.jpg","texture",(error,asset)=>{
+  app.assets.loadFromUrl(publicAssetUrl("textures/pbr/road_NormalGL.jpg"),"texture",(error,asset)=>{
     if(error || !asset?.resource){
       console.warn("KENNIX road normal map unavailable; keeping generated asphalt grain.",error);
       return;
@@ -267,7 +268,7 @@ export function createCircuitVisuals(pc, app, track) {
 
   // Authored concrete maps add fine surface variation to the large downtown
   // structures while keeping the same low-cost shared material instances.
-  app.assets.loadFromUrl("/textures/pbr/concrete_Color.jpg","texture",(error,asset)=>{
+  app.assets.loadFromUrl(publicAssetUrl("textures/pbr/concrete_Color.jpg"),"texture",(error,asset)=>{
     if(error || !asset?.resource){
       console.warn("KENNIX concrete colour map unavailable.",error);
       return;
@@ -279,7 +280,7 @@ export function createCircuitVisuals(pc, app, track) {
     concrete.update();
     facade.update();
   });
-  app.assets.loadFromUrl("/textures/pbr/concrete_NormalGL.jpg","texture",(error,asset)=>{
+  app.assets.loadFromUrl(publicAssetUrl("textures/pbr/concrete_NormalGL.jpg"),"texture",(error,asset)=>{
     if(error || !asset?.resource){
       console.warn("KENNIX concrete normal map unavailable.",error);
       return;
