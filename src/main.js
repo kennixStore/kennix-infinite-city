@@ -2483,6 +2483,7 @@ for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
 // CC0 authored vehicle assets from tevy.dev. LOD1 balances visual detail and mobile cost.
 const importedVehicleFiles = {
  sport: "/models/vehicles/sedan.glb",
+ suv: "/models/vehicles/suv.glb",
  hyper: "/models/vehicles/mid-engine-sports.glb"
 };
 let importedVehiclesReady = false;
