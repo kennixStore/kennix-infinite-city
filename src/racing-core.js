@@ -192,14 +192,21 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
   const styles = ["aggressive", "defensive", "technical", "balanced", "aggressive"];
   const names = ["NOVA", "BLAZE", "VECTOR", "GHOST", "ACE"];
   const cars = Array.from({ length: 6 }, (_, index) => {
-    const lane = (index % 2 ? 1 : -1) * (index === 0 ? 0 : 2.2);
-    const gridProgress = -index * 7.5;
+    // Three proper two-car grid rows. The five rivals occupy slots 1–5;
+    // the player is deliberately placed in the final slot at the back.
+    const gridSlot = index === 0 ? 5 : index - 1;
+    const gridRow = Math.floor(gridSlot / 2);
+    const gridSide = gridSlot % 2 === 0 ? -1 : 1;
+    const lane = gridSide * Math.min(3.15, track.width * 0.23);
+    const gridProgress = -(gridRow * 7.5 + 4.5);
     const style = index === 0 ? "player" : styles[index - 1];
     const pose = sampleCircuit(track, gridProgress);
     return {
       id: index === 0 ? "player" : `ai-${index}`,
       name: index === 0 ? playerName : names[index - 1],
       isPlayer: index === 0,
+      gridSlot: gridSlot + 1,
+      gridRow: gridRow + 1,
       style,
       lane,
       progress: gridProgress,
