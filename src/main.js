@@ -4,7 +4,7 @@ import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, ge
 import { joinCityRoom } from "./multiplayer.js";
 import { startRoomVoice } from "./voice-chat.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot } from "./racing-core.js";
-import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, destroyCircuitScene } from "./racing-scene.js";
+import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 
 const canvas = document.querySelector("#application");
 
@@ -3545,6 +3545,7 @@ app.on("update", dt => {
       }
       updateCircuitVehicles(circuitVisuals,circuitRace,dt);
       updateCircuitSignals(circuitScene,circuitRace.elapsed);
+      updateCircuitAtmosphere(circuitScene,circuitRace.elapsed,playerCar);
       updateCityPedestrians(circuitScene,circuitRace,dt);
       if(audioEnabled&&audioContext&&tireSquealGain){
         const slip=clamp(Math.abs(playerCar?.lateralVelocity||0)/7+(playerCar?.handbrake ? .42 : 0),0,1);
