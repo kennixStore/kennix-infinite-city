@@ -140,3 +140,40 @@ test("aerodynamic load modestly increases high-speed cornering grip", () => {
   assert.ok(Number.isFinite(fastCar.heading));
   assert.ok(Math.abs(fastCar.heading) >= 0);
 });
+
+
+test("severe circuit impacts trigger engine-critical smoke countdown and race loss", () => {
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]) });
+  race.phase = "racing";
+  const player = race.cars.find(car => car.isPlayer);
+  const damage = applyRaceImpact(race, player, 55, 1.3, "building");
+  assert.ok(damage >= 65);
+  assert.equal(player.destroyed, false);
+  assert.ok(player.criticalTimer > 0);
+  for (let i = 0; i < 120 && race.phase !== "destroyed"; i++) {
+    stepRace(race, 0.05, {});
+  }
+  assert.equal(race.phase, "destroyed");
+  assert.equal(player.destroyed, true);
+  assert.equal(player.speed, 0);
+  assert.ok(race.results.some(result => result.carId === "player"));
+});
+
+test("very high-speed solid impacts destroy the player's race car immediately", () => {
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[1]) });
+  race.phase = "racing";
+  const player = race.cars.find(car => car.isPlayer);
+  applyRaceImpact(race, player, 40, 1.3, "building");
+  assert.equal(player.destroyed, true);
+  assert.equal(race.phase, "destroyed");
+  assert.equal(race.events.at(-1).type, "vehicle-destroyed");
+});
+
+test("ordinary car-to-car contact does not instantly explode the player", () => {
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[2]) });
+  race.phase = "racing";
+  const player = race.cars.find(car => car.isPlayer);
+  applyRaceImpact(race, player, 30, .82, "vehicle");
+  assert.equal(player.destroyed, false);
+  assert.equal(race.phase, "racing");
+});
