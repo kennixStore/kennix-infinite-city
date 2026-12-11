@@ -2624,9 +2624,15 @@ for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
 // fallback until public/models/vehicles/manifest.json and its GLB files are present.
 // CC0 authored vehicle assets from tevy.dev. LOD1 balances visual detail and mobile cost.
 const importedVehicleFiles = {
- sport: "/models/vehicles/sedan.glb",
- suv: "/models/vehicles/suv.glb",
- hyper: "/models/vehicles/mid-engine-sports.glb"
+ // CC0 tevy vehicle models, pinned LODs selected for Android memory/performance.
+ sport: "https://tevy.dev/models/muscle-car/v1/lod0.glb",
+ suv: "https://tevy.dev/models/suv/v1/lod0.glb",
+ hyper: "https://tevy.dev/models/supercar/v2/lod1.glb"
+};
+const importedVehicleWheelNames = {
+ sport: ["wheel_FL","wheel_FR","wheel_RL","wheel_RR"],
+ suv: ["wheel_FL","wheel_FR","wheel_RL","wheel_RR"],
+ hyper: ["wheel_FL","wheel_FR","wheel_RL","wheel_RR"]
 };
 let importedVehiclesReady = false;
 function activateVehicleModel(){
@@ -2658,9 +2664,9 @@ function loadImportedVehicleModels(){
    if(model.importedRoot)return;
    const imported=asset.resource.instantiateRenderEntity();
    imported.name="KENNIX realistic CC0 "+id;
-   // Source models are authored in metres, with the front facing +Z.
-   // The driving chassis uses -Z as forward, so rotate the model once.
-   imported.setLocalScale(.9,.9,.9);
+   // tevy CC0 models are authored in metres, Y-up, with independent wheel pivots.
+   // Keep their measured dimensions at near-real scale; rotate to the game's -Z forward axis.
+   imported.setLocalScale(1,1,1);
    imported.setLocalEulerAngles(0,180,0);
    imported.setLocalPosition(0,0,0);
    car.addChild(imported);
@@ -2669,7 +2675,7 @@ function loadImportedVehicleModels(){
    // Match the actual names in the bundled GLB files and keep the order
    // expected by the suspension/steering update: front-left, front-right,
    // rear-left, rear-right.
-   const wheelNames=["wheel-front-left","wheel-front-right","wheel-rear-left","wheel-rear-right"];
+   const wheelNames=importedVehicleWheelNames[id]||["wheel_FL","wheel_FR","wheel_RL","wheel_RR"];
    const importedWheels=wheelNames.map(name=>imported.findByName(name)).filter(Boolean);
    model.importedSteeringWheel=imported.findByName("steering_wheel")||imported.findByName("steering");
    if(model.importedSteeringWheel){
@@ -2739,8 +2745,11 @@ function loadImportedVehicleModels(){
      const materialName=String(material.name||"").toLowerCase();
      material.kennixPaintable=/(body|paint|exterior|car.?color|vehicle.?color|shell)/.test(materialName);
      if(material.kennixPaintable){
-      material.clearCoat=.84;
-      material.clearCoatGloss=.94;
+      material.metalness=.38;
+      material.shininess=96;
+      material.clearCoat=.98;
+      material.clearCoatGloss=1;
+      material.specular=new pc.Color(.92,.94,1);
      }
      material.kennixBaseDiffuse=material.diffuse?.clone?.()||new pc.Color(1,1,1);
      instance.material=material;
