@@ -141,6 +141,7 @@ function attachRealVehicle(resource, parent, name) {
     localPart("Race gear selector",{x:.03,y:.55,z:.32},{x:.09,y:.18,z:.09},cockpitMetal,"cylinder");
     localPart("Race rear view mirror",{x:0,y:1.06,z:1.02},{x:.28,y:.07,z:.07},cockpitTrim);
     const handRig=new pc.Entity("Race driver hands");
+    handRig.setLocalScale(4.5,4.5,4.5);
     steeringWheel.addChild(handRig);
     for(const side of [-1,1]){
       const arm=localPart("Driver forearm",{x:side*.205,y:-.105,z:.055},{x:.075,y:.24,z:.075},cockpitLeather,"cylinder",handRig);
