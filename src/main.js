@@ -1413,8 +1413,6 @@ function applyGraphicsQuality(quality) {
   app.resizeCanvas();
 }
 
-applyGraphicsQuality(initialGraphicsQuality);
-
 // Mobile-only adaptive resolution. It changes render pixel density—not game
 // simulation speed—when sustained frame time indicates GPU pressure.
 let currentGraphicsPixelCap = mobileDevice
@@ -1427,6 +1425,7 @@ const mobileResolutionController = createMobileResolutionController({
     app.resizeCanvas();
   }
 });
+applyGraphicsQuality(initialGraphicsQuality);
 
 
 // A restrained cool fill light keeps shaded vehicle sides and building faces
