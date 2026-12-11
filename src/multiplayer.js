@@ -2,7 +2,7 @@ import { supabase } from "./backend.js";
 
 // Lightweight room presence for friends and casual meetups.
 // This is NOT an authoritative race server: never use client snapshots to award KX.
-export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () => {}, onChatMessage = () => {}) {
+export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () => {}, onChatMessage = () => {}, onConnectionState = () => {}) {
   if (!supabase) throw new Error("Online services are not configured.");
   const room = String(roomCode || "nova-city").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32);
   if (!room) throw new Error("Enter a valid room code.");
@@ -53,10 +53,18 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
   });
 
   await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("Online room connection timed out.")), 12000);
+    let settled = false;
+    let tracking = false;
+    const timeout = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error("Online room connection timed out."));
+    }, 12000);
     channel.subscribe(async status => {
+      onConnectionState(status);
       if (status === "SUBSCRIBED") {
-        clearTimeout(timeout);
+        if (tracking) return;
+        tracking = true;
         try {
           const name = String(auth.user.user_metadata?.display_name || "Driver").slice(0, 24);
           const tracked = await channel.track({
@@ -65,15 +73,32 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
             online_at: new Date().toISOString()
           });
           if (tracked !== "ok") throw new Error("Could not publish player presence.");
-          resolve();
+          if (!settled) {
+            settled = true;
+            clearTimeout(timeout);
+            resolve();
+          }
         } catch (error) {
-          reject(error);
+          tracking = false;
+          if (!settled) {
+            settled = true;
+            clearTimeout(timeout);
+            reject(error);
+          }
+          onConnectionState("CHANNEL_ERROR");
         }
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-        clearTimeout(timeout);
-        reject(new Error("Could not connect to the online room: " + status));
+        tracking = false;
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          reject(new Error("Could not connect to the online room: " + status));
+        }
       }
     });
+  }).catch(async error => {
+    await supabase.removeChannel(channel);
+    throw error;
   });
 
   let lastSent = 0;
