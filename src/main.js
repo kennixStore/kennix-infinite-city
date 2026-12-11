@@ -514,9 +514,10 @@ function addSidewalkFurniture(x,z,rotation=0){
  // A planted street tree in a raised stone planter.
  block("Street tree planter",[2.35,.24,0],[1.45,.48,1.45],planterMat,root);
  block("Planter soil",[2.35,.49,0],[1.18,.08,1.18],mats.ground,root);
- block("Planter tree trunk",[2.35,1.35,0],[.2,1.7,.2],mats.trunk,root);
- block("Planter tree crown",[2.35,2.55,0],[1.45,1.55,1.45],foliageMat,root,"sphere");
- destructibleTreeColliders.push({x:x+2.35,z,radius:.95});
+ const treeRoot=new pc.Entity("Breakable planted street tree");treeRoot.setLocalPosition(2.35,0,0);root.addChild(treeRoot);
+ block("Planter tree trunk",[0,1.35,0],[.2,1.7,.2],mats.trunk,treeRoot);
+ block("Planter tree crown",[0,2.55,0],[1.45,1.55,1.45],foliageMat,treeRoot,"sphere");
+ destructibleTreeColliders.push({x:x+2.35,z,radius:.95,entity:treeRoot,broken:false,tilt:0,angularVelocity:0,age:0});
  // Waste bin and a short protective bollard.
  block("Street litter bin",[ -2.15,.48,0],[.48,.92,.48],mats.dark,root);
  block("Bin lid",[-2.15,.96,0],[.54,.1,.54],mats.metal,root);
@@ -3562,6 +3563,16 @@ function updateDrivingCamera(position, headingRadians, forwardSign, speedRatio, 
 
 app.on("update", dt => {
   const currentCarPosition=car.getPosition();
+  for(const tree of destructibleTreeColliders){
+    if(tree.broken){
+      tree.age+=dt;tree.angularVelocity=Math.max(0,tree.angularVelocity-155*dt);
+      tree.tilt=Math.min(78,tree.tilt+tree.angularVelocity*dt);
+      tree.entity.setEulerAngles(tree.tilt,0,tree.tilt*.08);
+      if(tree.age>18&&Math.hypot(currentCarPosition.x-tree.x,currentCarPosition.z-tree.z)>30){
+        tree.broken=false;tree.age=0;tree.tilt=0;tree.angularVelocity=0;tree.entity.setEulerAngles(0,0,0);
+      }
+    }
+  }
   for(const prop of breakableStreetProps){
     if(prop.broken){
       prop.age+=dt;
@@ -3725,6 +3736,7 @@ app.on("update", dt => {
   };
   const boundedX=clamp(nextX,-158,158),boundedZ=clamp(nextZ,-258,258);
   const hitsTree=(x,z)=>destructibleTreeColliders.some(tree=>{
+    if(tree.broken)return false;
     const dx=x-tree.x,dz=z-tree.z;
     return dx*dx+dz*dz<(tree.radius+vehicleRadius*.45)**2;
   });
@@ -3739,12 +3751,22 @@ app.on("update", dt => {
     if(Math.hypot(boundedX-prop.x,boundedZ-prop.z)<vehicleRadius*.82){hitProp=prop;break;}
   }
   const impactSpeed=Math.abs(speed);
+  const hitTree=destructibleTreeColliders.find(tree=>!tree.broken&&Math.hypot(boundedX-tree.x,boundedZ-tree.z)<tree.radius+vehicleRadius*.45);
+  if(hitTree&&impactSpeed>7){
+    hitTree.broken=true;hitTree.age=0;hitTree.angularVelocity=105*clamp(impactSpeed/20,.4,1.8);
+    hitTree.tilt=0;speed*=.48;lateralSpeed*=.32;
+    damage=clamp(damage+Math.min(14,impactSpeed*.32),0,100);
+    try{localStorage.setItem("kxic-damage",String(damage))}catch{}
+    refreshVehicleDamage();
+    if(audioEnabled&&audioContext)playAudioCue(72,.22,"sawtooth",.075);
+  }
   if(hitProp&&impactSpeed>5.5){
     hitProp.broken=true;hitProp.age=0;
     const impactDx=hitProp.x-p.x,impactDz=hitProp.z-p.z;
     hitProp.fallDirection=(impactDx*Math.cos(heading*Math.PI/180)+impactDz*Math.sin(heading*Math.PI/180))>=0?1:-1;
     hitProp.angularVelocity=(hitProp.kind==="sign"?150:105)*clamp(impactSpeed/22,.35,1.7);
     spawnPropDebris(hitProp);
+    if(audioEnabled&&audioContext)playAudioCue(hitProp.kind==="barrier"?95:125,.18,"square",.065);
     speed*=hitProp.kind==="barrier"?.52:.62;lateralSpeed*=.35;
     damage=clamp(damage+Math.min(8,impactSpeed*.16),0,100);
     localStorage.setItem("kxic-damage",String(damage));refreshVehicleDamage();
@@ -4119,6 +4141,7 @@ app.on("update", dt => {
     const dz = npcPos.z - p.z;
     if (npc.hitCooldown === 0 && Math.abs(dx) < 1.65 && Math.abs(dz) < 3.05) {
       speed *= 0.32;
+      if(audioEnabled&&audioContext)playAudioCue(58,.24,"sawtooth",.09);
       damage=Math.min(100,damage+8);try{localStorage.setItem("kxic-damage",String(damage))}catch{}refreshVehicleDamage();refreshGarage();
       lateralSpeed += dx >= 0 ? -1.8 : 1.8;
       heading += dx >= 0 ? -4 : 4;
