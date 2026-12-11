@@ -88,8 +88,10 @@ test("steering authority is reduced as speed rises", () => {
   const fastCar = fastRace.cars.find(item => item.isPlayer);
   slowCar.speed = 8;
   fastCar.speed = 48;
-  // A zero-duration-independent step is avoided by moving both races into
-  // their running phase and applying identical driver input.
+  // Align each chassis with its own look-ahead target so this isolates
+  // steering authority rather than track-curvature correction.
+  slowCar.heading = sampleCircuit(track, slowCar.progress + 11 + slowCar.speed * 0.28).tangent;
+  fastCar.heading = sampleCircuit(track, fastCar.progress + 11 + fastCar.speed * 0.28).tangent;
   for (const race of [slowRace, fastRace]) {
     race.phase = "racing";
     race.countdown = 0;
