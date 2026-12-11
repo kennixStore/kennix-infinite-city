@@ -141,13 +141,19 @@ function attachRealVehicle(resource, parent, name) {
     localPart("Race gear selector",{x:.03,y:.55,z:.32},{x:.09,y:.18,z:.09},cockpitMetal,"cylinder");
     localPart("Race rear view mirror",{x:0,y:1.06,z:1.02},{x:.28,y:.07,z:.07},cockpitTrim);
     const handRig=new pc.Entity("Race driver hands");
-    handRig.setLocalScale(4.5,4.5,4.5);
+    handRig.setLocalScale(1,1,1);
     steeringWheel.addChild(handRig);
     for(const side of [-1,1]){
       const arm=localPart("Driver forearm",{x:side*.205,y:-.105,z:.055},{x:.075,y:.24,z:.075},cockpitLeather,"cylinder",handRig);
       arm.setLocalEulerAngles(0,0,side*32);
-      localPart("Driver palm",{x:side*.145,y:.035,z:.025},{x:.095,y:.08,z:.075},cockpitLeather,"sphere",handRig);
-      localPart("Driver thumb",{x:side*.09,y:-.005,z:-.005},{x:.05,y:.065,z:.06},cockpitLeather,"sphere",handRig);
+      localPart("Driver wrist cuff",{x:side*.205,y:-.055,z:.055},{x:.09,y:.075,z:.09},cockpitLeather,"sphere",handRig);
+      localPart("Driver palm",{x:side*.145,y:.035,z:.025},{x:.105,y:.085,z:.08},cockpitLeather,"sphere",handRig);
+      for(let finger=0;finger<4;finger++){
+        localPart("Driver gripping finger",{
+          x:side*(.17+finger*.006),y:.067-finger*.031,z:.012
+        },{x:.028,y:.052,z:.035},cockpitLeather,"sphere",handRig);
+      }
+      localPart("Driver thumb",{x:side*.092,y:-.008,z:.005},{x:.055,y:.075,z:.065},cockpitLeather,"sphere",handRig);
     }
   }
   const steeringRestAngles=steeringWheel?.getLocalEulerAngles?.().clone()||null;
