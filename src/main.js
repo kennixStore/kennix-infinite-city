@@ -1599,12 +1599,14 @@ createTrafficCar(67.45,145,-1,2,8.3,"x");
 createTrafficCar(212.55,-145,1,1,10.2,"x");
 createTrafficCar(207.45,145,-1,3,9,"x");
 
-// Authored CC0 road cars replace the primitive box traffic once loaded.
+// Reuse the bundled, licensed CC0 fleet for AI traffic. This removes
+// third-party CORS/network dependency and shares the game's local vehicle assets.
 function loadDetailedTrafficCars(){
+ const base=import.meta.env.BASE_URL+"models/vehicles/";
  const variants=[
-  "https://tevy.dev/models/family-sedan/v1/lod1.glb",
-  "https://tevy.dev/models/muscle-car/v1/lod1.glb",
-  "https://tevy.dev/models/suv/v1/lod1.glb"
+  base+"sedan.glb",
+  base+"sport-coupe.glb",
+  base+"suv.glb"
  ];
  const cache=new Map();
  traffic.forEach((item,index)=>{
@@ -1619,14 +1621,14 @@ function loadDetailedTrafficCars(){
    if(!resource||!item.entity||item.entity._destroyed)return;
    const model=resource.instantiateRenderEntity({castShadows:true});
    model.name="Detailed CC0 AI traffic vehicle";
-   model.setLocalScale(.78,.78,.78);
+   model.setLocalScale(1,1,1);
    model.setLocalEulerAngles(0,item.axis==="z"?180:0,0);
    item.entity.addChild(model);
    model.findComponents("render").forEach(render=>{
     render.castShadows=true;render.receiveShadows=true;
     render.meshInstances.forEach(mesh=>{mesh.castShadow=true;mesh.receiveShadow=true;});
    });
-   item.importedWheels=["wheel_FL","wheel_FR","wheel_RL","wheel_RR"].map(name=>model.findByName(name)).filter(Boolean);
+   item.importedWheels=["wheel-front-left","wheel-front-right","wheel-rear-left","wheel-rear-right"].map(name=>model.findByName(name)).filter(Boolean);
    item.importedTrafficModel=model;
    if(item.fallbackVisuals)item.fallbackVisuals.enabled=false;
   });
