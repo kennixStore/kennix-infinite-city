@@ -1,5 +1,5 @@
 import * as pc from "playcanvas";
-import { meshoptInitialize } from "playcanvas";
+import { meshoptInitialize, basisInitialize } from "playcanvas";
 import { MeshoptDecoder } from "meshoptimizer";
 import "./style.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
@@ -8,8 +8,13 @@ import { startRoomVoice } from "./voice-chat.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, gripLimitedYawRate } from "./racing-core.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 
-// Register Meshopt before loading compressed GLB character assets.
+// Register mesh and texture decoders before any external GLB starts loading.
 meshoptInitialize({ decoder: MeshoptDecoder });
+basisInitialize({
+ glueUrl: "https://raw.githubusercontent.com/playcanvas/engine/v2.24.2/examples/assets/wasm/basis/basis.wasm.js",
+ wasmUrl: "https://raw.githubusercontent.com/playcanvas/engine/v2.24.2/examples/assets/wasm/basis/basis.wasm.wasm",
+ fallbackUrl: "https://raw.githubusercontent.com/playcanvas/engine/v2.24.2/examples/assets/wasm/basis/basis.js"
+});
 
 const canvas = document.querySelector("#application");
 
@@ -2728,6 +2733,8 @@ function loadImportedVehicleModels(){
      wheel.suspensionVelocity=0;
      wheel.baseLocalX=p.x;
      wheel.baseLocalZ=p.z;
+     // Keep the authored GLB wheel pivot orientation; add spin/steer on top.
+     wheel.baseLocalEuler=wheel.getLocalEulerAngles().clone();
     });
     model.importedWheels=importedWheels;
    }else{
@@ -4207,7 +4214,8 @@ app.on("update", dt => {
     const wheelPosition=wheel.getLocalPosition();
     const baseY=wheel.suspensionBaseY??wheelPosition.y;
     wheel.setLocalPosition(wheel.baseLocalX??wheelPosition.x,baseY+(wheel.suspensionOffset||0),wheel.baseLocalZ??wheelPosition.z);
-    wheel.setLocalEulerAngles(wheelSpinAngle,steer,0);
+    const rest=wheel.baseLocalEuler||new pc.Vec3(0,0,0);
+    wheel.setLocalEulerAngles(rest.x+wheelSpinAngle,rest.y+steer,rest.z);
   });
 
   // Pedestrians use marked crossings, wait for a safe signal phase and pause for approaching traffic.
