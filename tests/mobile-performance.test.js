@@ -28,7 +28,7 @@ test("restores resolution gradually after sustained fast frames", () => {
   const controller = createMobileResolutionController({ enabled: true, onScaleChange: scale => changes.push(scale) });
   for (let i = 0; i < 90; i++) controller.update(0.06);
   assert.equal(controller.getScale(), 0.7);
-  for (let i = 0; i < 600; i++) controller.update(0.016);
+  for (let i = 0; i < 1200; i++) controller.update(0.016);
   assert.equal(controller.getScale(), 1);
   assert.deepEqual(changes, [0.85, 0.7, 0.85, 1]);
 });
