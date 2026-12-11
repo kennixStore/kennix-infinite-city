@@ -691,6 +691,19 @@ footer span{color:#6650b8}
 }
 
 
+
+/* RUN 4 — live circuit race feedback */
+.race-hud-progress{position:absolute;left:12px;right:12px;top:78px;height:5px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.18);box-shadow:0 1px 5px #0008}
+.race-hud-progress i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b98a43,#f2d18d);box-shadow:0 0 10px #e5bd70;transition:width .12s linear}
+.race-hud-callout{position:absolute;left:50%;top:clamp(170px,35vh,260px);transform:translateX(-50%);padding:7px 12px;border:1px solid rgba(226,190,123,.58);border-radius:3px;background:rgba(5,12,17,.78);color:#f3d69e;font:900 11px system-ui;letter-spacing:.16em;white-space:nowrap}
+.race-hud-callout:empty{display:none}
+#circuit-results .race-result-summary{padding:12px;border:1px solid rgba(226,190,123,.55);background:rgba(226,190,123,.1);color:#f3d69e;font:900 15px system-ui;letter-spacing:.12em;text-align:center}
+#circuit-results p.is-player-result{border-color:#d7b36f;background:rgba(215,179,111,.12);color:#f2d69d}
+@media(max-width:700px){
+ .race-hud-progress{left:8px;right:8px;top:68px;height:4px}
+ .race-hud-callout{top:clamp(145px,33vh,220px);font-size:9px}
+}
+
 /* RESPONSE 1 — cinematic identity and main-menu experience */
 .opening-scene{
  color:#f4efe3!important;
