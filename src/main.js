@@ -3399,11 +3399,12 @@ let cityRoom=null;
 let activePlayerSession=null;
 let roomVoice=null;
 const remoteDrivers=new Map();
+const onlinePeerIds=new Set();
 let roomSnapshotTimer=0;
 async function leaveOnlineRoom(){
  await stopRoomVoice();
  if(cityRoom){await cityRoom.leave();cityRoom=null}
- roomSnapshotTimer=0;
+ onlinePeerIds.clear();roomSnapshotTimer=0;
  for(const entity of remoteDrivers.values())entity.destroy();
  remoteDrivers.clear();
  onlineStatus.textContent="You left the online city room.";
@@ -3414,11 +3415,12 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
  activePlayerSession=await getPlayerSession();
  cityRoom=await joinCityRoom(code,players=>{
   const ownId=activePlayerSession?.user?.id;
-  const present=new Set(players.filter(x=>x.userId!==ownId).map(x=>x.userId));
+  const present=new Set(players.filter(x=>x.userId&&x.userId!==ownId).map(x=>x.userId));
+  onlinePeerIds.clear();present.forEach(id=>onlinePeerIds.add(id));
   for(const [id,entity] of remoteDrivers){if(!present.has(id)){entity.destroy();remoteDrivers.delete(id)}}
   onlineStatus.textContent="Online room "+code.toUpperCase()+" • "+present.size+" other driver(s) present.";
  },snapshot=>{
-  if(snapshot.userId===activePlayerSession?.user?.id)return;
+  if(!snapshot.userId||snapshot.userId===activePlayerSession?.user?.id||!onlinePeerIds.has(snapshot.userId))return;
   let entity=remoteDrivers.get(snapshot.userId);
   if(!entity){
    entity=new pc.Entity("Online driver vehicle");
@@ -3459,7 +3461,7 @@ onlinePanel.querySelector("#voice-enable").addEventListener("click",e=>runOnline
   activePlayerSession?.user?.id,
   activePlayerSession?.user?.user_metadata?.display_name||"Driver",
   message=>{voiceStatus.textContent=message},
-  (peerId,speaking,left=false)=>{
+  (peerId,speaking,left=false,connectionState="connected")=>{
    const row=onlinePanel.querySelector('[data-voice-peer="'+CSS.escape(peerId)+'"]');
    if(left){row?.remove();return}
    let indicator=row;
@@ -3470,7 +3472,10 @@ onlinePanel.querySelector("#voice-enable").addEventListener("click",e=>runOnline
     voiceStatus.after(indicator);
    }
    indicator.classList.toggle("is-speaking",Boolean(speaking));
-   indicator.textContent=(speaking?"SPEAKING • ":"CONNECTED • ")+peerId.slice(0,6);
+   indicator.classList.toggle("is-connecting",connectionState==="connecting"||connectionState==="reconnecting");
+   indicator.classList.toggle("is-failed",connectionState==="failed");
+   const label=speaking?"SPEAKING":connectionState==="failed"?"CONNECTION FAILED":connectionState==="reconnecting"?"RECONNECTING":connectionState==="connecting"?"CONNECTING":"CONNECTED";
+   indicator.textContent=label+" • "+peerId.slice(0,6);
   }
  );
  onlinePanel.querySelector("#voice-mute").disabled=false;
