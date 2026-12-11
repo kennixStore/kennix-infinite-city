@@ -45,7 +45,7 @@ test("six-car starting grid is paired in three rows with player in sixth", () =>
     const pair = race.cars.filter(car => car.gridRow === row);
     assert.equal(pair.length, 2);
     assert.ok(pair[0].lane * pair[1].lane < 0);
-    assert.ok(Math.abs(pair[0].lane), 0);
+    assert.ok(Math.abs(pair[0].lane) > 0 && Math.abs(pair[1].lane) > 0);
   }
 });
 
