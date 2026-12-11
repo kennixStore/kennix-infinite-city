@@ -955,3 +955,28 @@ footer span{color:#6650b8}
 .race-destroyed-summary{border-color:#d84d35!important;background:rgba(120,24,14,.2)!important;color:#ff9c80!important}
 @keyframes race-critical-pulse{from{opacity:.72;box-shadow:0 0 0 rgba(232,64,35,0)}to{opacity:1;box-shadow:0 0 18px rgba(232,64,35,.42)}}
 @media(max-width:700px){.race-damage-warning{top:clamp(96px,19vh,145px);font-size:9px;max-width:92%;white-space:normal}}
+
+/* Race-first setup: remove garage clutter so START RACE is immediately visible.
+   The panel itself remains vertically scrollable on short phone screens. */
+.game-overlay.race-setup-mode{overflow-y:auto;align-items:center;overscroll-behavior:contain}
+.game-overlay.race-setup-mode .game-panel{width:min(520px,100%);max-height:calc(100svh - 28px);overflow-y:auto;overscroll-behavior:contain}
+.game-overlay.race-setup-mode .garage-section-label,
+.game-overlay.race-setup-mode .garage-list,
+.game-overlay.race-setup-mode .paint-list,
+.game-overlay.race-setup-mode .rim-list,
+.game-overlay.race-setup-mode .panel-stats,
+.game-overlay.race-setup-mode .garage-preview-hitarea{display:none!important}
+.game-overlay.race-setup-mode .race-setup-panel{grid-column:1/-1;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 14px}
+.game-overlay.race-setup-mode .race-setup-panel label{min-width:0}
+.game-overlay.race-setup-mode .race-setup-panel select{width:100%;min-width:0;min-height:48px;font-size:12px}
+.game-overlay.race-setup-mode .panel-actions{grid-template-columns:1fr}
+.game-overlay.race-setup-mode .panel-actions #start-drive,
+.game-overlay.race-setup-mode .panel-actions #repair-car{display:none!important}
+.game-overlay.race-setup-mode .panel-actions #start-race{display:block!important;grid-column:1/-1;min-height:56px;font-size:13px;letter-spacing:.16em}
+.game-overlay.race-setup-mode #panel-note{line-height:1.6}
+@media(max-width:600px){
+ .game-overlay.race-setup-mode{padding:10px}
+ .game-overlay.race-setup-mode .game-panel{max-height:calc(100svh - 20px);padding:20px 16px}
+ .game-overlay.race-setup-mode .game-panel h1{font-size:26px}
+ .game-overlay.race-setup-mode .race-setup-panel select{min-height:46px}
+}
