@@ -3337,7 +3337,7 @@ mainMenu.addEventListener("click",event=>{
    if(!audioEnabled)initialiseVehicleAudio();
    else{audioEnabled=false;stopMenuSoundscape();if(engineGain)engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF";}
   }catch(error){mainMenu.querySelector("#kx-menu-caption").textContent=error.message||"Audio unavailable";}
-  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+(cameraMode==="chase"?"FOLLOW":"CLOSE")+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+(localStorage.getItem("kxic-quality")||"balanced").toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
+  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+cameraModeLabel(cameraMode)+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+(localStorage.getItem("kxic-quality")||"balanced").toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
  }else if(action==="camera"){
   cycleCameraMode();
   actions.querySelector('[data-menu="camera"]').textContent="CAMERA: "+cameraModeLabel(cameraMode);
