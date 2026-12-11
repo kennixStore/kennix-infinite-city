@@ -296,6 +296,17 @@ function updateCar(car, race, dt, playerInput) {
   car.x += (forwardX * car.speed + rightX * car.lateralVelocity) * dt;
   car.z += (forwardZ * car.speed + rightZ * car.lateralVelocity) * dt;
 
+  // Building footprints are solid world-space obstacles. Resolve the car
+  // against an expanded AABB so its body cannot clip through tower meshes.
+  for(const obstacle of track.buildingColliders||[]){
+    const dx=car.x-obstacle.x,dz=car.z-obstacle.z;
+    if(Math.abs(dx)<obstacle.halfX&&Math.abs(dz)<obstacle.halfZ){
+      const pushX=obstacle.halfX-Math.abs(dx),pushZ=obstacle.halfZ-Math.abs(dz);
+      if(pushX<pushZ){car.x=obstacle.x+Math.sign(dx||1)*obstacle.halfX;car.speed*=.42;car.lateralVelocity*=.25;}
+      else{car.z=obstacle.z+Math.sign(dz||1)*obstacle.halfZ;car.speed*=.42;car.lateralVelocity*=.25;}
+      if(car.collisionCooldown<=0){race.events.push({type:"building-collision",carId:car.id,time:race.raceTime});car.collisionCooldown=.55;}
+    }
+  }
   car.progress = projectProgress(track, car);
   const center = sampleCircuit(track, car.progress);
   const lateral = Math.hypot(car.x - center.x, car.z - center.z);
