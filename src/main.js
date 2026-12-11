@@ -3159,6 +3159,7 @@ mainMenu.addEventListener("click",event=>{
  const actions=mainMenu.querySelector("#kx-menu-actions");
  if(action==="garage"){
   mainMenu.classList.add("hidden");showGarage("CITY GARAGE","Choose your vehicle and customise your ride.");
+  const oldBack=gameOverlay.querySelector("#return-main-menu");if(oldBack)oldBack.remove();
   const back=document.createElement("button");back.id="return-main-menu";back.className="secondary-action";back.textContent="MAIN MENU";
   gameOverlay.querySelector(".panel-actions").appendChild(back);
   back.addEventListener("click",()=>{back.remove();showMainMenu()},{once:true});
