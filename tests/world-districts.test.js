@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createWorldDistrictSection } from "../src/world-districts.js";
+
+class FakeEntity {
+  constructor(name) { this.name = name; this.children = []; this.destroyed = false; }
+  addChild(child) { this.children.push(child); child.parent = this; }
+  addComponent() {}
+  setPosition() {}
+  setLocalPosition() {}
+  setLocalScale() {}
+  setEulerAngles() {}
+  destroy() { this.destroyed = true; }
+}
+class FakeMaterial {
+  constructor() { FakeMaterial.created++; this.destroyed = false; }
+  update() {}
+  destroy() { this.destroyed = true; FakeMaterial.destroyed++; }
+}
+FakeMaterial.created = 0;
+FakeMaterial.destroyed = 0;
+
+function createFakeEngine() {
+  FakeMaterial.created = 0;
+  FakeMaterial.destroyed = 0;
+  return {
+    pc: { Entity: FakeEntity, StandardMaterial: FakeMaterial, Color: class { constructor() {} } },
+    app: { root: new FakeEntity("App root") }
+  };
+}
+
+test("creates and releases a countryside section", () => {
+  const { pc, app } = createFakeEngine();
+  const cleanup = createWorldDistrictSection({
+    pc, app, section: { id: "rural", name: "Countryside", kind: "rural", x: 0, z: -650, seed: 4101 }
+  });
+  const district = app.root.children[0];
+  assert.equal(district.name, "Streamed district — Countryside");
+  assert.ok(district.children.length > 50);
+  assert.ok(FakeMaterial.created > 0);
+  cleanup();
+  cleanup();
+  assert.equal(district.destroyed, true);
+  assert.equal(FakeMaterial.destroyed, FakeMaterial.created);
+});
+
+test("creates the lakeside connector and releases its materials", () => {
+  const { pc, app } = createFakeEngine();
+  const cleanup = createWorldDistrictSection({
+    pc, app, section: { id: "lake", name: "Lakeside", kind: "lakeside", x: 650, z: 0, seed: 8207 }
+  });
+  const district = app.root.children[0];
+  assert.ok(district.children.some(entity => entity.name === "City to lakeside connector asphalt"));
+  assert.ok(district.children.some(entity => entity.name === "Lakeside water body"));
+  cleanup();
+  assert.equal(district.destroyed, true);
+  assert.equal(FakeMaterial.destroyed, FakeMaterial.created);
+});
+
+test("rejects incomplete district descriptors", () => {
+  const { pc, app } = createFakeEngine();
+  assert.throws(() => createWorldDistrictSection({ pc, app, section: null }), /required/);
+});
