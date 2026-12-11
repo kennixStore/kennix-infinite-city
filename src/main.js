@@ -284,6 +284,20 @@ function block(name, pos, size, mat, parent = app.root, shape = "box") {
   return e;
 }
 
+function addDriverHands(parent, skinMaterial, sleeveMaterial) {
+  const rig = new pc.Entity("Driver hands and forearms");
+  parent.addChild(rig);
+  for (const side of [-1, 1]) {
+    const forearm = block("Driver forearm", [side*.225,-.105,.065], [.085,.25,.085], sleeveMaterial, rig, "cylinder");
+    forearm.setLocalEulerAngles(0,0,side*34);
+    block("Driver palm", [side*.145,.035,.025], [.105,.085,.085], skinMaterial, rig, "sphere");
+    block("Driver thumb", [side*.092,-.008,-.005], [.055,.075,.065], skinMaterial, rig, "sphere");
+    block("Driver wrist", [side*.205,-.07,.06], [.09,.09,.085], skinMaterial, rig, "sphere");
+  }
+  return rig;
+}
+
+
 // Compact first-district driving test area.
 block("City ground", [0, -0.42, 0], [900, 0.6, 900], mats.ground);
 
@@ -1353,33 +1367,6 @@ for (const side of [-1, 1]) {
 }
 block("Rear spoiler", [0, 1.28, 1.75], [2.0, 0.09, 0.32], mats.metal, car);
 
-// Procedural driver cockpit for the in-car camera.
-const cockpitRoot = new pc.Entity("Driver cockpit");
-car.addChild(cockpitRoot);
-const cockpitDark = makeMat([0.025,0.033,0.042],.28,.42);
-const cockpitLeather = makeMat([0.075,0.052,0.038],.12,.62);
-const cockpitMetal = makeMat([.32,.36,.4],.82,.24);
-const cockpitScreen = makeMat([.018,.12,.15],.35,.22);
-cockpitScreen.emissive=new pc.Color(.015,.12,.15);cockpitScreen.update();
-block("Dashboard upper",[0,1.03,-.82],[1.72,.22,.56],cockpitDark,cockpitRoot);
-block("Dashboard lower",[0,.88,-.72],[1.52,.16,.42],cockpitLeather,cockpitRoot);
-block("Digital instrument display",[0,.99,-1.105],[.54,.2,.025],cockpitScreen,cockpitRoot);
-block("Centre infotainment display",[0,1.02,-.93],[.38,.25,.035],cockpitScreen,cockpitRoot);
-block("Centre console",[0,.62,-.22],[.48,.2,.9],cockpitDark,cockpitRoot);
-block("Driver seat cushion",[-.48,.48,.35],[.72,.2,.85],cockpitLeather,cockpitRoot);
-block("Driver seat back",[-.48,.94,.7],[.72,.92,.2],cockpitLeather,cockpitRoot);
-block("Passenger seat cushion",[.48,.48,.35],[.72,.2,.85],cockpitLeather,cockpitRoot);
-block("Passenger seat back",[.48,.94,.7],[.72,.92,.2],cockpitLeather,cockpitRoot);
-const cockpitWheel=new pc.Entity("Cockpit steering assembly");
-cockpitWheel.setLocalPosition(-.48,.98,-.57);cockpitRoot.addChild(cockpitWheel);
-const wheelRim=new pc.Entity("Steering wheel rim");
-wheelRim.addComponent("render",{type:"torus",material:cockpitDark});
-wheelRim.setLocalScale(.36,.36,.075);wheelRim.setLocalEulerAngles(90,0,0);cockpitWheel.addChild(wheelRim);
-block("Steering wheel hub",[0,0,0],[.15,.15,.09],cockpitMetal,cockpitWheel,"cylinder");
-for(let spoke=0;spoke<3;spoke++){const angle=spoke*Math.PI*2/3;const bar=block("Steering wheel spoke",[Math.sin(angle)*.14,Math.cos(angle)*.14,0],[.045,.29,.055],cockpitMetal,cockpitWheel);bar.setLocalEulerAngles(0,0,-angle*180/Math.PI)}
-const driverHandMaterial=makeMat([.46,.27,.17],0,.82);
-for(const side of [-1,1])block("Driver hand",[side*.27,.04,-.015],[.14,.13,.13],driverHandMaterial,cockpitWheel,"sphere");
-
 block("Front bumper", [0, 0.37, -2.13], [1.95, 0.2, 0.18], mats.trim, car);
 block("Rear bumper", [0, 0.37, 2.13], [1.95, 0.2, 0.18], mats.trim, car);
 for (const x of [-0.68, 0.68]) {
@@ -2193,14 +2180,39 @@ function buildVehicleModel(vehicle){
   block("Rear seat cushion",[side*.36,.67,cabinZ+.66],[.56,.14,.48],seatMat,root);
   block("Rear seat backrest",[side*.36,.87,cabinZ+.84],[.56,.42,.14],seatMat,root);
  }
- const steeringColumn=block("Steering column",[-.43,.91,cabinZ-.54],[.09,.09,.32],chromeMat,root);
- steeringColumn.setLocalEulerAngles(-18,0,0);
- steeringWheel=block("Steering wheel",[-.43,1.02,cabinZ-.72],[.36,.045,.36],interiorMat,root,"cylinder");
- steeringWheel.setLocalEulerAngles(90,0,0);
- block("Instrument cluster",[0,.91,cabinZ-.68],[.48,.12,.12],interiorMat,root);
- block("Digital instrument screen",[-.43,.99,cabinZ-.69],[.29,.12,.025],frontSignatureMat,root);
- block("Centre infotainment display",[0,.86,cabinZ-.23],[.4,.25,.045],glassMat,root);
- block("Infotainment screen glow",[0,.86,cabinZ-.258],[.31,.16,.012],frontSignatureMat,root);
+ const steeringAssembly=new pc.Entity("Leather steering wheel assembly");
+ steeringAssembly.setLocalPosition(-.43,1.02,cabinZ-.72);root.addChild(steeringAssembly);
+ const steeringRim=new pc.Entity("Steering wheel leather rim");
+ steeringRim.addComponent("render",{type:"torus",material:interiorMat});
+ steeringRim.setLocalScale(.35,.35,.055);steeringRim.setLocalEulerAngles(90,0,0);steeringAssembly.addChild(steeringRim);
+ block("Steering wheel centre hub",[0,0,0],[.13,.055,.13],chromeMat,steeringAssembly,"cylinder").setLocalEulerAngles(90,0,0);
+ for(let spoke=0;spoke<3;spoke++){
+  const angle=spoke*Math.PI*2/3;
+  const bar=block("Steering wheel spoke",[Math.sin(angle)*.13,Math.cos(angle)*.13,0],[.035,.23,.035],chromeMat,steeringAssembly);
+  bar.setLocalEulerAngles(0,0,-angle*180/Math.PI);
+ }
+ steeringWheel=steeringAssembly;
+ const driverSkin=makeMat([.36,.19,.12],0,.88),driverSleeves=makeMat([.045,.055,.07],.04,.78);
+ const steeringHands=addDriverHands(steeringAssembly,driverSkin,driverSleeves);
+ block("Instrument binnacle",[0,.91,cabinZ-.68],[.55,.15,.2],interiorMat,root);
+ block("Digital instrument screen",[-.43,.99,cabinZ-.69],[.34,.14,.025],frontSignatureMat,root);
+ block("Centre infotainment display",[0,.86,cabinZ-.23],[.44,.28,.045],glassMat,root);
+ block("Infotainment screen glow",[0,.86,cabinZ-.258],[.34,.19,.012],frontSignatureMat,root);
+ const ventMat=makeMat([.012,.018,.024],.32,.42),buttonMat=makeMat([.24,.27,.3],.72,.3);
+ for(const side of [-1,1]){
+  block("Dashboard air vent surround",[side*.53,.81,cabinZ-.49],[.34,.11,.055],chromeMat,root);
+  for(let slat=0;slat<3;slat++)block("Dashboard air vent slat",[side*.53,.81+(slat-1)*.025,cabinZ-.523],[.28,.009,.012],ventMat,root);
+  block("Door trim insert",[side*.91,.7,cabinZ+.22],[.08,.3,.9],interiorMat,root);
+  block("Door armrest",[side*.86,.66,cabinZ+.05],[.16,.09,.52],seatMat,root);
+  block("Door release handle",[side*.83,.79,cabinZ-.12],[.07,.035,.18],chromeMat,root);
+  for(let button=0;button<3;button++)block("Window switch",[side*.84,.72,cabinZ+.34+button*.08],[.045,.018,.06],buttonMat,root);
+ }
+ block("Glovebox panel",[.42,.65,cabinZ-.48],[.48,.13,.035],interiorMat,root);
+ block("Centre console gear selector",[0,.79,cabinZ+.08],[.12,.24,.12],chromeMat,root,"cylinder");
+ block("Centre console armrest",[0,.78,cabinZ+.4],[.38,.12,.34],seatMat,root);
+ for(const side of [-1,1])block("Cup holder",[side*.11,.78,cabinZ+.18],[.09,.035,.09],ventMat,root,"cylinder");
+ block("Rear view mirror",[0,1.19,cabinFrontZ+.14],[.28,.075,.07],interiorMat,root);
+
  if(kind==="suv"){const suvRoof=block("VORGEN GX floating roof",[0,1.83,.05],[width*.9,.14,length*.47],bodyMat,root);paintParts.push(suvRoof);}
  if(["suv","offroad","familySUV","crossover"].includes(kind)){const roof=block(vehicle.name+" painted roof",[0,cabinTopY+.035,cabinZ],[width*.88,.11,length*.47],bodyMat,root);paintParts.push(roof);}
  if(kind==="pickup"){
@@ -2456,7 +2468,7 @@ function buildVehicleModel(vehicle){
  const damageParts={scratchParts,bumperDamage,brokenLamp,windshieldCrack,windshieldCracks};
  Object.values(damageParts).flat().forEach(part=>part.enabled=false);
  root.enabled=false;
- return {root,wheels:wheelList,paintParts,rimParts,brakeLamps,reverseLamps,exhaustFlames,steeringWheel,indicators,bodyMat,damageParts};
+ return {root,wheels:wheelList,paintParts,rimParts,brakeLamps,reverseLamps,exhaustFlames,steeringWheel,steeringHands,indicators,bodyMat,damageParts};
 }
 for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
 
@@ -2507,6 +2519,29 @@ function loadImportedVehicleModels(){
    const wheelNames=["wheel_FL","wheel_FR","wheel_RL","wheel_RR"];
    const importedWheels=wheelNames.map(name=>imported.findByName(name)).filter(Boolean);
    model.importedSteeringWheel=imported.findByName("steering_wheel")||imported.findByName("steering");
+   if(model.importedSteeringWheel){
+    const driverSkin=makeMat([.36,.19,.12],0,.88),driverSleeves=makeMat([.045,.055,.07],.04,.78);
+    model.importedSteeringHands=addDriverHands(model.importedSteeringWheel,driverSkin,driverSleeves);
+    const importedTrim=makeMat([.035,.043,.05],.18,.72);
+    const importedLeather=makeMat([.065,.07,.078],.08,.82);
+    const importedChrome=makeMat([.34,.39,.43],.82,.22);
+    const importedScreen=makeMat([.012,.09,.12],.22,.2);
+    importedScreen.emissive=new pc.Color(.02,.18,.22);importedScreen.update();
+    // The GLBs already contain an authored interior mesh and steering wheel.
+    // These details extend that cabin instead of placing a separate fake cockpit over the car.
+    block("Imported cockpit dashboard fascia",[0,.61,.77],[1.62,.2,.42],importedTrim,imported);
+    block("Imported dashboard soft upper",[0,.73,.72],[1.58,.055,.43],importedLeather,imported);
+    block("Imported digital driver cluster",[.39,.79,.66],[.34,.18,.035],importedScreen,imported);
+    block("Imported centre infotainment display",[-.08,.81,.78],[.42,.24,.035],importedScreen,imported);
+    block("Imported centre console",[0,.43,.3],[.42,.15,.82],importedTrim,imported);
+    block("Imported gear selector",[.03,.55,.34],[.09,.2,.09],importedChrome,imported,"cylinder");
+    block("Imported rear view mirror",[0,1.08,1.02],[.28,.07,.07],importedTrim,imported);
+    for(const side of [-1,1]){
+     block("Imported dashboard vent surround",[side*.58,.79,.67],[.31,.085,.035],importedChrome,imported);
+     for(let slat=0;slat<3;slat++)block("Imported dashboard vent slat",[side*.58,.79+(slat-1)*.02,.645],[.25,.008,.009],importedTrim,imported);
+     block("Imported door armrest",[side*.82,.55,.12],[.12,.11,.66],importedLeather,imported);
+    }
+   }
    if(importedWheels.length===4){
     importedWheels.forEach(wheel=>{
      const p=wheel.getLocalPosition();
@@ -3488,6 +3523,36 @@ function isDown(...names) {
   return names.some(name => keys.has(name) || held.has(name));
 }
 
+function updateDrivingCamera(position, headingRadians, forwardSign, speedRatio, dt, steeringAnchor=null) {
+  const forwardX=Math.sin(headingRadians),forwardZ=forwardSign*Math.cos(headingRadians);
+  const backX=-forwardX,backZ=-forwardZ;
+  const cameraPosition=camera.getPosition();
+  let targetPosition,targetAim,targetFov=63+speedRatio*4.5,followRate=6.5;
+  if(cameraMode==="cockpit"){
+    const anchor=steeringAnchor||new pc.Vec3(position.x+(forwardSign<0?-.43:.4),position.y+.98,position.z);
+    targetPosition=new pc.Vec3(anchor.x-backX*.0+backX*.42,anchor.y+.48,anchor.z+backZ*.42);
+    targetAim=new pc.Vec3(anchor.x+forwardX*1.8,anchor.y+.13,anchor.z+forwardZ*1.8);
+    targetFov=76;followRate=12;
+  }else if(cameraMode==="bonnet"){
+    targetPosition=new pc.Vec3(position.x+forwardX*1.18,position.y+1.38,position.z+forwardZ*1.18);
+    targetAim=new pc.Vec3(position.x+forwardX*12,position.y+1.22,position.z+forwardZ*12);
+    targetFov=70;followRate=10;
+  }else{
+    const distance=cameraMode==="far"?16+speedRatio*3:10.8+speedRatio*2;
+    const height=cameraMode==="far"?6.1+speedRatio*.4:4.25+speedRatio*.55;
+    targetPosition=new pc.Vec3(position.x+backX*distance,position.y+height,position.z+backZ*distance);
+    targetAim=new pc.Vec3(position.x+forwardX*(cameraMode==="far"?6:5.2),position.y+1.05,position.z+forwardZ*(cameraMode==="far"?6:5.2));
+    followRate=cameraMode==="far"?5.2:6.5;
+  }
+  cameraPosition.lerp(cameraPosition,targetPosition,1-Math.exp(-followRate*dt));
+  camera.setPosition(cameraPosition);
+  camera.camera.fov+=(targetFov-camera.camera.fov)*(1-Math.exp(-2.8*dt));
+  smoothedCameraAim.lerp(smoothedCameraAim,targetAim,1-Math.exp(-8*dt));
+  camera.lookAt(smoothedCameraAim);
+}
+
+
+
 app.on("update", dt => {
   const currentCarPosition=car.getPosition();
   for(const prop of breakableStreetProps){
@@ -3554,11 +3619,10 @@ app.on("update", dt => {
       }
       const playerCar=circuitRace.cars.find(item=>item.isPlayer);
       if(playerCar){
-        const cameraPos=new pc.Vec3(playerCar.x-Math.sin(playerCar.heading)*12,7,playerCar.z+Math.cos(playerCar.heading)*12);
-        const currentCamera=camera.getPosition();
-        currentCamera.lerp(currentCamera,cameraPos,1-Math.exp(-4.5*dt));
-        camera.setPosition(currentCamera);
-        camera.lookAt(playerCar.x,1.0,playerCar.z);
+        const playerVisual=circuitVisuals?.vehicles.find(item=>item.car.isPlayer)?.visual;
+        const steeringAnchor=playerVisual?.steeringWheel?.getPosition?.()||null;
+        const speedRatio=Math.min(1,Math.abs(playerCar.speed||0)/58);
+        updateDrivingCamera({x:playerCar.x,y:.04,z:playerCar.z},playerCar.heading,1,speedRatio,dt,steeringAnchor);
       }
       circuitRaceHudClock+=dt;
       if(circuitRaceHudClock>.08){circuitRaceHudClock=0;renderCircuitRaceHud()}
@@ -3755,8 +3819,7 @@ app.on("update", dt => {
   });
   // The cockpit steering wheel follows the same smoothed steering input as the front tyres.
   if(activeSteeringWheel){
-   if(activeSteeringWheelImported) activeSteeringWheel.setLocalEulerAngles(0,0,steeringAngle*2.8);
-   else activeSteeringWheel.setLocalEulerAngles(90,0,steeringAngle*2.8);
+   activeSteeringWheel.setLocalEulerAngles(0,0,steeringAngle*2.8);
   }
   activeVehicleWheels.forEach((wheel,index)=>{
     const isFront=index<2;
@@ -4149,41 +4212,8 @@ app.on("update", dt => {
     raceStatusLabel.textContent=`STREET SPRINT • P${position}/3 • CHECKPOINT ${raceCheckpoint+1}/${raceRoute.length} • ${progress}% • ${((now-raceStart)/1000).toFixed(1)}s`;
    }
   }else raceStatusLabel.textContent="";
-  // Smooth follow camera to reduce sudden movement on mobile.
-  // Speed-sensitive chase framing opens the view at high speed without
-  // making low-speed city driving feel distant or difficult to control.
-  // Third-person framing closer to a modern open-world driving game:
-  // keep the vehicle prominent at city speeds, then pull back smoothly on
-  // faster roads so the player can read traffic and upcoming turns.
-  // Stable third-person chase camera: keep a fixed, low horizon target.
-  // The previous target sat behind the car, so the vehicle could block the
-  // view as speed increased and make the camera appear to tilt toward the sky.
-  // Both selectable views remain outside the vehicle so the player can
-  // always see the car. CLOSE is a nearer chase angle, not cockpit view.
-  const headingSin=Math.sin(heading*Math.PI/180),headingCos=Math.cos(heading*Math.PI/180);
-  const camPos=camera.getPosition();
-  let targetPosition,targetAim,targetFov=63+speedRatio*4.5,followRate=7;
-  if(cameraMode==="cockpit"){
-    targetPosition=new pc.Vec3(p.x-headingSin*.18,p.y+1.47,p.z-headingCos*.18);
-    targetAim=new pc.Vec3(p.x+headingSin*1.5,p.y+1.38,p.z-headingCos*1.5);
-    targetFov=76;followRate=11;
-    cockpitWheel.setLocalEulerAngles(0,0,-steeringAngle*.72);
-  }else if(cameraMode==="bonnet"){
-    targetPosition=new pc.Vec3(p.x+headingSin*.02,p.y+1.48,p.z-headingCos*1.68);
-    targetAim=new pc.Vec3(p.x+headingSin*2,p.y+1.35,p.z-headingCos*12);
-    targetFov=70;followRate=10;
-  }else{
-    const distance=cameraMode==="far"?16+speedRatio*3:10.8+speedRatio*2;
-    const height=cameraMode==="far"?6.1+speedRatio*.4:4.25+speedRatio*.55;
-    targetPosition=new pc.Vec3(p.x-headingSin*distance,p.y+height,p.z+headingCos*distance);
-    targetAim=new pc.Vec3(p.x+headingSin*(cameraMode==="far"?6:5.2),p.y+1.05,p.z-headingCos*(cameraMode==="far"?6:5.2));
-    followRate=cameraMode==="far"?5.2:6.5;
-  }
-  camPos.lerp(camPos,targetPosition,1-Math.exp(-followRate*dt));
-  camera.setPosition(camPos);
-  camera.camera.fov+=(targetFov-camera.camera.fov)*(1-Math.exp(-2.8*dt));
-  smoothedCameraAim.lerp(smoothedCameraAim,targetAim,1-Math.exp(-8*dt));
-  camera.lookAt(smoothedCameraAim);
+  const steeringAnchor=activeSteeringWheel?.getPosition?.()||null;
+  updateDrivingCamera(p,heading*Math.PI/180,-1,speedRatio,dt,steeringAnchor);
 
   if (speedValue) speedValue.textContent = Math.round(Math.abs(speed) * 3.6).toString().padStart(3, "0");
   if (gearValue) gearValue.textContent = speed > 0.6 ? "D" : speed < -0.6 ? "R" : "N";
