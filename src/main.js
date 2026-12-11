@@ -1337,20 +1337,38 @@ for (let i = 0; i < 14; i++) {
   block("Rooftop service screen",[x,height+.82,z],[width*.62,.52,8.2],shopFrameMat);
 }
 
-// Street lamps and provisional tree slots along both sidewalks.
-// The temporary primitive trees are replaced by detailed CC0 botanical models
-// once their mobile LOD assets finish loading.
+// Layered green street-tree fallbacks remain visible even if optional GLBs fail.
 const streetTreeSlots=[];
-for (const side of [-1, 1]) {
-  for (let i = 0; i < 8; i++) {
-    const z = -65 + i * 18;
-    block("Lamp pole", [side * 7.65, 3.1, z], [0.13, 6.2, 0.13], mats.metal);
-    block("Lamp arm", [side * 7.1, 6.05, z], [1.1, 0.12, 0.12], mats.metal);
-    block("Lamp head", [side * 6.65, 5.95, z], [0.65, 0.18, 0.35], mats.windowLit);
-    const treeZ = z + 7;
-    const trunk=block("Temporary tree trunk", [side * 9.05, 1.1, treeZ], [0.35, 2.2, 0.35], mats.trunk);
-    const crown=block("Temporary tree crown", [side * 9.05, 3.05, treeZ], [2.1, 2.5, 2.1], mats.tree, app.root, "sphere");
-    streetTreeSlots.push({x:side*9.05,z:treeZ,trunk,crown,index:streetTreeSlots.length});
+const foliageMaterials=[
+  makeMat([.075,.29,.13],0,.92),
+  makeMat([.12,.38,.17],0,.9),
+  makeMat([.19,.43,.19],0,.94),
+  makeMat([.25,.40,.16],0,.92)
+];
+for(const foliage of foliageMaterials){foliage.specular=new pc.Color(.12,.18,.1);foliage.update();}
+for(const side of [-1,1]){
+  for(let i=0;i<8;i++){
+    const z=-65+i*18;
+    block("Lamp pole",[side*7.65,3.1,z],[.13,6.2,.13],mats.metal);
+    block("Lamp arm",[side*7.1,6.05,z],[1.1,.12,.12],mats.metal);
+    block("Lamp head",[side*6.65,5.95,z],[.65,.18,.35],mats.windowLit);
+    const treeZ=z+7,treeRoot=new pc.Entity("Layered NOVA sidewalk tree");
+    treeRoot.setPosition(side*9.05,0,treeZ);app.root.addChild(treeRoot);
+    const trunk=block("Tree trunk",[0,1.55,0],[.34,3.1,.34],mats.trunk,treeRoot,"cylinder");
+    const crown=block("Inner foliage crown",[0,4.05,0],[1.45,2.15,1.45],foliageMaterials[0],treeRoot,"sphere");
+    const foliage=[];
+    const count=7+(i%3);
+    for(let leaf=0;leaf<count;leaf++){
+      const angle=leaf/count*Math.PI*2+(i%2)*.24;
+      const ring=1.05+(leaf%3)*.13,y=3.55+(leaf%3)*.58,radius=.9+(leaf%2)*.22;
+      const cluster=block("Individual leafy crown cluster",
+        [Math.cos(angle)*ring,y,Math.sin(angle)*ring],
+        [radius*1.35,1.15+(leaf%2)*.24,radius*1.2],
+        foliageMaterials[(leaf+i)%foliageMaterials.length],treeRoot,"sphere");
+      cluster.setLocalEulerAngles((leaf%3-1)*12,leaf*37,leaf%2?9:-9);
+      foliage.push(cluster);
+    }
+    streetTreeSlots.push({x:side*9.05,z:treeZ,trunk,crown,foliage,root:treeRoot,index:streetTreeSlots.length});
   }
 }
 
@@ -4989,8 +5007,12 @@ function loadCityNature(){
           instance.receiveShadow=true;
         });
       });
-      slot.trunk.enabled=false;
-      slot.crown.enabled=false;
+      if(slot.root)slot.root.enabled=false;
+      else{
+        slot.trunk.enabled=false;
+        slot.crown.enabled=false;
+        (slot.foliage||[]).forEach(part=>part.enabled=false);
+      }
     });
   });
 }
