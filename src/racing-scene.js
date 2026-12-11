@@ -91,6 +91,10 @@ export function createCircuitVisuals(pc, app, track) {
   const edge = makeMaterial(pc,[.38,.39,.37],.02,20);
   const grass = makeMaterial(pc,track.district==="Lakeside"?[.19,.27,.20]:track.district==="Countryside"?[.24,.29,.17]:[.27,.28,.25],0,9);
   const line = makeMaterial(pc,[.78,.75,.66],0,22);
+  const kerbRed = makeMaterial(pc,[.72,.075,.045],.02,20);
+  const guardrailMetal = makeMaterial(pc,[.34,.39,.42],.78,72);
+  const guardrailPost = makeMaterial(pc,[.22,.26,.29],.68,48);
+  const reflector = makeMaterial(pc,[.92,.82,.55],.04,52);
   const water = makeMaterial(pc,[.075,.19,.23],.12,58);
   const rock = makeMaterial(pc,[.29,.29,.27],.02,14);
   const concrete = makeMaterial(pc,[.43,.43,.40],.02,24);
@@ -233,8 +237,9 @@ export function createCircuitVisuals(pc, app, track) {
       for(const side of [-1,1]){
         const x=center.x+Math.cos(angle)*side*(track.width*.5+.9);
         const z=center.z-Math.sin(angle)*side*(track.width*.5+.9);
-        const curb=box(pc,root,"Circuit kerb",{x,y:center.y,z},
-          {x:1.05,y:.18,z:Math.max(1,len+1)},line);
+        const kerbMaterial=(Math.floor(i/4)+ (side>0?0:1))%2===0?kerbRed:line;
+        const curb=box(pc,root,"Alternating red-white circuit kerb",{x,y:center.y,z},
+          {x:1.05,y:.18,z:Math.max(1,len+1)},kerbMaterial);
         curb.setEulerAngles(0,angle*180/Math.PI,0);
       }
       // Lane dashes are placed near the centre line, not on every segment.
@@ -243,6 +248,39 @@ export function createCircuitVisuals(pc, app, track) {
       dash.setEulerAngles(0,angle*180/Math.PI,0);
     }
   }
+  // Continuous metal safety rails sit beyond the kerbs. Short curved
+  // sections follow the sampled centreline; regularly spaced posts and
+  // reflective plates make the circuit edge readable at racing speed.
+  const railStride=3;
+  for(let i=0;i<points.length;i+=railStride){
+    const a=points[i],b=points[(i+railStride)%points.length];
+    const dx=b.x-a.x,dz=b.z-a.z;
+    const length=Math.hypot(dx,dz);
+    const angle=Math.atan2(dx,dz);
+    const midX=(a.x+b.x)/2,midZ=(a.z+b.z)/2,midY=(a.y+b.y)/2;
+    for(const side of [-1,1]){
+      const offset=track.width*.5+2.15;
+      const x=midX+Math.cos(angle)*side*offset;
+      const z=midZ-Math.sin(angle)*side*offset;
+      const rail=box(pc,root,"Metal circuit safety rail",
+        {x,y:midY+1.08,z},{x:.22,y:.24,z:length+1.1},guardrailMetal);
+      rail.setEulerAngles(0,angle*180/Math.PI,0);
+      for(const endpoint of [0,1]){
+        const p=endpoint?b:a;
+        const postX=p.x+Math.cos(angle)*side*offset;
+        const postZ=p.z-Math.sin(angle)*side*offset;
+        box(pc,root,"Guardrail support post",
+          {x:postX,y:p.y+.57,z:postZ},{x:.2,y:1.14,z:.2},guardrailPost);
+      }
+      if(i%(railStride*2)===0){
+        const plate=box(pc,root,"Guardrail reflective marker",
+          {x:x+Math.cos(angle)*side*.16,y:midY+1.1,z},
+          {x:.035,y:.16,z:.42},reflector);
+        plate.setEulerAngles(0,angle*180/Math.PI,0);
+      }
+    }
+  }
+
   // District-specific visual identity with lightweight geometry.
   const bounds=points.reduce((b,p)=>({
     minX:Math.min(b.minX,p.x),maxX:Math.max(b.maxX,p.x),
