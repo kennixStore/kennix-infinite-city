@@ -3614,6 +3614,7 @@ setSteeringMode("arrows");
 let speed = 0;                 // metres per second; forward is negative Z
 let lateralSpeed = 0;          // sideways slip, damped by tyre grip
 let bodyPitch = 0;              // subtle chassis pitch from acceleration and braking
+let bodyRoll = 0;               // damped chassis lean from lateral tyre load
 let heading = 0;
 let steeringAngle = 0;
 let handbrakeActive = false;
@@ -3838,7 +3839,10 @@ app.on("update", dt => {
   steeringAngle+=(targetSteering-steeringAngle)*(1-Math.exp(-dt*(handbrakeActive?7.2:9.5)));
   const wheelAngleRadians=steeringAngle*Math.PI/180;
   const wheelbase=2.75;
-  const availableLateralGrip=tyreGrip*(handbrakeActive?.66:1);
+  // Lateral load transfer slightly reduces grip at the heavily loaded axle.
+  const lateralLoadEstimate=clamp(Math.abs(lateralSpeed)*Math.abs(speed)*.018,0,1.15);
+  const loadSensitiveGrip=tyreGrip*(1-lateralLoadEstimate*.075);
+  const availableLateralGrip=loadSensitiveGrip*(handbrakeActive?.66:1);
   const yawRate=gripLimitedYawRate(Math.abs(speed),wheelAngleRadians,wheelbase,availableLateralGrip);
   const directionSign=Math.sign(speed||1);
   heading+=yawRate*180/Math.PI*directionSign*dt;
@@ -3847,6 +3851,9 @@ app.on("update", dt => {
   lateralSpeed+=(targetLateralSpeed-lateralSpeed)*(1-Math.exp(-lateralResponse*dt));
   const lateralLimit=handbrakeActive?Math.max(2.5,Math.abs(speed)*.42):Math.max(1.2,Math.abs(speed)*.16);
   lateralSpeed=clamp(lateralSpeed,-lateralLimit,lateralLimit);
+  const lateralAcceleration=yawRate*Math.abs(speed);
+  const targetBodyRoll=clamp(-lateralAcceleration*.24,-3.2,3.2);
+  bodyRoll+=(targetBodyRoll-bodyRoll)*(1-Math.exp(-dt*5.8));
 
   const radians = heading * Math.PI / 180;
   const forwardX = Math.sin(radians);
@@ -3928,7 +3935,7 @@ app.on("update", dt => {
   car.setPosition(p);
   // Keep the vehicle root level so acceleration/braking body animation cannot
   // rotate the follow-camera reference frame. Suspension still reacts below.
-  car.setEulerAngles(0, -heading, 0);
+  car.setEulerAngles(bodyPitch*.34, -heading, bodyRoll*.42);
   if(handbrakeActive&&Math.abs(speed)>9){
    skidMarkTimer+=dt;
    if(skidMarkTimer>=.13){skidMarkTimer=0;addSkidMarks(p,forwardX,forwardZ,rightX,rightZ)}
@@ -3996,8 +4003,9 @@ app.on("update", dt => {
     const steer=roadWheelAngle*(activeSteeringWheelImported?-1:1);
     // Chassis pitch and cornering load each suspension corner independently.
     const pitchLoad=bodyPitch*(isFront?-1:1)*.012;
-    const cornerLoad=steeringAngle*speedRatio*(isLeft?1:-1)*.0009;
-    const targetTravel=clamp(pitchLoad+cornerLoad,-.055,.055);
+    const lateralTransfer=bodyRoll*(isLeft?1:-1)*.009;
+    const cornerLoad=steeringAngle*speedRatio*(isLeft?1:-1)*.00055;
+    const targetTravel=clamp(pitchLoad+lateralTransfer+cornerLoad,-.065,.065);
     const springForce=(targetTravel-wheel.suspensionOffset)*85;
     wheel.suspensionVelocity+=(springForce-wheel.suspensionVelocity*14)*dt;
     wheel.suspensionOffset=clamp(wheel.suspensionOffset+wheel.suspensionVelocity*dt,-.06,.06);
