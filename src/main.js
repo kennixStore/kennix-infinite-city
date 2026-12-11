@@ -3043,30 +3043,35 @@ setPlayerPaint(selectedPaint);refreshGarage();showGarage("KENNIX: INFINITE CITY"
 // Clean, single-layer opening: no overlapping intro video or 3D race cinematic.
 const openingScene=document.createElement("section");
 openingScene.className="opening-scene";
-openingScene.innerHTML=`<div class="opening-copy" id="opening-welcome">
- <div class="opening-kicker">KENNIX GAME STUDIOS</div>
+openingScene.innerHTML=`<div class="opening-horizon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="opening-road-lines" aria-hidden="true"></div>
+<div class="opening-copy" id="opening-welcome">
+ <div class="opening-kicker">AN ORIGINAL OPEN-WORLD EXPERIENCE</div>
  <div class="opening-logo">KENNIX</div>
  <div class="opening-subtitle">INFINITE CITY</div>
  <div class="opening-rule"></div>
  <p class="opening-city">YOUR CITY. YOUR DRIVE.</p>
 </div>
 <div class="opening-cinematic-copy" id="opening-cinematic-copy">WELCOME TO INFINITE CITY</div>
-<button id="opening-audio-unlock" class="opening-audio-unlock" type="button">TAP TO ENABLE SOUND</button>
-<button id="opening-skip" class="opening-skip" type="button">SKIP</button>`;
+<div class="opening-bottomline"><span>KENNIX GAME STUDIOS</span><span>EST. FOR THE OPEN ROAD</span></div>
+<button id="opening-audio-unlock" class="opening-audio-unlock" type="button">ENABLE SOUND</button>
+<button id="opening-skip" class="opening-skip" type="button">SKIP INTRO</button>`;
 document.body.appendChild(openingScene);
 
 const mainMenu=document.createElement("section");
 mainMenu.className="kx-main-menu hidden";
-mainMenu.innerHTML=`<div class="kx-menu-card">
- <div class="opening-kicker">KENNIX GAME STUDIOS</div>
+mainMenu.innerHTML=`<div class="kx-menu-backdrop-title"><span>THE CITY NEVER</span><strong>STANDS STILL.</strong></div>
+<div class="kx-menu-card">
+ <div class="opening-kicker">KENNIX GAME STUDIOS <i></i> PLAYER ONE</div>
  <h1>KENNIX <span>INFINITE CITY</span></h1>
- <p id="kx-menu-caption">YOUR CITY. YOUR DRIVE.</p>
+ <p id="kx-menu-caption">CHOOSE HOW YOUR STORY BEGINS</p>
  <div class="kx-menu-actions" id="kx-menu-actions">
-  <button data-menu="race">RACE</button>
-  <button data-menu="explore">FREE ROAM</button>
-  <button data-menu="garage">GARAGE</button>
-  <button data-menu="settings">SETTINGS</button>
+  <button class="menu-primary" data-menu="explore"><span>01</span><strong>FREE ROAM</strong><small>Explore the city at your pace</small></button>
+  <button data-menu="race"><span>02</span><strong>RACE</strong><small>Take on the circuit</small></button>
+  <button data-menu="garage"><span>03</span><strong>GARAGE</strong><small>Choose and customise your ride</small></button>
+  <button data-menu="settings"><span>04</span><strong>SETTINGS</strong><small>Sound and game preferences</small></button>
  </div>
+ <div class="kx-menu-footer"><span>YOUR CITY. YOUR DRIVE.</span><span>V 0.2 • DEVELOPMENT BUILD</span></div>
  </div>`;
 document.body.appendChild(mainMenu);
 
@@ -3099,10 +3104,11 @@ mainMenu.addEventListener("click",event=>{
  else if(action==="race"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-race").click()}
 });
 
-let introFinished=false;
+let introFinished=false,introTimers=[];
 function finishOpeningCinematic(){
  if(introFinished)return;
  introFinished=true;
+ introTimers.forEach(timer=>clearTimeout(timer));introTimers=[];
  openingScene.classList.add("opening-hidden");
  showMainMenu();
  gamePaused=true;
@@ -3113,8 +3119,7 @@ async function unlockIntroAudio(){
   if(audioContext?.state==="suspended")await audioContext.resume();
   playAudioCue(180,.22,"sine",.12);
   const b=openingScene.querySelector("#opening-audio-unlock");
-  b.textContent="SOUND ENABLED";
-  b.disabled=true;
+  b.textContent="SOUND ENABLED";b.classList.add("audio-enabled");b.disabled=true;
   utilityBar.querySelector("#audio-toggle").textContent="SOUND: ON";
  }catch(error){
   openingScene.querySelector("#opening-cinematic-copy").textContent=error.message||"Audio could not start";
@@ -3122,11 +3127,22 @@ async function unlockIntroAudio(){
 }
 openingScene.querySelector("#opening-audio-unlock").addEventListener("click",unlockIntroAudio);
 openingScene.querySelector("#opening-skip").addEventListener("click",finishOpeningCinematic);
+function setIntroBeat(copy,phase){
+ openingScene.querySelector("#opening-cinematic-copy").textContent=copy;
+ openingScene.dataset.phase=phase;
+ openingScene.classList.toggle("opening-title-hold",phase==="title");
+ const welcome=openingScene.querySelector("#opening-welcome");
+ welcome.classList.toggle("opening-copy-away",phase!=="brand");
+ openingScene.classList.remove("beat-change");void openingScene.offsetWidth;openingScene.classList.add("beat-change");
+}
 function beginOpeningCinematic(){
  if(openingScene.dataset.playing==="1")return;
- openingScene.dataset.playing="1";
- openingScene.classList.add("opening-ready");
- window.setTimeout(finishOpeningCinematic,5200);
+ openingScene.dataset.playing="1";openingScene.classList.add("opening-ready");
+ setIntroBeat("A CITY BUILT FOR THE DRIVE","brand");
+ introTimers.push(setTimeout(()=>setIntroBeat("FIND YOUR LINE. MAKE YOUR NAME.","city"),2200));
+ introTimers.push(setTimeout(()=>setIntroBeat("KENNIX: INFINITE CITY","title"),4700));
+ introTimers.push(setTimeout(()=>setIntroBeat("YOUR STORY STARTS NOW","final"),6900));
+ introTimers.push(setTimeout(finishOpeningCinematic,8800));
 }
 window.setTimeout(beginOpeningCinematic,250);
 
