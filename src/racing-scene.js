@@ -665,6 +665,56 @@ export function createCircuitVisuals(pc, app, track) {
       }
     }
   }
+  // Marked pedestrian crossings and signal heads add recognizable
+  // urban road language. Only three crossings are placed per circuit.
+  if(track.district==="Downtown"){
+    const crosswalkMat=makeMaterial(pc,[.88,.87,.79],0,18);
+    const signalHousing=makeMaterial(pc,[.075,.085,.09],.38,34);
+    const signalRed=makeMaterial(pc,[.72,.035,.025],.04,62);
+    const signalAmber=makeMaterial(pc,[.88,.39,.035],.04,62);
+    const signalGreen=makeMaterial(pc,[.035,.52,.16],.04,62);
+    for(const mat of [signalRed,signalAmber,signalGreen]){
+      mat.emissive=mat.diffuse.clone();
+      mat.emissiveIntensity=.28;
+      mat.update();
+    }
+    for(let crossing=0;crossing<3;crossing++){
+      const index=Math.floor(points.length*(crossing+.5)/3);
+      const p=points[index],next=points[(index+1)%points.length];
+      const angle=Math.atan2(next.x-p.x,next.z-p.z);
+      for(let stripe=0;stripe<7;stripe++){
+        const lateral=(stripe-3)*.92;
+        const x=p.x+Math.sin(angle)*lateral;
+        const z=p.z+Math.cos(angle)*lateral;
+        const bar=box(pc,root,"Downtown zebra crossing stripe",
+          {x,y:p.y+.145,z},{x:track.width*.76,y:.035,z:.48},crosswalkMat);
+        bar.setEulerAngles(0,angle*180/Math.PI,0);
+      }
+      const side=crossing%2?1:-1;
+      const poleX=p.x+Math.cos(angle)*side*(track.width*.5+4.35);
+      const poleZ=p.z-Math.sin(angle)*side*(track.width*.5+4.35);
+      box(pc,root,"Traffic signal pole",
+        {x:poleX,y:3.25,z:poleZ},{x:.18,y:6.5,z:.18},guardrailPost);
+      const headX=poleX-Math.cos(angle)*side*.48;
+      const headZ=poleZ+Math.sin(angle)*side*.48;
+      const head=box(pc,root,"Three aspect traffic signal housing",
+        {x:headX,y:5.75,z:headZ},{x:.68,y:1.72,z:.48},signalHousing);
+      head.setEulerAngles(0,angle*180/Math.PI,0);
+      for(let lamp=0;lamp<3;lamp++){
+        const lens=new pc.Entity(["Red","Amber","Green"][lamp]+" traffic signal lens");
+        lens.addComponent("render",{type:"sphere",material:[signalRed,signalAmber,signalGreen][lamp]});
+        lens.setPosition(headX,6.25-lamp*.5,headZ+.255);
+        lens.setLocalScale(.31,.31,.12);
+        root.addChild(lens);
+      }
+      const stopX=p.x-Math.sin(angle)*2.7;
+      const stopZ=p.z-Math.cos(angle)*2.7;
+      const stopLine=box(pc,root,"Pedestrian crossing stop line",
+        {x:stopX,y:p.y+.15,z:stopZ},
+        {x:track.width*.78,y:.035,z:.18},crosswalkMat);
+      stopLine.setEulerAngles(0,angle*180/Math.PI,0);
+    }
+  }
   // Direction boards and speed-zone markers give each circuit a stronger
   // sense of place. Their faces are deliberately simple, legible colour panels.
   for(let i=6;i<points.length;i+=18){
