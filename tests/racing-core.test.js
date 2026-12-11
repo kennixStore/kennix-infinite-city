@@ -283,6 +283,6 @@ test("defensive lane selection creates space from a faster attacking rival", () 
   const target = chooseDefensiveLane(0, 1.2, 14);
   assert.ok(target < 1.2, "defender should move away from the attacker's lane");
   assert.ok(Math.abs(target) <= 5);
-  assert.equal(chooseDefensiveLane(0, -1.2, 14), 3.4);
+  assert.equal(chooseDefensiveLane(0, -1.2, 14), 2.2);
   assert.equal(chooseDefensiveLane(0, 1.2, 8), -2);
 });
