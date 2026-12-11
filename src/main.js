@@ -3213,7 +3213,7 @@ mainMenu.addEventListener("click",event=>{
   gameOverlay.querySelector(".panel-actions").appendChild(back);
   back.addEventListener("click",()=>{back.remove();showMainMenu()},{once:true});
  }else if(action==="settings"){
-  const quality=localStorage.getItem("kxic-quality")||"balanced";
+  const quality=localStorage.getItem("kxic-quality")||initialGraphicsQuality;
   mainMenu.querySelector("#kx-menu-caption").textContent="GAME SETTINGS";
   actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+(cameraMode==="chase"?"FOLLOW":"CLOSE")+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+quality.toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
  }else if(action==="sound"){
