@@ -2,8 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_CIRCUITS, buildCircuit, createRace, sampleCircuit,
-  stepRace, getRaceSnapshot
+  stepRace, getRaceSnapshot, gripLimitedYawRate
 } from "../src/racing-core.js";
+
+test("grip-limited bicycle steering respects the tyre friction budget", () => {
+  assert.equal(gripLimitedYawRate(0, 0.3, 2.72, 9.4), 0);
+  const requested = (30 / 2.72) * Math.tan(0.22);
+  const limited = gripLimitedYawRate(30, 0.22, 2.72, 7.5);
+  assert.ok(Math.abs(limited) <= 7.5 / 30 + 1e-9);
+  assert.ok(Math.abs(limited) < requested);
+  assert.ok(Number.isFinite(gripLimitedYawRate(45, -0.2, 2.72, 8.8)));
+});
 
 test("all authored circuits build closed, measurable loops", () => {
   for (const definition of DEFAULT_CIRCUITS) {
