@@ -306,18 +306,29 @@ function updateCar(car, race, dt, playerInput) {
   const handbrakeGrip = car.handbrake ? 0.58 : 1;
   const availableGrip = surfaceGrip * handbrakeGrip;
 
-  // Longitudinal drive is traction-limited; braking remains stronger than
-  // engine acceleration and both are integrated with the fixed frame delta.
+  const wheelbase = 2.72;
+  // Estimate the lateral share of the tyre friction circle before applying
+  // engine/brake force. A car already cornering hard has less grip left to
+  // accelerate or stop in a straight line.
+  const requestedYaw = car.speed > .5
+    ? (car.speed / wheelbase) * Math.tan(car.steeringAngle)
+    : 0;
+  const lateralUtilisation = clamp(
+    Math.abs(requestedYaw * car.speed) / Math.max(.1, availableGrip), 0, 1
+  );
+  const longitudinalGripBudget = Math.sqrt(Math.max(0, 1-lateralUtilisation*lateralUtilisation));
   const tractionDemand = Math.min(1, Math.abs(car.lateralVelocity || 0) / 8);
-  const driveAcceleration = throttle * (1 - brake) * 13.2 * (1 - tractionDemand * 0.24);
-  // Progressive service braking: stronger at speed, with no simultaneous
-  // full-throttle fighting against the brakes.
-  const brakingAcceleration = brake * (27 + Math.min(9, car.speed * 0.12)) + (car.handbrake ? 5.5 : 0);
+  const driveAcceleration = throttle * (1 - brake) * 13.2 *
+    longitudinalGripBudget * (1 - tractionDemand * 0.24);
+  // Brake force is progressively limited by the remaining tyre grip, rather
+  // than allowing extreme deceleration while the car is already cornering.
+  const brakingDemand = brake * (10.5 + Math.min(2.5, car.speed * 0.035)) +
+    (car.handbrake ? 3.2 : 0);
+  const brakingAcceleration = Math.min(brakingDemand, availableGrip * 1.18);
   const acceleration = driveAcceleration - brakingAcceleration -
     aerodynamicDrag - rollingDrag;
   car.speed = clamp(car.speed + acceleration * dt, 0, maxSpeed);
 
-  const wheelbase = 2.72;
   // Shared bicycle-model tyre limit: steering cannot demand more lateral
   // acceleration than the available road/tyre grip can provide.
   const yawRate = gripLimitedYawRate(
