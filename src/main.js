@@ -2070,7 +2070,7 @@ for(const child of [...car.children]){
 function buildVehicleModel(vehicle){
  const root=new pc.Entity(vehicle.id+" detailed vehicle model");car.addChild(root);
  const bodyMat=makeMat(vehicle.paint,.78,.2), trimMat=makeMat([.018,.022,.028],.45,.25);
- bodyMat.metalness=vehicle.id==="suv"?.62:.28;bodyMat.shininess=vehicle.id==="suv"?82:58;bodyMat.clearCoat=.94;bodyMat.clearCoatGloss=.98;bodyMat.useMetalness=true;bodyMat.update();
+ bodyMat.metalness=vehicle.id==="suv"?.48:.34;bodyMat.shininess=vehicle.id==="suv"?92:78;bodyMat.clearCoat=.98;bodyMat.clearCoatGloss=1;bodyMat.specular=new pc.Color(.9,.92,.98);bodyMat.useMetalness=true;bodyMat.update();
  const glassMat=makeMat([.025,.095,.14],.52,.1), chromeMat=makeMat([.38,.42,.46],.85,.18);
  glassMat.clearCoat=.96;
  glassMat.clearCoatGloss=.99;
@@ -2231,6 +2231,46 @@ function buildVehicleModel(vehicle){
   [cabinZ+roofLength*.43,width*cabinRoofFactor*.46,roofY+.012,.052],
   [cabinZ+roofLength*.5,width*cabinRoofFactor*.34,roofY-.015,.035]
  ],bodyMat);
+ function addCurvedSideGlass(name,side,zStart,zEnd){
+  const rows=5,cols=4,positions=[],indices=[];
+  for(let row=0;row<rows;row++){
+   const t=row/(rows-1),z=zStart+(zEnd-zStart)*t;
+   const taper=.94+.06*Math.sin(t*Math.PI);
+   for(let col=0;col<cols;col++){
+    const u=col/(cols-1);
+    const y=.91+(cabinHeight*.43)*u;
+    const roofNarrow=1-.08*u;
+    const x=side*(width*(.385-.035*u)*taper*roofNarrow+.012);
+    positions.push(x,y,z);
+   }
+  }
+  for(let row=0;row<rows-1;row++)for(let col=0;col<cols-1;col++){
+   const a=row*cols+col,b=a+1,c=b+cols,d=a+cols;
+   if(side>0)indices.push(a,b,d,b,c,d);else indices.push(a,d,b,b,d,c);
+  }
+  const mesh=new pc.Mesh(app.graphicsDevice);
+  mesh.setPositions(positions);mesh.setNormals(pc.calculateNormals(positions,indices));mesh.setIndices(indices);mesh.update();
+  const pane=new pc.Entity(name);
+  pane.addComponent("render",{meshInstances:[new pc.MeshInstance(mesh,glassMat,pane)]});
+  root.addChild(pane);return pane;
+ }
+ function addRoundedWheelArch(name,side,centerZ){
+  const positions=[],indices=[],segments=24;
+  for(let i=0;i<=segments;i++){
+   const a=Math.PI*i/segments;
+   const y=.39+Math.sin(a)*.57,z=centerZ+Math.cos(a)*.57;
+   positions.push(side*(width*.485-.045),y,z,side*(width*.485+.045),y,z);
+  }
+  for(let i=0;i<segments;i++){
+   const a=i*2,b=a+1,c=a+3,d=a+2;
+   if(side>0)indices.push(a,b,d,b,c,d);else indices.push(a,d,b,b,d,c);
+  }
+  const mesh=new pc.Mesh(app.graphicsDevice);
+  mesh.setPositions(positions);mesh.setNormals(pc.calculateNormals(positions,indices));mesh.setIndices(indices);mesh.update();
+  const arch=new pc.Entity(name);
+  arch.addComponent("render",{meshInstances:[new pc.MeshInstance(mesh,trimMat,arch)]});
+  root.addChild(arch);return arch;
+ }
  const frontScreen=block("Front windscreen",[0,kind==="suv"?1.43:.99,cabinZ-length*.205],[width*(kind==="suv"?.76:.7),kind==="suv"?.5:.42,.055],glassMat,root);
  frontScreen.setLocalEulerAngles(kind==="suv"?-5:-20,0,0);
  const rearScreen=block("Rear windscreen",[0,kind==="suv"?1.43:.99,cabinZ+length*.205],[width*(kind==="suv"?.74:.68),kind==="suv"?.48:.38,.055],glassMat,root);
@@ -2374,8 +2414,8 @@ function buildVehicleModel(vehicle){
   block("VORGEN GX rear door handle",[.62,1.05,length*.5+.1],[.22,.06,.045],chromeMat,root);
  }
  for(const side of [-1,1]){
-  block("Wheel arch trim front",[side*width*.48,.42,-1.28],[.12,.72,1.05],trimMat,root);
-  block("Wheel arch trim rear",[side*width*.48,.42,1.28],[.12,.72,1.05],trimMat,root);
+  addRoundedWheelArch("Curved front wheel-arch flare",side,-1.28);
+  addRoundedWheelArch("Curved rear wheel-arch flare",side,1.28);
   block("Side sill",[side*width*.49,.27,0],[.12,.16,2.6],chromeMat,root);
   // Layered lower-door surfacing gives the slab-sided body a more finished profile.
   const lowerDoor=block("Lower door sculpting",[side*width*.505,.43,.12],[.055,.22,length*.48],bodyMat,root);paintParts.push(lowerDoor);
@@ -2385,13 +2425,15 @@ function buildVehicleModel(vehicle){
   const rearCorner=block("Rear bumper corner",[side*width*.43,.34,length*.485],[.32,.2,.28],bodyMat,root);paintParts.push(rearCorner);
   block("Wing mirror stem",[side*width*.49,.94,-.68],[.09,.1,.16],chromeMat,root);
   block("Wing mirror",[side*width*.54,.99,-.68],[.28,.18,.32],bodyMat,root);
-  block("Front side glass",[side*width*.392,1.08,cabinZ-.43],[.055,cabinHeight*.58,.48],glassMat,root);
-  block("Rear side glass",[side*width*.392,1.08,cabinZ+.43],[.055,cabinHeight*.58,.48],glassMat,root);
+  addCurvedSideGlass("Sculpted front door glass",side,cabinZ-.68,cabinZ-.08);
+  addCurvedSideGlass("Sculpted rear door glass",side,cabinZ+.08,cabinZ+.64);
   block("Window beltline trim",[side*width*.395,.87,cabinZ],[.07,.07,length*.36],chromeMat,root);
-  block("B-pillar",[side*width*.405,1.1,cabinZ],[.075,cabinHeight*.83,.09],trimMat,root);
-  const aPillar=block("A-pillar",[side*width*.365,1.12,cabinFrontZ+.12],[.075,cabinHeight*.92,.11],bodyMat,root);
+  // Slim, swept pillars frame the curved glazing without chunky rectangular posts.
+  const bPillar=block("Slim sculpted B-pillar",[side*width*.402,1.16,cabinZ],[.045,cabinHeight*.78,.065],trimMat,root);
+  bPillar.setLocalEulerAngles(0,0,side*2);
+  const aPillar=block("Swept body-colour A-pillar",[side*width*.365,1.13,cabinFrontZ+.12],[.052,cabinHeight*.9,.075],bodyMat,root);
   aPillar.setLocalEulerAngles(-12,0,side*8);paintParts.push(aPillar);
-  const cPillar=block("C-pillar",[side*width*.36,1.11,cabinRearZ-.1],[.085,cabinHeight*.88,.13],bodyMat,root);
+  const cPillar=block("Tapered body-colour C-pillar",[side*width*.36,1.12,cabinRearZ-.1],[.06,cabinHeight*.84,.09],bodyMat,root);
   cPillar.setLocalEulerAngles(10,0,-side*7);paintParts.push(cPillar);
   block("Window upper chrome frame",[side*width*.397,1.36,cabinZ],[.045,.035,length*.34],chromeMat,root);
   block("Rear quarter glass",[side*width*.34,1.08,cabinRearZ-.27],[.045,cabinHeight*.48,.25],glassMat,root);
