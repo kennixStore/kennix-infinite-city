@@ -356,7 +356,7 @@ function updateCar(car, race, dt, playerInput) {
       }
       car.aiTargetLane = bestLane;
     }
-    car.lane = lerp(car.lane, car.aiTargetLane ?? 0, clamp(dt * (style.overtake > 0.7 ? 1.15 : 0.72), 0, 1));
+    car.lane = lerp(car.lane, car.aiTargetLane ?? 0, clamp(dt * (style.overtake > 0.7 ? 0.82 : 0.58), 0, 1));
   }
 
   // Speed-sensitive steering: the same stick movement produces less wheel
