@@ -382,6 +382,41 @@ export function createCircuitVisuals(pc, app, track) {
       dash.setEulerAngles(0,angle*180/Math.PI,0);
     }
   }
+  // Start/finish checker and three paired starting-grid rows. Each marking
+  // is sampled from the same curved centreline as the asphalt, so the grid
+  // follows the road's heading instead of being stamped as a straight overlay.
+  const startPose = sampleCircuit(track, 0);
+  const startYaw = startPose.tangent * 180 / Math.PI;
+  for (let block = 0; block < 12; block++) {
+    const width = track.width / 12;
+    const lateral = -track.width * .5 + width * (block + .5);
+    const x = startPose.x + Math.cos(startPose.tangent) * lateral;
+    const z = startPose.z - Math.sin(startPose.tangent) * lateral;
+    const tile = box(pc, root, "Start finish checker",
+      {x, y:startPose.y + .16, z},
+      {x:width + .025, y:.035, z:1.05},
+      block % 2 ? road : line);
+    tile.setEulerAngles(0, startYaw, 0);
+  }
+  const gridPaint = makeMaterial(pc,[.91,.91,.86],0,18);
+  for (let row = 0; row < 3; row++) {
+    const progress = -(row * 7.5 + 4.5);
+    const pose = sampleCircuit(track, progress);
+    const yaw = pose.tangent * 180 / Math.PI;
+    for (const side of [-1,1]) {
+      const lane = side * Math.min(3.15, track.width * .23);
+      const x = pose.x + Math.cos(pose.tangent) * lane;
+      const z = pose.z - Math.sin(pose.tangent) * lane;
+      const slot = box(pc,root,"Starting grid position",
+        {x,y:pose.y+.155,z},{x:3.65,y:.035,z:5.2},gridPaint);
+      slot.setEulerAngles(0,yaw,0);
+      const front = box(pc,root,"Grid position front marker",
+        {x,y:pose.y+.18,z:z+Math.cos(pose.tangent)*2.25},
+        {x:3.65,y:.04,z:.16},line);
+      front.setEulerAngles(0,yaw,0);
+    }
+  }
+
   // Solid edge lines sit just inside the asphalt boundary. Short segments
   // follow the sampled road curve and keep the racing surface readable.
   for(let i=0;i<points.length;i+=2){
