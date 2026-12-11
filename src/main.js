@@ -3244,10 +3244,19 @@ app.on("update", dt => {
   if(gamePaused)return;
   if(circuitRace){
     if(raceActive){
-      const steer=(isDown("a","arrowleft","left")?-1:0)+(isDown("d","arrowright","right")?1:0);
+      const steer=Math.max(-1,Math.min(1,wheelSteeringInput+(isDown("a","arrowleft","left")?-1:0)+(isDown("d","arrowright","right")?1:0)));
       const throttle=isDown("w","arrowup","gas")?1:0;
       const brake=isDown("s","arrowdown","brake")?1:0;
+      const previousEventCount=circuitRace.events.length;
       stepRace(circuitRace,dt,{throttle,brake,steer});
+      if(audioEnabled&&audioContext&&engineOscillator){
+        const playerCar=circuitRace.cars.find(item=>item.isPlayer);
+        const speedRatio=Math.min(1,(playerCar?.speed||0)/58);
+        engineOscillator.frequency.setTargetAtTime(52+speedRatio*118+(throttle?18:0),audioContext.currentTime,.055);
+        engineFilter.frequency.setTargetAtTime(260+speedRatio*1250,audioContext.currentTime,.08);
+        engineGain.gain.setTargetAtTime(raceActive?.045+speedRatio*.11:0,audioContext.currentTime,.09);
+        if(circuitRace.events.slice(previousEventCount).some(event=>event.type==="collision"))playAudioCue(105,.22,"triangle",.065);
+      }
       updateCircuitVehicles(circuitVisuals,circuitRace,dt);
       const playerCar=circuitRace.cars.find(item=>item.isPlayer);
       if(playerCar){
