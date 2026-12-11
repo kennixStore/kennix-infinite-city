@@ -7,6 +7,8 @@ function makeMaterial(pc, colour, metalness = 0, shininess = 28) {
   material.diffuse = new pc.Color(colour[0], colour[1], colour[2]);
   material.metalness = metalness;
   material.shininess = shininess;
+  material.specular = new pc.Color(.42,.42,.42);
+  material.useMetalness = true;
   material.update();
   return material;
 }
@@ -33,12 +35,14 @@ function roadSegment(pc, parent, a, b, width, material, name) {
 function makeRaceCar(pc, parent, colour, isPlayer = false) {
   const root = new pc.Entity(isPlayer ? "Circuit player car" : "Circuit AI opponent");
   parent.addChild(root);
-  const paint = makeMaterial(pc, colour, .62, 74);
-  const glass = makeMaterial(pc, [.025,.07,.095], .3, 80);
-  const rubber = makeMaterial(pc, [.018,.02,.023], .05, 12);
-  const alloy = makeMaterial(pc, [.48,.52,.55], .82, 95);
-  const lamp = makeMaterial(pc, [1,.82,.48], .05, 80);
-  const tail = makeMaterial(pc, [.8,.018,.012], .05, 75);
+  const paint = makeMaterial(pc, colour, .72, 92);
+  const glass = makeMaterial(pc, [.035,.045,.052], .42, 110);
+  const rubber = makeMaterial(pc, [.025,.026,.027], .02, 18);
+  const alloy = makeMaterial(pc, [.34,.36,.37], .88, 105);
+  const lamp = makeMaterial(pc, [.88,.82,.68], .02, 90);
+  lamp.emissive = new pc.Color(.18,.15,.09);
+  const tail = makeMaterial(pc, [.42,.018,.012], .04, 70);
+  tail.emissive = new pc.Color(.12,.006,.004);
   box(pc, root, "Racing chassis", {x:0,y:.55,z:0}, {x:1.92,y:.55,z:4.15}, paint);
   box(pc, root, "Racing bonnet", {x:0,y:.82,z:-1.25}, {x:1.78,y:.15,z:1.35}, paint);
   box(pc, root, "Racing cabin", {x:0,y:1.02,z:.05}, {x:1.48,y:.68,z:1.92}, glass);
@@ -73,12 +77,20 @@ function makeRaceCar(pc, parent, colour, isPlayer = false) {
 export function createCircuitVisuals(pc, app, track) {
   const root = new pc.Entity("Circuit environment — " + track.name);
   app.root.addChild(root);
-  const road = makeMaterial(pc,[.075,.085,.095],0,14);
-  const edge = makeMaterial(pc,[.68,.68,.63],.05,24);
-  const grass = makeMaterial(pc,track.district==="Lakeside"?[.12,.24,.2]:[.13,.25,.14],0,8);
-  const line = makeMaterial(pc,[.88,.78,.52],.05,35);
-  const water = makeMaterial(pc,[.025,.16,.23],.28,85);
-  const rock = makeMaterial(pc,[.25,.28,.29],0,10);
+  const road = makeMaterial(pc,[.105,.108,.11],0,18);
+  const edge = makeMaterial(pc,[.38,.39,.37],.02,20);
+  const grass = makeMaterial(pc,track.district==="Lakeside"?[.19,.27,.20]:track.district==="Countryside"?[.24,.29,.17]:[.27,.28,.25],0,9);
+  const line = makeMaterial(pc,[.78,.75,.66],0,22);
+  const water = makeMaterial(pc,[.075,.19,.23],.12,58);
+  const rock = makeMaterial(pc,[.29,.29,.27],.02,14);
+  const concrete = makeMaterial(pc,[.43,.43,.40],.02,24);
+  const foliage = makeMaterial(pc,[.12,.20,.11],0,8);
+  const soil = makeMaterial(pc,[.29,.24,.17],0,7);
+  const sun = new pc.Entity("Natural daylight");
+  sun.addComponent("light",{type:"directional",color:new pc.Color(.96,.93,.85),intensity:1.35,castShadows:true});
+  sun.setEulerAngles(48,28,0);
+  root.addChild(sun);
+  app.scene.ambientLight = new pc.Color(.34,.36,.38);
   const points = track.samples;
   // Build a continuous-looking road from short overlapping, individually
   // aligned segments. This avoids requiring a runtime mesh-generation plugin.
@@ -119,22 +131,22 @@ export function createCircuitVisuals(pc, app, track) {
       box(pc,root,"Lakeside rock",{x:bounds.maxX+4,y:.1,z},{x:3,y:1.8,z:5},rock);
     }
   } else if(track.district==="Countryside"){
-    for(let i=0;i<18;i++){
+    for(let i=0;i<26;i++){
       const p=points[(i*7)%points.length];
       const tree=new pc.Entity("Countryside tree");
       root.addChild(tree);
-      box(pc,tree,"Tree trunk",{x:0,y:1.3,z:0},{x:.42,y:2.6,z:.42},rock);
+      box(pc,tree,"Tree trunk",{x:0,y:1.35,z:0},{x:.34,y:2.7,z:.34},soil);
       const crown=new pc.Entity("Tree crown");
-      crown.addComponent("render",{type:"sphere",material:grass});
-      crown.setLocalPosition(0,3.5,0);crown.setLocalScale(3.4,3.8,3.4);tree.addChild(crown);
-      tree.setPosition(p.x+28+(i%3)*5,0,p.z+22);
+      crown.addComponent("render",{type:"sphere",material:foliage});
+      crown.setLocalPosition(0,3.6,0);crown.setLocalScale(3.2+(i%3)*.35,3.5+(i%4)*.25,3.2+(i%2)*.4);tree.addChild(crown);
+      tree.setPosition(p.x+30+(i%4)*8,0,p.z+26);
     }
   } else {
     for(let i=0;i<16;i++){
       const p=points[(i*5)%points.length];
       const h=12+(i%5)*7;
       box(pc,root,"Downtown race tower",{x:p.x+28,y:h/2,z:p.z+22},
-        {x:8+(i%3)*3,y:h,z:9},i%2?edge:rock);
+        {x:8+(i%3)*3,y:h,z:9},i%2?concrete:rock);
     }
   }
   // Start/finish gantry and grid markings.
@@ -151,7 +163,9 @@ export function createCircuitVisuals(pc, app, track) {
 export function createCircuitVehicles(pc, app, track, race) {
   const parent=new pc.Entity("Circuit race grid");
   app.root.addChild(parent);
-  const palette=[[.8,.035,.02],[.04,.18,.65],[.8,.62,.04],[.08,.38,.22],[.48,.08,.52],[.82,.82,.78]];
+  // Restrained factory-style automotive paint: metallic red, deep blue,
+  // warm silver, graphite, forest green and pearl white.
+  const palette=[[.42,.045,.035],[.035,.085,.19],[.48,.47,.43],[.075,.082,.088],[.045,.12,.075],[.78,.77,.72]];
   const vehicles=race.cars.map((car,index)=>({
     car,
     visual:makeRaceCar(pc,parent,palette[index],index===0)
@@ -164,7 +178,11 @@ export function updateCircuitVehicles(visuals, race, dt) {
     const surface=sampleCircuit(race.track,car.progress);
     visual.root.setPosition(car.x,surface.y+.08,car.z);
     visual.root.setEulerAngles(0,180-car.heading*180/Math.PI,0);
-    visual.wheels.forEach(wheel=>wheel.rotateLocal(car.speed*dt*125,0,0));
+    visual.car=car;
+    visual.wheels.forEach((wheel,index)=>{
+      wheel.rotateLocal(car.speed*dt*125,0,0);
+      if(index<2)wheel.setLocalEulerAngles(0,clamp(car.steering||0,-.45,.45)*180/Math.PI,0);
+    });
   });
 }
 
