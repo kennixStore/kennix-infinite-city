@@ -676,7 +676,7 @@ export function createCircuitVisuals(pc, app, track) {
   }
   // Downtown street furniture: benches, protective bollards, planted
   // concrete beds and a compact transit shelter make the pavement feel used.
-  if(track.district==="Downtown"){
+  if(track.district==="Modern City"){
     const benchWood=makeMaterial(pc,[.30,.19,.11],0,18);
     const bollardMat=makeMaterial(pc,[.12,.14,.15],.62,42);
     const planterMat=makeMaterial(pc,[.31,.32,.29],.02,18);
@@ -771,13 +771,16 @@ export function createCircuitVisuals(pc, app, track) {
       const head=box(pc,root,"Three aspect traffic signal housing",
         {x:headX,y:5.75,z:headZ},{x:.68,y:1.72,z:.48},signalHousing);
       head.setEulerAngles(0,angle*180/Math.PI,0);
+      const signalLenses=[];
       for(let lamp=0;lamp<3;lamp++){
         const lens=new pc.Entity(["Red","Amber","Green"][lamp]+" traffic signal lens");
         lens.addComponent("render",{type:"sphere",material:[signalRed,signalAmber,signalGreen][lamp]});
         lens.setPosition(headX,6.25-lamp*.5,headZ+.255);
         lens.setLocalScale(.31,.31,.12);
         root.addChild(lens);
+        signalLenses.push(lens);
       }
+      trafficSignalGroups.push({lenses:signalLenses,offset:crossing*2.1});
       const stopX=p.x-Math.sin(angle)*2.7;
       const stopZ=p.z-Math.cos(angle)*2.7;
       const stopLine=box(pc,root,"Pedestrian crossing stop line",
@@ -831,7 +834,19 @@ export function createCircuitVisuals(pc, app, track) {
   box(pc,gate,"Start gantry left",{x:-track.width*.62,y:3,z:0},{x:.35,y:6,z:.35},line);
   box(pc,gate,"Start gantry right",{x:track.width*.62,y:3,z:0},{x:.35,y:6,z:.35},line);
   box(pc,gate,"Start gantry beam",{x:0,y:5.8,z:0},{x:track.width*1.3,y:.4,z:.4},line);
-  return {root, road, edge};
+  return {root, road, edge, trafficSignalGroups};
+}
+
+// A 16-second signal cycle: green traffic, amber clearance, then red traffic
+// while pedestrians receive the crossing phase. Lens objects are toggled, not
+// rebuilt, so this adds no per-frame geometry allocation.
+export function updateCircuitSignals(visuals, elapsed) {
+  const phase=((elapsed||0)%16);
+  (visuals?.trafficSignalGroups||[]).forEach(({lenses,offset})=>{
+    const local=(phase+offset)%16;
+    const active=local<7?2:local<8.2?1:0;
+    lenses.forEach((lens,index)=>{lens.enabled=index===active;});
+  });
 }
 
 export function createCircuitVehicles(pc, app, track, race) {
@@ -852,6 +867,7 @@ export function createCircuitVehicles(pc, app, track, race) {
       }
       const attached = attachRealVehicle(asset.resource, visual.root, spec.name);
       visual.model = attached.model;
+      visual.modelBaseY = attached.model.getLocalPosition().y;
       visual.wheels = attached.wheels;
       visual.frontWheels = attached.frontWheels;
       visual.wheelRestAngles = attached.wheelRestAngles;
@@ -866,6 +882,15 @@ export function updateCircuitVehicles(visuals, race, dt) {
     const surface = sampleCircuit(race.track, car.progress);
     visual.root.setPosition(car.x, surface.y + .04, car.z);
     visual.root.setEulerAngles(0, car.heading * 180 / Math.PI, 0);
+    // Spring/damper response is represented visually on the imported chassis;
+    // the wheel assemblies remain attached to the suspension pivots.
+    if(visual.model){
+      const heave=clamp(car.suspensionHeave||0,-.12,.12);
+      const pitch=clamp(car.suspensionPitch||0,-.055,.055);
+      const roll=clamp(car.suspensionRoll||0,-.065,.065);
+      visual.model.setLocalPosition(0,(visual.modelBaseY||0)+heave,0);
+      visual.model.setLocalEulerAngles(pitch*180/Math.PI,0,roll*180/Math.PI);
+    }
     // Wheel spin is distance/speed based, so it remains frame-rate independent.
     visual.wheelSpin = (visual.wheelSpin || 0) + car.speed * dt * 34;
     const steerDegrees = clamp(car.steering || 0, -.48, .48) * 180 / Math.PI;
