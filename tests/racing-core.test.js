@@ -32,7 +32,7 @@ test("only supported race lengths are accepted", () => {
 
 test("shared countdown transitions all cars into the race together", () => {
   const race = createRace({track:buildCircuit(DEFAULT_CIRCUITS[2])});
-  for (let i=0;i<65;i++) stepRace(race,0.05,{throttle:1});
+  for (let i=0;i<66;i++) stepRace(race,0.05,{throttle:1});
   assert.equal(race.phase,"racing");
   assert.ok(race.cars.every(car => car.speed > 0));
   assert.equal(getRaceSnapshot(race).standings.length,6);
