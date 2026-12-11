@@ -2,7 +2,7 @@ name: Deploy KENNIX Infinite City to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [fresh-rebuild/real-racing-foundation]
   workflow_dispatch:
 
 permissions:
