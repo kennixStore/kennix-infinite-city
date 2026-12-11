@@ -217,7 +217,8 @@ export function createCircuitVisuals(pc, app, track) {
   const roadTexture = new pc.Texture(app.graphicsDevice,{width:256,height:256,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
   roadTexture.name = "KENNIX circuit asphalt grain";
   roadTexture.addressU = pc.ADDRESS_REPEAT; roadTexture.addressV = pc.ADDRESS_REPEAT;
-  roadTexture.setSource(roadCanvas);\n  tuneTextureSampling(roadTexture);
+  roadTexture.setSource(roadCanvas);
+  tuneTextureSampling(roadTexture);
   road.diffuseMap = roadTexture;
   road.diffuseMapTiling = new pc.Vec2(2,14);
   road.shininess = 24;
@@ -247,7 +248,8 @@ export function createCircuitVisuals(pc, app, track) {
   const grassTexture=new pc.Texture(app.graphicsDevice,{width:256,height:256,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
   grassTexture.name="KENNIX terrain grass detail";
   grassTexture.addressU=pc.ADDRESS_REPEAT;grassTexture.addressV=pc.ADDRESS_REPEAT;
-  grassTexture.setSource(grassCanvas);\n  tuneTextureSampling(grassTexture);
+  grassTexture.setSource(grassCanvas);
+  tuneTextureSampling(grassTexture);
   grass.diffuseMap=grassTexture;
   grass.diffuseMapTiling=new pc.Vec2(18,18);
   grass.shininess=5;
