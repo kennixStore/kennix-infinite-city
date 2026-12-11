@@ -21,6 +21,7 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
   }
 
   const peers = new Map();
+  const allowedPeers = new Set();
   let stopped = false;
   let muted = false;
   let speakerEnabled = true;
@@ -181,6 +182,8 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
       return;
     }
     const wanted = new Set(voiceRoster.filter(id => id !== userId));
+    allowedPeers.clear();
+    wanted.forEach(id => allowedPeers.add(id));
     for (const [id, state] of peers) {
       if (!wanted.has(id)) {
         disposePeer(id, state);
@@ -199,6 +202,7 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
   const voiceSignalHandler = async ({ payload }) => {
     if (stopped || !payload || payload.to !== userId || !payload.from || payload.from === userId) return;
     const peerId = String(payload.from).slice(0, 64);
+    if (!allowedPeers.has(peerId)) return;
     const state = makePeer(peerId);
     const pc = state.pc;
     try {
@@ -257,6 +261,7 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
       channel.off("presence", { event: "sync" });
       for (const [id, state] of peers) disposePeer(id, state);
       peers.clear();
+      allowedPeers.clear();
       stopped = true;
       stream.getTracks().forEach(track => track.stop());
       if (audioContext && audioContext.state !== "closed") {
