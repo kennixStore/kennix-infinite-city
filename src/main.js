@@ -4,7 +4,7 @@ import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, ge
 import { joinCityRoom } from "./multiplayer.js";
 import { startRoomVoice } from "./voice-chat.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot } from "./racing-core.js";
-import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, destroyCircuitScene } from "./racing-scene.js";
+import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, destroyCircuitScene } from "./racing-scene.js";
 
 const canvas = document.querySelector("#application");
 
