@@ -2056,6 +2056,7 @@ const vehicleModels = {};
 let activeVehicleWheels = [];
 let activeSteeringWheel = null;
 let activeSteeringWheelImported = false;
+let activeCockpitSpeedNeedle = null;
 let activeVehicleIndicators = [];
 let activeVehicleReverseLamps = [];
 let reverseMat = null;
@@ -2087,6 +2088,7 @@ function buildVehicleModel(vehicle){
  const caliperMat=makeMat(kind==="muscle"?[.72,.045,.018]:kind==="hyper"?[.025,.22,.62]:["suv","offroad","pickup"].includes(kind)?[.68,.48,.08]:[.62,.055,.035],.62,.28);
  const tyreTreadMat=makeMat([.045,.05,.055],.08,.9);
  let steeringWheel;
+ let cockpitSpeedNeedle=null;
  const width=kind==="suv"||kind==="offroad"?2.34:kind==="familySUV"?2.22:kind==="crossover"?2.16:kind==="pickup"?2.12:kind==="muscle"?2.18:kind==="hyper"?2.02:2.08;
  const length=kind==="offroad"?4.95:kind==="suv"?4.72:kind==="familySUV"?4.86:kind==="crossover"?4.68:kind==="pickup"?5.28:kind==="muscle"?4.55:kind==="hyper"?4.35:4.78;
  const height=["suv","offroad","familySUV","crossover","pickup"].includes(kind)?1.12:kind==="muscle"?.68:kind==="hyper"?.48:.55;
@@ -2212,8 +2214,13 @@ function buildVehicleModel(vehicle){
  steeringWheel=steeringAssembly;
  const driverSkin=makeMat([.36,.19,.12],0,.88),driverSleeves=makeMat([.045,.055,.07],.04,.78);
  const steeringHands=addDriverHands(steeringAssembly,driverSkin,driverSleeves);
- block("Instrument binnacle",[0,.91,cabinZ-.68],[.55,.15,.2],interiorMat,root);
- block("Digital instrument screen",[-.43,.99,cabinZ-.69],[.34,.14,.025],frontSignatureMat,root);
+ block("Instrument binnacle",[-.43,.94,cabinZ-.68],[.55,.18,.2],interiorMat,root);
+ const speedDial=block("Driver speedometer dial",[-.43,1.005,cabinZ-.795],[.16,.16,.025],interiorMat,root,"cylinder");
+ speedDial.setLocalEulerAngles(90,0,0);
+ block("Driver speedometer chrome rim",[-.43,1.005,cabinZ-.81],[.19,.19,.025],chromeMat,root,"torus");
+ cockpitSpeedNeedle=block("Live speedometer needle",[-.43,1.005,cabinZ-.827],[.012,.105,.012],frontSignatureMat,root);
+ cockpitSpeedNeedle.setLocalEulerAngles(0,0,-48);
+ block("Digital instrument screen",[-.08,.99,cabinZ-.69],[.34,.14,.025],frontSignatureMat,root);
  block("Centre infotainment display",[0,.86,cabinZ-.23],[.44,.28,.045],glassMat,root);
  block("Infotainment screen glow",[0,.86,cabinZ-.258],[.34,.19,.012],frontSignatureMat,root);
  const ventMat=makeMat([.012,.018,.024],.32,.42),buttonMat=makeMat([.24,.27,.3],.72,.3);
@@ -2230,6 +2237,12 @@ function buildVehicleModel(vehicle){
  block("Centre console armrest",[0,.78,cabinZ+.4],[.38,.12,.34],seatMat,root);
  for(const side of [-1,1])block("Cup holder",[side*.11,.78,cabinZ+.18],[.09,.035,.09],ventMat,root,"cylinder");
  block("Rear view mirror",[0,1.19,cabinFrontZ+.14],[.28,.075,.07],interiorMat,root);
+ for(const side of [-1,1]){
+  const mirrorHousing=block("Side mirror housing",[side*(width*.49),1.04,cabinFrontZ-.02],[.2,.13,.27],interiorMat,root);
+  mirrorHousing.setLocalEulerAngles(0,side*8,0);
+  const mirrorGlass=block("Side mirror glass",[side*(width*.49),1.045,cabinFrontZ-.165],[.145,.085,.025],glassMat,root);
+  mirrorGlass.setLocalEulerAngles(0,side*8,0);
+ }
 
  if(kind==="suv"){const suvRoof=block("VORGEN GX floating roof",[0,1.83,.05],[width*.9,.14,length*.47],bodyMat,root);paintParts.push(suvRoof);}
  if(["suv","offroad","familySUV","crossover"].includes(kind)){const roof=block(vehicle.name+" painted roof",[0,cabinTopY+.035,cabinZ],[width*.88,.11,length*.47],bodyMat,root);paintParts.push(roof);}
@@ -2486,7 +2499,7 @@ function buildVehicleModel(vehicle){
  const damageParts={scratchParts,bumperDamage,brokenLamp,windshieldCrack,windshieldCracks};
  Object.values(damageParts).flat().forEach(part=>part.enabled=false);
  root.enabled=false;
- return {root,wheels:wheelList,paintParts,rimParts,brakeLamps,reverseLamps,exhaustFlames,steeringWheel,steeringHands,indicators,bodyMat,damageParts};
+ return {root,wheels:wheelList,paintParts,rimParts,brakeLamps,reverseLamps,exhaustFlames,steeringWheel,steeringHands,cockpitSpeedNeedle,indicators,bodyMat,damageParts};
 }
 for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
 
@@ -2510,6 +2523,7 @@ function activateVehicleModel(){
  activeVehicleWheels=current.importedWheels||current.wheels;
  activeSteeringWheel=current.importedSteeringWheel||current.steeringWheel;
  activeSteeringWheelImported=!!current.importedSteeringWheel;
+ activeCockpitSpeedNeedle=current.importedCockpitSpeedNeedle||current.cockpitSpeedNeedle||null;
  activeVehicleIndicators=current.indicators;
  activeVehicleReverseLamps=current.reverseLamps;
  activeVehicleExhaustFlames=current.exhaustFlames;
@@ -2563,6 +2577,7 @@ function loadImportedVehicleModels(){
      dial.setLocalEulerAngles(90,0,0);
      const needle=block("Imported gauge needle",[gaugeX,.805,.565],[.008,.052,.009],importedChrome,imported);
      needle.setLocalEulerAngles(0,0,-18);
+     if(gaugeX===.17)model.importedCockpitSpeedNeedle=needle;
     }
     block("Imported centre infotainment display",[-.08,.81,.78],[.42,.24,.035],importedScreen,imported);
     block("Imported centre display lower trim",[-.08,.66,.78],[.46,.025,.045],importedChrome,imported);
@@ -2576,6 +2591,10 @@ function loadImportedVehicleModels(){
      for(let slat=0;slat<3;slat++)block("Imported dashboard vent slat",[side*.58,.79+(slat-1)*.02,.645],[.25,.008,.009],importedTrim,imported);
      block("Imported door armrest",[side*.82,.55,.12],[.12,.11,.66],importedLeather,imported);
      block("Imported door handle",[side*.83,.68,.03],[.045,.035,.16],importedChrome,imported);
+     const mirrorHousing=block("Imported side mirror housing",[side*.98,.96,.98],[.19,.12,.24],importedTrim,imported);
+     mirrorHousing.setLocalEulerAngles(0,side*8,0);
+     const mirrorGlass=block("Imported side mirror glass",[side*.98,.965,1.115],[.14,.075,.02],importedScreen,imported);
+     mirrorGlass.setLocalEulerAngles(0,side*8,0);
     }
    }
    if(importedWheels.length===4){
@@ -3914,6 +3933,10 @@ app.on("update", dt => {
   if(activeSteeringWheel){
    if(activeSteeringWheelImported) activeSteeringWheel.setLocalEulerAngles(0,0,steeringAngle*2.8);
    else activeSteeringWheel.setLocalEulerAngles(90,0,steeringAngle*2.8);
+  }
+  if(activeCockpitSpeedNeedle){
+   const needleAngle=-48+clamp(Math.abs(speed)/Math.max(1,selectedVehicle.maxSpeed),0,1)*276;
+   activeCockpitSpeedNeedle.setLocalEulerAngles(0,0,needleAngle);
   }
   activeVehicleWheels.forEach((wheel,index)=>{
     const isFront=index<2;
