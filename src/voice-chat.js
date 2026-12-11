@@ -22,6 +22,19 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
 
   const peers = new Map();
   const allowedPeers = new Set();
+  // A hosting/backend layer may inject short-lived TURN credentials at runtime.
+  // Never bake permanent TURN credentials into this public browser bundle.
+  const runtimeIceServers = Array.isArray(globalThis.KENNIX_TURN_SERVERS)
+    ? globalThis.KENNIX_TURN_SERVERS.filter(server =>
+        server && (typeof server.urls === "string" || Array.isArray(server.urls)) &&
+        server.username && server.credential
+      )
+    : [];
+  const iceServers = [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    ...runtimeIceServers
+  ];
   let stopped = false;
   let muted = false;
   let speakerEnabled = true;
@@ -52,12 +65,7 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
 
   function makePeer(peerId) {
     if (peers.has(peerId)) return peers.get(peerId);
-    const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" }
-      ]
-    });
+    const pc = new RTCPeerConnection({ iceServers });
     const state = {
       pc, pendingCandidates: [], audio: null, analyser: null, source: null,
       meterFrame: 0, speaking: false, makingOffer: false, ignoreOffer: false,
@@ -130,6 +138,7 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
       if (pc.connectionState === "connected") {
         if (state.disconnectTimer) clearTimeout(state.disconnectTimer);
         state.disconnectTimer = 0;
+        state.restartAttempts = 0;
         say("Voice connected • " + peers.size + " other driver(s).");
         onPeerState(peerId, state.speaking, false, "connected");
       } else if (pc.connectionState === "connecting" || pc.connectionState === "new") {
