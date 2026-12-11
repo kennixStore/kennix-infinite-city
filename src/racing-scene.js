@@ -40,7 +40,17 @@ const RACE_VEHICLE_ASSETS = [
   { name: "Mid-Engine Sports", url: publicAssetUrl("models/vehicles/mid-engine-sports.glb") }
 ];
 
-function cloneRaceMaterials(entity) {
+const RACE_PAINTS = [
+  [0.48, 0.055, 0.045], // deep racing red
+  [0.045, 0.12, 0.24],  // midnight blue
+  [0.62, 0.64, 0.66],   // metallic silver
+  [0.055, 0.20, 0.13],  // British racing green
+  [0.20, 0.22, 0.25],   // graphite
+  [0.58, 0.27, 0.055]   // burnt amber
+];
+
+function cloneRaceMaterials(entity, liveryIndex = 0) {
+  const paint = RACE_PAINTS[liveryIndex % RACE_PAINTS.length];
   entity.findComponents("render").forEach(component => {
     component.castShadows = true;
     component.receiveShadows = true;
@@ -75,10 +85,14 @@ function cloneRaceMaterials(entity) {
         material.clearCoatGloss = .72;
         material.shininess = 72;
       } else if (/body|paint|hood|bonnet|door|bumper|fender|wing/.test(label)) {
-        material.metalness = Math.max(material.metalness || 0, .28);
-        material.clearCoat = Math.max(material.clearCoat || 0, .62);
-        material.clearCoatGloss = .9;
-        material.shininess = Math.max(material.shininess || 0, 68);
+        // Give every opponent a distinct, restrained motorsport paint finish.
+        // The imported albedo map remains active and is tinted by this colour.
+        material.diffuse = new pc.Color(paint[0], paint[1], paint[2]);
+        material.metalness = .62;
+        material.clearCoat = .88;
+        material.clearCoatGloss = .96;
+        material.shininess = 94;
+        material.specular = new pc.Color(.88,.9,.94);
       } else {
         material.clearCoat = Math.max(material.clearCoat || 0, .16);
         material.clearCoatGloss = .76;
@@ -89,7 +103,7 @@ function cloneRaceMaterials(entity) {
   });
 }
 
-function attachRealVehicle(resource, parent, name) {
+function attachRealVehicle(resource, parent, name, liveryIndex = 0) {
   const model = resource.instantiateRenderEntity({ castShadows: true });
   model.name = name;
   // tevy vehicle assets are authored at real-world scale, Y-up, front +Z.
@@ -98,7 +112,7 @@ function attachRealVehicle(resource, parent, name) {
   // Bundled GLBs face local +Z, the same forward axis used by the race core.
   model.setLocalPosition(0, 0, 0);
   parent.addChild(model);
-  cloneRaceMaterials(model);
+  cloneRaceMaterials(model, liveryIndex);
   // Imported vehicle packs use several naming conventions. Discover wheel
   // nodes by semantic names rather than assuming one exact exporter format.
   const allNodes = [];
@@ -159,6 +173,51 @@ function attachRealVehicle(resource, parent, name) {
   }
   const steeringRestAngles=steeringWheel?.getLocalEulerAngles?.().clone()||null;
   return { model, wheels, frontWheels, wheelRestAngles, steeringWheel, steeringRestAngles };
+}
+
+function createRoadRibbon(pc, app, parent, points, width, material) {
+  // One continuous triangulated surface follows every sampled curve point.
+  // This removes the visible flat-ended box joints from tight bends.
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  let distance = 0;
+  for (let i = 0; i < points.length; i++) {
+    const previous = points[(i - 1 + points.length) % points.length];
+    const current = points[i];
+    const next = points[(i + 1) % points.length];
+    const dx = next.x - previous.x;
+    const dz = next.z - previous.z;
+    const length = Math.max(.001, Math.hypot(dx, dz));
+    const leftX = dz / length;
+    const leftZ = -dx / length;
+    if (i > 0) distance += Math.hypot(current.x - previous.x, current.z - previous.z);
+    const halfWidth = width * .5;
+    const y = (current.y || 0) + .135;
+    positions.push(
+      current.x + leftX * halfWidth, y, current.z + leftZ * halfWidth,
+      current.x - leftX * halfWidth, y, current.z - leftZ * halfWidth
+    );
+    const v = distance / 8;
+    uvs.push(0, v, 1, v);
+  }
+  for (let i = 0; i < points.length; i++) {
+    const next = (i + 1) % points.length;
+    const a = i * 2, b = a + 1, c = next * 2 + 1, d = next * 2;
+    indices.push(a, b, c, a, c, d);
+  }
+  const mesh = new pc.Mesh(app.graphicsDevice);
+  mesh.setPositions(positions);
+  mesh.setNormals(pc.calculateNormals(positions, indices));
+  mesh.setUvs(0, uvs);
+  mesh.setIndices(indices);
+  mesh.update();
+  const surface = new pc.Entity("Continuous curved asphalt racing surface");
+  surface.addComponent("render", {
+    meshInstances: [new pc.MeshInstance(mesh, material, surface)]
+  });
+  parent.addChild(surface);
+  return surface;
 }
 
 export function createCircuitVisuals(pc, app, track) {
@@ -382,6 +441,7 @@ export function createCircuitVisuals(pc, app, track) {
       dash.setEulerAngles(0,angle*180/Math.PI,0);
     }
   }
+  createRoadRibbon(pc,app,root,points,track.width,road);
   // Start/finish checker and three paired starting-grid rows. Each marking
   // is sampled from the same curved centreline as the asphalt, so the grid
   // follows the road's heading instead of being stamped as a straight overlay.
@@ -1104,7 +1164,7 @@ export function createCircuitVehicles(pc, app, track, race) {
         visual.root.enabled = false;
         return;
       }
-      const attached = attachRealVehicle(asset.resource, visual.root, spec.name);
+      const attached = attachRealVehicle(asset.resource, visual.root, spec.name, index);
       visual.model = attached.model;
       visual.modelBaseY = attached.model.getLocalPosition().y;
       visual.wheels = attached.wheels;
