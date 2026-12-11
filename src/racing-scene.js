@@ -860,7 +860,48 @@ export function createCircuitVisuals(pc, app, track) {
       pedestrians.push({entity:person,homeX:person.getPosition().x,homeZ:person.getPosition().z,runX:0,runZ:0,phase:i*.8,downUntil:0,legs:person.children.filter(n=>n.name==="Pedestrian leg")});
     }
   }
-  return {root, road, edge, trafficSignalGroups, buildingColliders, pedestrians};
+  const rainMaterial=makeMaterial(pc,[.62,.72,.82],.05,70);
+  rainMaterial.opacity=.38;rainMaterial.blendType=pc.BLEND_NORMAL;rainMaterial.depthWrite=false;rainMaterial.update();
+  const rainDrops=[];
+  for(let i=0;i<54;i++)rainDrops.push(box(pc,root,"Rain streak",{x:0,y:-100,z:0},{x:.018,y:.42,z:.018},rainMaterial));
+  return {root, road, edge, trafficSignalGroups, buildingColliders, pedestrians, sun, skyMaterial, rainDrops, scene:app.scene};
+}
+
+// Slow day/night cycle and occasional rain, using a fixed particle pool.
+export function updateCircuitAtmosphere(visuals, elapsed, playerPosition) {
+  if(!visuals)return;
+  const t=((elapsed||0)/150)%1;
+  const daylight=clamp((Math.sin(t*Math.PI*2-Math.PI/2)+.12)/.72,0,1);
+  const dusk=1-Math.min(1,Math.abs(daylight-.42)*2.2);
+  if(visuals.sun?.light){
+    visuals.sun.light.intensity=.16+daylight*1.42+dusk*.18;
+    visuals.sun.light.color.set(1,.68+daylight*.23,.48+daylight*.3);
+    visuals.sun.setEulerAngles(12+daylight*48,32,0);
+  }
+  if(visuals.skyMaterial){visuals.skyMaterial.emissiveIntensity=.28+daylight*.66;visuals.skyMaterial.update();}
+  const rainPhase=(Math.floor((elapsed||0)/52)%4)===2;
+  if(visuals.road){
+    visuals.road.metalness=.08+(rainPhase ? .38 : 0);
+    visuals.road.shininess=24+(rainPhase ? 58 : 0);
+    visuals.road.clearCoat=rainPhase ? .48 : 0;
+    visuals.road.clearCoatGloss=rainPhase ? .88 : 0;
+    visuals.road.update();
+  }
+  const center=playerPosition||{x:0,z:0};
+  visuals.rainDrops?.forEach((drop,index)=>{
+    drop.enabled=!!rainPhase;
+    if(!rainPhase)return;
+    drop.setPosition(center.x+Math.sin(index*17.13+(elapsed||0)*.7)*24,
+      2+((index*7.31+(elapsed||0)*13)%17),
+      center.z+Math.cos(index*11.71+(elapsed||0)*.55)*24);
+  });
+  const world=visuals.scene;
+  if(world){
+    const rainFog=rainPhase ? .06 : 0;
+    world.ambientLight.set(.16+daylight*.24-rainFog,.19+daylight*.25-rainFog*.8,.27+daylight*.21-rainFog*.6);
+    world.fog.color.set(.16+daylight*.41,.2+daylight*.46,.29+daylight*.42);
+    world.fog.start=rainPhase?85:170;world.fog.end=rainPhase?330:620;
+  }
 }
 
 // Pedestrians react to approaching cars, flee toward the pavement and recover
