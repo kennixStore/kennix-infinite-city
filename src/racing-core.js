@@ -1,0 +1,286 @@
+/**
+ * KENNIX Infinite City — deterministic circuit-racing core.
+ * Rendering and audio stay in the PlayCanvas layer; this module owns race rules,
+ * closed-loop track geometry, driver intent and lightweight vehicle dynamics.
+ */
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const wrap = (value, length) => ((value % length) + length) % length;
+const distance2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+export const DRIVER_STYLES = Object.freeze({
+  aggressive: { pace: 1.04, braking: 0.82, caution: 0.72, overtake: 1.0 },
+  defensive:  { pace: 0.94, braking: 1.12, caution: 1.2,  overtake: 0.38 },
+  technical:  { pace: 1.02, braking: 1.04, caution: 0.9,  overtake: 0.76 },
+  balanced:   { pace: 0.98, braking: 1.0,  caution: 1.0,  overtake: 0.62 }
+});
+
+export const DEFAULT_CIRCUITS = Object.freeze([
+  {
+    id: "rural-ridge",
+    name: "Rural Ridge",
+    district: "Countryside",
+    width: 15,
+    points: [
+      [-82, -34], [-55, -78], [8, -88], [64, -63], [88, -12],
+      [72, 42], [30, 78], [-26, 82], [-78, 48]
+    ],
+    elevation: [0, 2, 7, 5, 1, 4, 9, 3, 1]
+  },
+  {
+    id: "downtown-loop",
+    name: "Downtown Loop",
+    district: "Modern City",
+    width: 14,
+    points: [
+      [-90, -55], [-25, -72], [45, -70], [88, -25], [78, 42],
+      [28, 76], [-42, 68], [-88, 24]
+    ],
+    elevation: [0, 0, 2, 1, 0, 3, 1, 0]
+  },
+  {
+    id: "lakeside-run",
+    name: "Lakeside Run",
+    district: "Lakeside",
+    width: 16,
+    points: [
+      [-100, -18], [-72, -68], [-12, -82], [48, -65], [96, -22],
+      [86, 38], [42, 78], [-22, 88], [-82, 55]
+    ],
+    elevation: [1, 3, 4, 2, 1, 5, 7, 4, 2]
+  }
+]);
+
+/** Build a smooth, sampled closed loop from authored control points. */
+export function buildCircuit(definition, samplesPerEdge = 12) {
+  if (!definition?.points || definition.points.length < 4) {
+    throw new Error("A circuit needs at least four control points.");
+  }
+  const controls = definition.points.map(([x, z], i) => ({
+    x, z, y: definition.elevation?.[i] ?? 0
+  }));
+  const samples = [];
+  const count = controls.length;
+  for (let i = 0; i < count; i++) {
+    const p0 = controls[(i - 1 + count) % count];
+    const p1 = controls[i];
+    const p2 = controls[(i + 1) % count];
+    const p3 = controls[(i + 2) % count];
+    for (let step = 0; step < samplesPerEdge; step++) {
+      const t = step / samplesPerEdge;
+      const t2 = t * t, t3 = t2 * t;
+      const catmull = (a, b, c, d) => 0.5 * (
+        2 * b + (-a + c) * t + (2*a - 5*b + 4*c - d) * t2 +
+        (-a + 3*b - 3*c + d) * t3
+      );
+      samples.push({
+        x: catmull(p0.x, p1.x, p2.x, p3.x),
+        z: catmull(p0.z, p1.z, p2.z, p3.z),
+        y: catmull(p0.y, p1.y, p2.y, p3.y)
+      });
+    }
+  }
+  let length = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const next = samples[(i + 1) % samples.length];
+    samples[i].s = length;
+    samples[i].segmentLength = distance2(samples[i], next);
+    length += samples[i].segmentLength;
+  }
+  return Object.freeze({
+    ...definition,
+    samples: Object.freeze(samples.map(Object.freeze)),
+    length,
+    sampleCount: samples.length
+  });
+}
+
+export function sampleCircuit(track, progress) {
+  const s = wrap(progress, track.length);
+  let lo = 0, hi = track.samples.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (track.samples[mid].s <= s) lo = mid;
+    else hi = mid - 1;
+  }
+  const a = track.samples[lo];
+  const b = track.samples[(lo + 1) % track.samples.length];
+  const t = a.segmentLength > 0 ? (s - a.s) / a.segmentLength : 0;
+  const next = track.samples[(lo + 2) % track.samples.length];
+  const dx = b.x - a.x, dz = b.z - a.z;
+  return {
+    x: lerp(a.x, b.x, t),
+    y: lerp(a.y, b.y, t),
+    z: lerp(a.z, b.z, t),
+    tangent: Math.atan2(dx, dz),
+    curvature: Math.abs(Math.atan2(
+      (next.x - b.x) * dz - (next.z - b.z) * dx,
+      (next.x - b.x) * dx + (next.z - b.z) * dz
+    ))
+  };
+}
+
+export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } = {}) {
+  if (!track?.length) throw new Error("A built circuit is required.");
+  if (![3, 5, 10].includes(laps)) throw new Error("Race length must be 3, 5 or 10 laps.");
+  if (aiCount !== 5) throw new Error("The race grid is fixed at six cars.");
+  const styles = ["aggressive", "defensive", "technical", "balanced", "aggressive"];
+  const names = ["NOVA", "BLAZE", "VECTOR", "GHOST", "ACE"];
+  const cars = Array.from({ length: 6 }, (_, index) => {
+    const lane = (index % 2 ? 1 : -1) * (index === 0 ? 0 : 2.2);
+    const gridProgress = -index * 7.5;
+    const style = index === 0 ? "player" : styles[index - 1];
+    const pose = sampleCircuit(track, gridProgress);
+    return {
+      id: index === 0 ? "player" : `ai-${index}`,
+      name: index === 0 ? playerName : names[index - 1],
+      isPlayer: index === 0,
+      style,
+      lane,
+      progress: gridProgress,
+      lap: 0,
+      completed: false,
+      finishTime: null,
+      speed: 0,
+      heading: pose.tangent,
+      x: pose.x + Math.cos(pose.tangent) * lane,
+      z: pose.z - Math.sin(pose.tangent) * lane,
+      lateralVelocity: 0,
+      offTrack: false,
+      lastGateSide: -1
+    };
+  });
+  return {
+    track, laps, cars, phase: "grid", countdown: 3, elapsed: 0,
+    raceTime: 0, results: null, events: []
+  };
+}
+
+function projectProgress(track, car) {
+  // Search a local window around the previous progress to avoid jumping to a
+  // nearby parallel section of a hairpin or crossing.
+  const expected = wrap(car.progress, track.length);
+  const center = Math.floor(expected / track.length * track.samples.length);
+  let best = null;
+  const radius = 42;
+  for (let offset = -radius; offset <= radius; offset++) {
+    const index = wrap(center + offset, track.samples.length);
+    const p = track.samples[index];
+    const d = (car.x - p.x) ** 2 + (car.z - p.z) ** 2;
+    if (!best || d < best.distance) best = { index, distance: d, point: p };
+  }
+  const p = best.point;
+  const next = track.samples[(best.index + 1) % track.samples.length];
+  const dx = next.x - p.x, dz = next.z - p.z;
+  const seg2 = dx*dx + dz*dz || 1;
+  const t = clamp(((car.x-p.x)*dx + (car.z-p.z)*dz) / seg2, 0, 1);
+  return wrap(p.s + t * p.segmentLength, track.length);
+}
+
+function updateCar(car, race, dt, playerInput) {
+  const track = race.track;
+  const style = DRIVER_STYLES[car.style] || DRIVER_STYLES.balanced;
+  const lookAhead = 13 + car.speed * 0.22;
+  const target = sampleCircuit(track, car.progress + lookAhead);
+  const desiredHeading = target.tangent + (car.lane / track.width) * 0.2;
+  let headingError = Math.atan2(
+    Math.sin(desiredHeading - car.heading),
+    Math.cos(desiredHeading - car.heading)
+  );
+  let throttle = 0.0, brake = 0.0;
+  if (car.isPlayer) {
+    throttle = clamp(playerInput?.throttle ?? 0, 0, 1);
+    brake = clamp(playerInput?.brake ?? 0, 0, 1);
+    const steering = clamp(playerInput?.steer ?? 0, -1, 1);
+    headingError += steering * 0.34;
+  } else {
+    const cornerDemand = Math.abs(headingError);
+    const targetSpeed = (43 - cornerDemand * 31) * style.pace * style.caution;
+    throttle = car.speed < targetSpeed ? 1 : 0.15;
+    brake = car.speed > targetSpeed + 3 ? clamp((car.speed-targetSpeed)/20,0,0.85)*style.braking : 0;
+    // Small, deterministic passing bias; drivers remain on the circuit.
+    const nearby = race.cars.some(other => other !== car &&
+      Math.abs(other.progress-car.progress) < 10 &&
+      Math.abs(other.lane-car.lane) < 2.4);
+    if (nearby && style.overtake > 0.7) car.lane = lerp(car.lane, car.lane > 0 ? -3.2 : 3.2, dt*0.45);
+    else car.lane = lerp(car.lane, (car.id.charCodeAt(car.id.length-1)%2 ? 1 : -1)*1.7, dt*0.2);
+  }
+
+  const maxSpeed = 58;
+  const acceleration = throttle * 22 - brake * 39 - (car.speed > 0 ? 1.9 : 0);
+  car.speed = clamp(car.speed + acceleration * dt, 0, maxSpeed);
+  const grip = clamp(1 - Math.abs(headingError) * 0.32, 0.38, 1);
+  const steeringRate = 1.7 * grip * (0.45 + car.speed / maxSpeed);
+  car.heading += clamp(headingError, -0.8, 0.8) * steeringRate * dt;
+  const forwardX = Math.sin(car.heading), forwardZ = Math.cos(car.heading);
+  car.x += forwardX * car.speed * dt;
+  car.z += forwardZ * car.speed * dt;
+  car.progress = projectProgress(track, car);
+  const center = sampleCircuit(track, car.progress);
+  const lateral = Math.hypot(car.x-center.x, car.z-center.z);
+  car.offTrack = lateral > track.width * 0.72;
+  if (car.offTrack) car.speed = Math.min(car.speed, 12);
+}
+
+export function stepRace(race, dt, playerInput = {}) {
+  const delta = clamp(Number(dt) || 0, 0, 0.05);
+  if (race.phase === "finished" || delta === 0) return race;
+  race.elapsed += delta;
+  if (race.phase === "grid") {
+    race.countdown -= delta;
+    if (race.countdown <= 0) {
+      race.phase = "racing";
+      race.countdown = 0;
+      race.events.push({ type: "go", time: race.elapsed });
+    }
+    return race;
+  }
+  race.raceTime += delta;
+  for (const car of race.cars) {
+    if (car.completed) continue;
+    const previous = car.progress;
+    updateCar(car, race, delta, car.isPlayer ? playerInput : null);
+    // Count a lap only when progress crosses the start/finish seam forwards.
+    if (previous > race.track.length * 0.82 && car.progress < race.track.length * 0.18) {
+      car.lap += 1;
+      race.events.push({ type: "lap", carId: car.id, lap: car.lap, time: race.raceTime });
+      if (car.lap >= race.laps) {
+        car.completed = true;
+        car.finishTime = race.raceTime;
+        car.speed = 0;
+      }
+    }
+  }
+  race.cars.sort((a,b) => {
+    if (a.completed && b.completed) return a.finishTime - b.finishTime;
+    if (a.completed) return -1;
+    if (b.completed) return 1;
+    return (b.lap * race.track.length + b.progress) -
+           (a.lap * race.track.length + a.progress);
+  });
+  if (race.cars.every(car => car.completed)) {
+    race.phase = "finished";
+    race.results = race.cars.map((car,index) => ({
+      position: index + 1, carId: car.id, name: car.name,
+      finishTime: car.finishTime
+    }));
+  }
+  return race;
+}
+
+export function getRaceSnapshot(race) {
+  return {
+    phase: race.phase,
+    countdown: Math.max(0, Math.ceil(race.countdown)),
+    elapsed: race.raceTime,
+    lapLimit: race.laps,
+    track: { id: race.track.id, name: race.track.name, district: race.track.district },
+    standings: race.cars.map((car,index) => ({
+      position: index+1, id: car.id, name: car.name, lap: Math.min(car.lap+1,race.laps),
+      speedKph: Math.round(car.speed*3.6), completed: car.completed,
+      finishTime: car.finishTime
+    })),
+    results: race.results
+  };
+}
