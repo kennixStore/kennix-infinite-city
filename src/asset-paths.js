@@ -4,5 +4,7 @@ const deploymentBase = import.meta.env?.BASE_URL || "/";
 
 export function publicAssetUrl(path, configuredBase = deploymentBase) {
   const base = configuredBase.endsWith("/") ? configuredBase : configuredBase + "/";
-  return base + String(path).replace(/^\/+/, "");
+  let relativePath = String(path);
+  while (relativePath.startsWith("/")) relativePath = relativePath.slice(1);
+  return base + relativePath;
 }
