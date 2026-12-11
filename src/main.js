@@ -2104,7 +2104,7 @@ function buildVehicleModel(vehicle){
  ]:[
   [-length*.5,width*.22,.23],[-length*.47,width*.31,.31],[-length*.39,width*.39,.38],[-length*.25,width*.46,.43],[-length*.08,width*.49,.45],[length*.17,width*.48,.44],[length*.34,width*.43,.4],[length*.44,width*.35,.34],[length*.5,width*.23,.24]
  ];
- const ringSegments=20;
+ const ringSegments=36;
  bodyStations.forEach(([z,halfWidth,halfHeight])=>{
   for(let segment=0;segment<ringSegments;segment++){
    const angle=segment/ringSegments*Math.PI*2;
@@ -2142,7 +2142,50 @@ function buildVehicleModel(vehicle){
  bodyEntity.addComponent("render",{meshInstances:[new pc.MeshInstance(bodyMesh,bodyMat,bodyEntity)]});
  root.addChild(bodyEntity);
  paintParts.push(bodyEntity);
- const hood=block("Sculpted bonnet",[0,.48+height*.53,-length*.29],[width*.91,.16,length*.34],bodyMat,root);paintParts.push(hood);
+ // Smooth rounded loft panels replace the old hard-edged bonnet/roof boxes.
+ // Each section is a rounded elliptical cross-section; shared vertices produce
+ // continuous highlights across the paint instead of toy-like flat facets.
+ function addRoundedLoft(name,stations,material,segments=32){
+  const positions=[],indices=[];
+  stations.forEach(([z,halfWidth,centerY,halfHeight])=>{
+   for(let i=0;i<segments;i++){
+    const a=i/segments*Math.PI*2;
+    const c=Math.cos(a),sn=Math.sin(a);
+    const x=Math.sign(c)*Math.pow(Math.abs(c),.78)*halfWidth;
+    const y=centerY+Math.sign(sn)*Math.pow(Math.abs(sn),.78)*halfHeight;
+    positions.push(x,y,z);
+   }
+  });
+  for(let row=0;row<stations.length-1;row++){
+   for(let i=0;i<segments;i++){
+    const a=row*segments+i,b=row*segments+(i+1)%segments;
+    const c=(row+1)*segments+(i+1)%segments,d=(row+1)*segments+i;
+    indices.push(a,b,d,b,c,d);
+   }
+  }
+  const first=positions.length/3,last=first+1;
+  positions.push(0,stations[0][2],stations[0][0],0,stations[stations.length-1][2],stations[stations.length-1][0]);
+  for(let i=0;i<segments;i++){
+   const n=(i+1)%segments;
+   indices.push(first,n,i);
+   const base=(stations.length-1)*segments;
+   indices.push(last,base+i,base+n);
+  }
+  const mesh=new pc.Mesh(app.graphicsDevice);
+  mesh.setPositions(positions);mesh.setNormals(pc.calculateNormals(positions,indices));mesh.setIndices(indices);mesh.update();
+  const entity=new pc.Entity(name);
+  entity.addComponent("render",{meshInstances:[new pc.MeshInstance(mesh,material,entity)]});
+  root.addChild(entity);paintParts.push(entity);return entity;
+ }
+ const hoodCenterY=.48+height*.53;
+ const hood=addRoundedLoft("Continuous curved bonnet",[
+  [-length*.49,width*.29,hoodCenterY-.018,.055],
+  [-length*.455,width*.39,hoodCenterY,.085],
+  [-length*.39,width*.445,hoodCenterY+.008,.095],
+  [-length*.29,width*.455,hoodCenterY+.012,.092],
+  [-length*.20,width*.43,hoodCenterY+.008,.078],
+  [-length*.15,width*.39,hoodCenterY-.005,.055]
+ ],bodyMat);
  const cabinHeight=["suv","offroad","familySUV","crossover"].includes(kind)?1.12:kind==="pickup"?.92:kind==="muscle"?.58:.72;
  const cabinZ=["suv","offroad","familySUV","crossover"].includes(kind)?.02:kind==="pickup"?-.18:kind==="muscle"?.12:-.05;
  // Lofted cabin shell: tapered pillars, a narrower roof and a model-specific roofline.
@@ -2180,7 +2223,14 @@ function buildVehicleModel(vehicle){
  // Painted roof follows the reduced cabin width and unique roof length.
  const roofY=cabinTopY+.025;
  const roofLength=["suv","offroad","familySUV","crossover"].includes(kind)?length*.48:kind==="pickup"?length*.34:kind==="muscle"?length*.25:kind==="hyper"?length*.23:length*.29;
- const roofPanel=block("Painted roof panel",[0,roofY,cabinZ],[width*cabinRoofFactor,.09,roofLength],bodyMat,root);paintParts.push(roofPanel);
+ const roofPanel=addRoundedLoft("Continuous curved painted roof",[
+  [cabinZ-roofLength*.5,width*cabinRoofFactor*.34,roofY-.015,.035],
+  [cabinZ-roofLength*.43,width*cabinRoofFactor*.46,roofY+.012,.052],
+  [cabinZ-roofLength*.25,width*cabinRoofFactor*.5,roofY+.025,.06],
+  [cabinZ+roofLength*.25,width*cabinRoofFactor*.5,roofY+.025,.06],
+  [cabinZ+roofLength*.43,width*cabinRoofFactor*.46,roofY+.012,.052],
+  [cabinZ+roofLength*.5,width*cabinRoofFactor*.34,roofY-.015,.035]
+ ],bodyMat);
  const frontScreen=block("Front windscreen",[0,kind==="suv"?1.43:.99,cabinZ-length*.205],[width*(kind==="suv"?.76:.7),kind==="suv"?.5:.42,.055],glassMat,root);
  frontScreen.setLocalEulerAngles(kind==="suv"?-5:-20,0,0);
  const rearScreen=block("Rear windscreen",[0,kind==="suv"?1.43:.99,cabinZ+length*.205],[width*(kind==="suv"?.74:.68),kind==="suv"?.48:.38,.055],glassMat,root);
@@ -2244,8 +2294,8 @@ function buildVehicleModel(vehicle){
   mirrorGlass.setLocalEulerAngles(0,side*8,0);
  }
 
- if(kind==="suv"){const suvRoof=block("VORGEN GX floating roof",[0,1.83,.05],[width*.9,.14,length*.47],bodyMat,root);paintParts.push(suvRoof);}
- if(["suv","offroad","familySUV","crossover"].includes(kind)){const roof=block(vehicle.name+" painted roof",[0,cabinTopY+.035,cabinZ],[width*.88,.11,length*.47],bodyMat,root);paintParts.push(roof);}
+ // The continuous lofted roof above is the single painted roof surface.
+ // Avoid stacked duplicate roof boxes that create an artificial double-roof silhouette.
  if(kind==="pickup"){
   // Separate open cargo bed, raised bed rails and tailgate define a pickup silhouette.
   block("RAVOK T open cargo bed floor",[0,.72,length*.285],[width*.82,.12,length*.32],trimMat,root);
