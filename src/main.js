@@ -3390,7 +3390,7 @@ app.on("update", dt => {
   // Rear slip is reserved for handbrake turns; ordinary cornering follows
   // the direction the front tyres are pointing.
   if(handbrakeActive && Math.abs(speed)>5){
-    lateralSpeed += steerInput * speedRatio * .9 * directionSign * dt;
+    lateralSpeed += steerInput * speedRatio * .9 * Math.sign(speed || 1) * dt;
   }else{
     lateralSpeed *= Math.exp(-12*selectedVehicle.grip*dt);
   }
