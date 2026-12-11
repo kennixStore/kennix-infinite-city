@@ -603,6 +603,68 @@ export function createCircuitVisuals(pc, app, track) {
       }
     }
   }
+  // Downtown street furniture: benches, protective bollards, planted
+  // concrete beds and a compact transit shelter make the pavement feel used.
+  if(track.district==="Downtown"){
+    const benchWood=makeMaterial(pc,[.30,.19,.11],0,18);
+    const bollardMat=makeMaterial(pc,[.12,.14,.15],.62,42);
+    const planterMat=makeMaterial(pc,[.31,.32,.29],.02,18);
+    const shelterGlass=makeMaterial(pc,[.10,.18,.20],.12,64);
+    const shelterMetal=makeMaterial(pc,[.22,.25,.26],.72,58);
+    for(let i=5;i<points.length;i+=12){
+      const p=points[i],next=points[(i+1)%points.length];
+      const angle=Math.atan2(next.x-p.x,next.z-p.z);
+      const side=i%2?1:-1;
+      const offset=track.width*.5+5.25;
+      const x=p.x+Math.cos(angle)*side*offset;
+      const z=p.z-Math.sin(angle)*side*offset;
+      const bench=new pc.Entity("Downtown public bench");
+      bench.setPosition(x,p.y+.25,z);
+      bench.setEulerAngles(0,angle*180/Math.PI,0);
+      root.addChild(bench);
+      box(pc,bench,"Bench seat",{x:0,y:.48,z:0},{x:2.0,y:.14,z:.58},benchWood);
+      box(pc,bench,"Bench backrest",{x:0,y:1.02,z:-.25},{x:2.0,y:.78,z:.12},benchWood);
+      for(const legX of [-.78,.78]){
+        box(pc,bench,"Bench metal leg",{x:legX,y:.22,z:0},{x:.12,y:.48,z:.48},shelterMetal);
+      }
+      // Short, evenly spaced bollards protect the walking edge from traffic.
+      for(let n=0;n<3;n++){
+        const bx=x+(n-1)*1.35, bz=z+side*.92;
+        const bollard=box(pc,root,"Pavement safety bollard",
+          {x:bx,y:p.y+.62,z:bz},{x:.22,y:1.24,z:.22},bollardMat);
+        bollard.setEulerAngles(0,angle*180/Math.PI,0);
+        box(pc,root,"Bollard reflective band",
+          {x:bx,y:p.y+.94,z:bz},{x:.235,y:.13,z:.235},reflector);
+      }
+      if(i%24===5){
+        const bed=box(pc,root,"Raised street planter",
+          {x:x+side*2.7,y:p.y+.42,z:z+side*.25},{x:3.0,y:.84,z:1.5},planterMat);
+        bed.setEulerAngles(0,angle*180/Math.PI,0);
+        for(let n=0;n<3;n++){
+          const plant=new pc.Entity("Planter shrub");
+          plant.addComponent("render",{type:"sphere",material:foliage});
+          plant.setPosition(x+side*2.7+(n-1)*.82,p.y+1.18,z+side*.25);
+          plant.setLocalScale(.85,1.05,.82);
+          root.addChild(plant);
+        }
+      }
+      // A few bus stops provide a clear urban landmark without filling every
+      // pavement segment with high-poly props.
+      if(i%36===5){
+        const stop=new pc.Entity("Downtown bus shelter");
+        stop.setPosition(x+side*4.5,p.y,z);
+        stop.setEulerAngles(0,angle*180/Math.PI,0);
+        root.addChild(stop);
+        box(pc,stop,"Bus shelter roof",{x:0,y:2.65,z:0},{x:3.5,y:.18,z:1.65},shelterMetal);
+        box(pc,stop,"Bus shelter rear glass",{x:0,y:1.48,z:-.72},{x:3.35,y:2.2,z:.07},shelterGlass);
+        for(const postX of [-1.62,1.62]){
+          box(pc,stop,"Bus shelter upright",{x:postX,y:1.38,z:0},{x:.12,y:2.75,z:1.35},shelterMetal);
+        }
+        box(pc,stop,"Bus shelter bench",{x:0,y:.58,z:.15},{x:2.45,y:.14,z:.48},benchWood);
+        box(pc,stop,"Bus stop information panel",{x:1.25,y:1.8,z:.09},{x:.55,y:.9,z:.08},signFace);
+      }
+    }
+  }
   // Direction boards and speed-zone markers give each circuit a stronger
   // sense of place. Their faces are deliberately simple, legible colour panels.
   for(let i=6;i<points.length;i+=18){
