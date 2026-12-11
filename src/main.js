@@ -1970,7 +1970,7 @@ if(selectedVehicle.id==="sport"&&selectedPaint.length===3&&selectedPaint[0]<.08&
 let cameraMode=localStorage.getItem("kxic-camera")==="close"?"close":"chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);
 const garagePaints=[{name:"Pearl White",rgb:[.92,.93,.95]},{name:"Midnight",rgb:[.035,.07,.12]},{name:"Crimson",rgb:[.52,.045,.035]},{name:"Ocean",rgb:[.035,.22,.42]},{name:"Silver",rgb:[.48,.5,.52]},{name:"Gold",rgb:[.55,.34,.08]}];
 const garageRims=[{id:"silver",name:"Machined Silver",rgb:[.48,.52,.56]},{id:"black",name:"Satin Black",rgb:[.055,.065,.075]},{id:"gold",name:"Champagne Gold",rgb:[.58,.39,.16]}];
-let selectedRim=savedGarage.rim||"silver";
+let selectedRim=garageRims.some(item=>item.id===savedGarage.rim)?savedGarage.rim:"silver";
 function saveGarage(){localStorage.setItem("kxic-garage",JSON.stringify({vehicle:selectedVehicle.id,paint:selectedPaint,rim:selectedRim}))}
 function updateVehicleUnlocks(){
  const thresholds={lexora:500,highlander:900,hilux:1300,landcruiser:1800,suv:2300,hyper:3000};
@@ -2478,6 +2478,7 @@ function loadImportedVehicleModels(){
    });
    const catalogPaint=vehicleCatalog.find(vehicle=>vehicle.id===id)?.paint||[.2,.2,.2];
    applyImportedPaint(model,selectedVehicle.id===id?selectedPaint:catalogPaint);
+   if(selectedVehicle.id===id)setRimFinish(selectedRim);
    model.root.enabled=false;
    activateVehicleModel();
    console.info("Loaded realistic CC0 vehicle:",id,url);
