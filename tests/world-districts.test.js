@@ -85,3 +85,42 @@ test("registers streamed trees with world-space collision coordinates and unregi
   cleanup();
   assert.equal(colliders.length, 0);
 });
+
+test("registers solid collision bounds for the farmhouse, barn, boathouse and lake", () => {
+  const { pc, app } = createFakeEngine();
+  const colliders = [];
+  const cleanup = createWorldDistrictSection({
+    pc, app,
+    section: { id: "lake", name: "Lakeside", kind: "lakeside", x: 650, z: 0, seed: 8207 },
+    onStaticCollider: collider => {
+      colliders.push(collider);
+      return () => {
+        const index = colliders.indexOf(collider);
+        if (index !== -1) colliders.splice(index, 1);
+      };
+    }
+  });
+  assert.ok(colliders.some(collider => collider.kind === "water" && collider.minX === 770 && collider.maxX === 1020));
+  assert.ok(colliders.some(collider => collider.kind === "building"));
+  cleanup();
+  assert.equal(colliders.length, 0);
+});
+
+test("registers both countryside structures as collision bounds and unregisters them", () => {
+  const { pc, app } = createFakeEngine();
+  const colliders = [];
+  const cleanup = createWorldDistrictSection({
+    pc, app,
+    section: { id: "rural", name: "Countryside", kind: "rural", x: 0, z: -650, seed: 4101 },
+    onStaticCollider: collider => {
+      colliders.push(collider);
+      return () => {
+        const index = colliders.indexOf(collider);
+        if (index !== -1) colliders.splice(index, 1);
+      };
+    }
+  });
+  assert.equal(colliders.filter(collider => collider.kind === "building").length, 2);
+  cleanup();
+  assert.equal(colliders.length, 0);
+});
