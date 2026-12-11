@@ -3037,6 +3037,14 @@ function showGarage(title="INFINITE CITY",copy="Choose your ride, then enter the
  if(title==="CITY GARAGE")enterGarageShowroom();else exitGarageShowroom();
  refreshGarage();
 }
+function showRaceSetup(){
+ showGarage("RACE SETUP","Choose a circuit and race length. Your grid has six cars: you versus five AI drivers.");
+ gameOverlay.classList.add("race-setup-mode");
+ gameOverlay.querySelector("#start-drive").hidden=true;
+ gameOverlay.querySelector("#repair-car").hidden=true;
+ gameOverlay.querySelector("#start-race").textContent="START RACE";
+ panelNote.textContent="Choose your circuit and laps, then press START RACE. The race begins with a countdown.";
+}
 function hideGarage(){exitGarageShowroom();gameOverlay.classList.add("hidden");gamePaused=false}
 
 // Dedicated circuit-racing mode: temporarily suspends the city scene while
@@ -3809,7 +3817,7 @@ mainMenu.addEventListener("click",event=>{
   actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
  }else if(action==="back"){showMainMenu()}
  else if(action==="explore"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-drive").click()}
- else if(action==="race"){mainMenu.classList.add("hidden");showGarage("RACE SETUP","Select your circuit and lap count, then enter the starting grid.")}
+ else if(action==="race"){mainMenu.classList.add("hidden");showRaceSetup()}
 });
 
 let introFinished=false,introTimers=[],openingCinematicActive=false,openingFlightElapsed=0;
