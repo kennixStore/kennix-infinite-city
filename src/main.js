@@ -2665,22 +2665,21 @@ function loadImportedVehicleModels(){
   if(!vehicleModels[id])continue;
   app.assets.loadFromUrl(url,"container",(err,asset)=>{
    if(err||!asset?.resource){
-    console.warn("CC0 realistic vehicle unavailable; keeping detailed fallback:",url,err||"empty asset");
+    console.warn("Bundled CC0 vehicle unavailable; keeping detailed fallback:",url,err||"empty asset");
     return;
    }
    const model=vehicleModels[id];
    if(model.importedRoot)return;
    const imported=asset.resource.instantiateRenderEntity();
-   imported.name="KENNIX realistic CC0 "+id;
-   // tevy CC0 models are authored in metres, Y-up, with independent wheel pivots.
-   // Keep their measured dimensions at near-real scale; rotate to the game's -Z forward axis.
+   imported.name="KENNIX bundled CC0 vehicle "+id;
+   // Bundled CC0 fleet models are metre-scale and Y-up. Rotate the authored
+   // vehicle front onto the game's -Z forward axis without scaling the body.
    imported.setLocalScale(1,1,1);
    imported.setLocalEulerAngles(0,180,0);
    imported.setLocalPosition(0,0,0);
    car.addChild(imported);
 
-   // Preserve the authored wheel pivots so the game can animate all four tyres.
-   // Match the actual names in the bundled GLB files and keep the order
+   // Resolve the authored wheel nodes from the bundled GLBs. Keep their order
    // expected by the suspension/steering update: front-left, front-right,
    // rear-left, rear-right.
    const wheelNames=importedVehicleWheelNames[id]||["wheel_FL","wheel_FR","wheel_RL","wheel_RR"];
