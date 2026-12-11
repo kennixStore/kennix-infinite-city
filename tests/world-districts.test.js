@@ -8,7 +8,7 @@ class FakeEntity {
   addComponent() {}
   setPosition() {}
   setLocalPosition(x, y, z) { this.localPosition = { x, y, z }; }
-  setLocalScale() {}
+  setLocalScale(x, y, z) { this.localScale = { x, y, z }; }
   setEulerAngles() {}
   destroy() { this.destroyed = true; }
 }
