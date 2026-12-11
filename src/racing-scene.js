@@ -316,6 +316,37 @@ export function createCircuitVisuals(pc, app, track) {
       dash.setEulerAngles(0,angle*180/Math.PI,0);
     }
   }
+  // Solid edge lines sit just inside the asphalt boundary. Short segments
+  // follow the sampled road curve and keep the racing surface readable.
+  for(let i=0;i<points.length;i+=2){
+    const a=points[i],b=points[(i+2)%points.length];
+    const dx=b.x-a.x,dz=b.z-a.z;
+    const length=Math.hypot(dx,dz);
+    const angle=Math.atan2(dx,dz);
+    const midX=(a.x+b.x)/2,midZ=(a.z+b.z)/2,midY=(a.y+b.y)/2+.13;
+    for(const side of [-1,1]){
+      const offset=track.width*.5-.34;
+      const x=midX+Math.cos(angle)*side*offset;
+      const z=midZ-Math.sin(angle)*side*offset;
+      const edgeLine=box(pc,root,"Continuous white road edge line",
+        {x,y:midY,z},{x:.13,y:.026,z:length+.5},line);
+      edgeLine.setEulerAngles(0,angle*180/Math.PI,0);
+    }
+  }
+  // Raised reflective road studs mark the outside of the racing line at
+  // intervals, adding depth cues without creating a dense mesh workload.
+  for(let i=0;i<points.length;i+=8){
+    const a=points[i],b=points[(i+1)%points.length];
+    const angle=Math.atan2(b.x-a.x,b.z-a.z);
+    for(const side of [-1,1]){
+      const offset=track.width*.5-.62;
+      const stud=box(pc,root,"Reflective road marker",
+        {x:a.x+Math.cos(angle)*side*offset,y:a.y+.18,z:a.z-Math.sin(angle)*side*offset},
+        {x:.19,y:.055,z:.28},reflector);
+      stud.setEulerAngles(0,angle*180/Math.PI,0);
+    }
+  }
+
   // Continuous metal safety rails sit beyond the kerbs. Short curved
   // sections follow the sampled centreline; regularly spaced posts and
   // reflective plates make the circuit edge readable at racing speed.
