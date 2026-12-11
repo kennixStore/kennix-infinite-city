@@ -57,6 +57,34 @@ test("creates the lakeside connector and releases its materials", () => {
   assert.equal(FakeMaterial.destroyed, FakeMaterial.created);
 });
 
+test("district roads meet their intended world-space connection points", () => {
+  const { pc, app } = createFakeEngine();
+  const ruralCleanup = createWorldDistrictSection({
+    pc, app, section: { id: "rural", name: "Countryside", kind: "rural", x: 0, z: -650, seed: 4101 }
+  });
+  const rural = app.root.children[0];
+  const ruralRoad = rural.children.find(entity => entity.name === "District connecting asphalt");
+  assert.equal(ruralRoad.localPosition.x, 0);
+  assert.equal(ruralRoad.localPosition.z, 0);
+  assert.equal(ruralRoad.localScale.z, 760);
+  assert.equal(-650 - ruralRoad.localScale.z / 2, -1030);
+  assert.equal(-650 + ruralRoad.localScale.z / 2, -270);
+  assert.equal(rural.children.filter(entity => entity.name.startsWith("Countryside village cottage ")).length, 3);
+  ruralCleanup();
+
+  const lakeCleanup = createWorldDistrictSection({
+    pc, app, section: { id: "lake", name: "Lakeside", kind: "lakeside", x: 650, z: 0, seed: 8207 }
+  });
+  const lake = app.root.children[1];
+  const connector = lake.children.find(entity => entity.name === "City to lakeside connector asphalt");
+  assert.equal(650 + connector.localPosition.x - connector.localScale.x / 2, 150);
+  assert.equal(650 + connector.localPosition.x + connector.localScale.x / 2, 770);
+  const waterfrontRoad = lake.children.find(entity => entity.name === "District connecting asphalt");
+  assert.equal(waterfrontRoad.localPosition.x + 650, 650);
+  assert.equal(waterfrontRoad.localScale.z, 760);
+  lakeCleanup();
+});
+
 test("rejects incomplete district descriptors", () => {
   const { pc, app } = createFakeEngine();
   assert.throws(() => createWorldDistrictSection({ pc, app, section: null }), /required/);
