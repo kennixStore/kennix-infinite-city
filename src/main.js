@@ -2617,8 +2617,8 @@ function enterGarageShowroom(){
  const cp=car.getPosition(),ce=car.getEulerAngles(),cam=camera.getPosition(),aim=smoothedCameraAim;
  showroomState={car:{x:cp.x,y:cp.y,z:cp.z},carEuler:{x:ce.x,y:ce.y,z:ce.z},heading,camera:{x:cam.x,y:cam.y,z:cam.z},aim:{x:aim.x,y:aim.y,z:aim.z},fov:camera.camera.fov};
  car.setPosition(0,.18,19);heading=18;car.setEulerAngles(0,-heading,0);
- showroomHidden=[...app.root.children].filter(entity=>entity!==camera&&entity!==car&&entity!==showroomRoot&&!showroomLights.includes(entity));
- showroomHidden.forEach(entity=>entity.enabled=false);
+ showroomHidden=[...app.root.children].filter(entity=>entity!==camera&&entity!==car&&entity!==showroomRoot&&!showroomLights.includes(entity)).map(entity=>({entity,enabled:entity.enabled}));
+ showroomHidden.forEach(item=>item.entity.enabled=false);
  showroomRoot.enabled=true;showroomLights.forEach(light=>light.enabled=true);
  camera.setPosition(8.4,4.15,10.4);camera.lookAt(-1.7,.82,19);camera.camera.fov=52;
  gameOverlay.classList.add("garage-showroom");garagePreview.classList.add("active");
@@ -2627,7 +2627,7 @@ function exitGarageShowroom(){
  if(!showroomState)return;
  const state=showroomState;showroomState=null;showroomPointer=null;
  if(showroomRoot)showroomRoot.enabled=false;showroomLights.forEach(light=>light.enabled=false);
- showroomHidden.forEach(entity=>{if(entity&&!entity._destroyed)entity.enabled=true});showroomHidden=[];
+ showroomHidden.forEach(item=>{if(item.entity&&!item.entity._destroyed)item.entity.enabled=item.enabled});showroomHidden=[];
  car.setPosition(state.car.x,state.car.y,state.car.z);car.setEulerAngles(state.carEuler.x,state.carEuler.y,state.carEuler.z);heading=state.heading;
  camera.setPosition(state.camera.x,state.camera.y,state.camera.z);camera.camera.fov=state.fov;
  smoothedCameraAim.set(state.aim.x,state.aim.y,state.aim.z);camera.lookAt(smoothedCameraAim);
@@ -3189,7 +3189,7 @@ mainMenu.addEventListener("click",event=>{
   actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
  }else if(action==="back"){showMainMenu()}
  else if(action==="explore"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-drive").click()}
- else if(action==="race"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-race").click()}
+ else if(action==="race"){mainMenu.classList.add("hidden");showGarage("RACE SETUP","Select your circuit and lap count, then enter the starting grid.")}
 });
 
 let introFinished=false,introTimers=[],openingCinematicActive=false,openingFlightElapsed=0;
