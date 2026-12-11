@@ -5,6 +5,7 @@ import "./style.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
 import { startRoomVoice } from "./voice-chat.js";
+import { createConnectedWorld } from "./world-districts.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, gripLimitedYawRate } from "./racing-core.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 
@@ -1379,6 +1380,7 @@ app.root.addChild(skyFill);
 // Player vehicle: a temporary procedural sports-car model.
 const car = new pc.Entity("Player sports car");
 car.setPosition(0, 0.18, 19);
+const connectedWorld = createConnectedWorld({ pc, app });
 app.root.addChild(car);
 block("Car chassis", [0, 0.53, 0], [2.05, 0.58, 4.25], mats.body, car);
 block("Front hood", [0, 0.82, -1.25], [1.92, 0.16, 1.35], mats.body, car);
@@ -3917,6 +3919,7 @@ app.on("update", dt => {
   // when Android resumes the game after a pause or tab suspension.
   dt=Math.min(Math.max(dt,0),0.05);
   const currentCarPosition=car.getPosition();
+  connectedWorld.update(currentCarPosition);
   // Smooth network snapshots instead of teleporting remote cars at each packet.
   for(const [driverId,driver] of remoteDrivers){
    if(!driver.remoteInitialised||!driver.remoteTargetPosition)continue;
