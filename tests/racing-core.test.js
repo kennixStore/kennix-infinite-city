@@ -222,13 +222,13 @@ test("AI passing decisions keep cars inside track limits and change lanes smooth
   const race = createRace({ track });
   race.phase = "racing";
   race.countdown = 0;
-  let previous = race.cars.slice(1).map(car => car.lane);
+  const previous = new Map(race.cars.slice(1).map(car => [car.id, car.lane]));
   for (let frame = 0; frame < 240; frame++) {
     stepRace(race, 0.05, { throttle: 0.75, steer: frame < 80 ? 0.2 : 0 });
-    race.cars.slice(1).forEach((car, index) => {
+    race.cars.slice(1).forEach(car => {
       assert.ok(Math.abs(car.lane) <= track.width * 0.5 - 1.9 + 1e-6);
-      assert.ok(Math.abs(car.lane - previous[index]) < 0.5);
-      previous[index] = car.lane;
+      assert.ok(Math.abs(car.lane - previous.get(car.id)) < 0.5);
+      previous.set(car.id, car.lane);
     });
   }
 });
