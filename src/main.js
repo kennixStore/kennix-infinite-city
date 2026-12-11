@@ -3750,6 +3750,7 @@ app.on("update", dt => {
       const playerCar=circuitRace.cars.find(item=>item.isPlayer);
       for(const event of newRaceEvents){if(raceProcessedEvents.has(event))continue;raceProcessedEvents.add(event);if(event.type==="vehicle-critical"){raceDamageWarning.textContent="ENGINE CRITICAL • EXPLOSION IMMINENT";raceDamageWarning.classList.add("critical");}if(event.type==="vehicle-destroyed")triggerRaceExplosion(playerCar);}
       updateRaceDamageEffects(playerCar,dt);
+      if(circuitRace.phase==="destroyed")renderCircuitRaceHud();
       if(audioEnabled&&audioContext&&engineOscillator){
         const playerCar=circuitRace.cars.find(item=>item.isPlayer);
         const speedRatio=Math.min(1,(playerCar?.speed||0)/58);
