@@ -298,6 +298,18 @@ export function createCircuitVisuals(pc, app, track) {
     const a=points[i],b=points[(i+1)%points.length];
     roadSegment(pc,root,a,b,track.width+.9,edge,"Circuit shoulder segment");
     roadSegment(pc,root,a,b,track.width,road,"Asphalt circuit segment");
+    // Continuous white edge guides help the road read clearly at speed.
+    if(i%2===0){
+      const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+      const angle=Math.atan2(dx,dz);
+      for(const side of [-1,1]){
+        const x=(a.x+b.x)/2+Math.cos(angle)*side*(track.width*.5-.48);
+        const z=(a.z+b.z)/2-Math.sin(angle)*side*(track.width*.5-.48);
+        const edgeLine=box(pc,root,"Solid white road edge line",
+          {x,y:(a.y+b.y)/2+.125,z},{x:.14,y:.025,z:len+.35},line);
+        edgeLine.setEulerAngles(0,angle*180/Math.PI,0);
+      }
+    }
     if(i%4===0){
       const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2+.13,z:(a.z+b.z)/2};
       const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
@@ -415,6 +427,12 @@ export function createCircuitVisuals(pc, app, track) {
         cluster.setLocalScale(1.65,1.75,1.6);
         tree.addChild(cluster);
       }
+      // Visible branch forks break up the straight trunk silhouette.
+      for(const branchSide of [-1,1]){
+        const branch=box(pc,tree,"Tree branch",
+          {x:branchSide*.48,y:2.45,z:0},{x:.16,y:.16,z:1.35},soil);
+        branch.setEulerAngles(0,0,branchSide*24);
+      }
       tree.setPosition(p.x+30+(i%4)*8,0,p.z+26);
     }
   } else {
@@ -429,12 +447,32 @@ export function createCircuitVisuals(pc, app, track) {
       box(pc,root,"Downtown mid-rise",{x,y:h/2,z},{x:w,y:h,z:d},bodyMat);
       // Repeated dark window ribbons and warm occupied rooms break up the
       // monolithic placeholder towers without excessive geometry.
-      for(let floor=1;floor<Math.floor(h/3.2);floor++){
+      const floors=Math.floor(h/3.2);
+      for(let floor=1;floor<floors;floor++){
         const yy=floor*3.05;
-        box(pc,root,"Building glazing band",{x,y:yy,z:z+d/2+.035},{x:w*.82,y:1.48,z:.075},darkGlass);
-        if((floor+i)%3===0){
-          box(pc,root,"Lit office window",{x:x-w*.2,y:yy,z:z+d/2+.09},{x:w*.18,y:1.05,z:.045},warmGlass);
-          box(pc,root,"Lit office window",{x:x+w*.2,y:yy,z:z+d/2+.09},{x:w*.18,y:1.05,z:.045},warmGlass);
+        const paneCount=3+(i%3);
+        const paneWidth=w*.72/paneCount;
+        for(let pane=0;pane<paneCount;pane++){
+          const px=x-w*.36+paneWidth*(pane+.5);
+          const isLit=(floor*3+pane+i)%7===0;
+          box(pc,root,isLit?"Warm office window":"Recessed facade glazing",
+            {x:px,y:yy,z:z+d/2+.075},
+            {x:paneWidth*.76,y:1.72,z:.075},isLit?warmGlass:darkGlass);
+          if(pane<paneCount-1){
+            box(pc,root,"Facade vertical window mullion",
+              {x:px+paneWidth*.5,y:yy,z:z+d/2+.12},
+              {x:.075,y:2.05,z:.1},concrete);
+          }
+        }
+        box(pc,root,"Facade horizontal floor slab",
+          {x,y:yy-1.05,z:z+d/2+.09},{x:w*.88,y:.12,z:.12},concrete);
+      }
+      for(let floor=1;floor<floors;floor+=2){
+        const yy=floor*3.05;
+        for(const sideSlot of [-1,1]){
+          box(pc,root,"Side elevation window",
+            {x:x+sideSlot*(w/2+.045),y:yy,z},
+            {x:.09,y:1.35,z:d*.24},darkGlass);
         }
       }
       for(const finSide of [-1,1]){
