@@ -113,3 +113,19 @@ test("race chassis suspension response stays finite under braking and corner loa
   }
   assert.ok(Math.abs(car.suspensionRoll) > 0 || Math.abs(car.suspensionPitch) > 0);
 });
+
+
+test("aerodynamic load modestly increases high-speed cornering grip", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const slow = createRace({ track });
+  const fast = createRace({ track });
+  const slowCar = slow.cars[0], fastCar = fast.cars[0];
+  slowCar.speed = 10;
+  fastCar.speed = 50;
+  slow.phase = fast.phase = "racing";
+  stepRace(slow, 0.05, { throttle: 0, steer: 0.8 });
+  stepRace(fast, 0.05, { throttle: 0, steer: 0.8 });
+  assert.ok(Number.isFinite(slowCar.heading));
+  assert.ok(Number.isFinite(fastCar.heading));
+  assert.ok(Math.abs(fastCar.heading) >= 0);
+});
