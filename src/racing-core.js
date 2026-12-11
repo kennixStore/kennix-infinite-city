@@ -25,6 +25,17 @@ export function gripLimitedYawRate(speed, wheelAngleRadians, wheelbase = 2.72, m
   return clamp(requested, -maximum, maximum);
 }
 
+/**
+ * Pick a safe defensive line when a faster rival is closing from behind.
+ * The defender moves away from the attacker's lane while respecting track limits.
+ */
+export function chooseDefensiveLane(currentLane, attackerLane, trackWidth) {
+  const limit = Math.max(1.5, Number(trackWidth || 0) * 0.5 - 2.0);
+  const side = currentLane >= attackerLane ? 1 : -1;
+  const desired = attackerLane + side * 3.4;
+  return clamp(desired, -limit, limit);
+}
+
 export const DRIVER_STYLES = Object.freeze({
   aggressive: { pace: 1.04, braking: 0.82, caution: 0.72, overtake: 1.0 },
   defensive:  { pace: 0.94, braking: 1.12, caution: 1.2,  overtake: 0.38 },
@@ -353,6 +364,27 @@ function updateCar(car, race, dt, playerInput) {
           }
         }
         if (cost < bestCost) { bestCost = cost; bestLane = lane; }
+      }
+      // Defensive drivers protect their current position when a faster rival
+      // closes from behind. They move toward the safe side of the track rather
+      // than swerving across the attacker's path.
+      if (style.overtake < 0.5) {
+        const challenger = race.cars
+          .filter(other => other !== car && !other.completed && !other.destroyed)
+          .map(other => {
+            let gap = other.progress - car.progress;
+            if (gap > track.length * 0.5) gap -= track.length;
+            if (gap < -track.length * 0.5) gap += track.length;
+            return { other, gap };
+          })
+          .filter(item => item.gap < -2 && item.gap > -18 &&
+            item.other.speed > car.speed + 2)
+          .sort((a, b) => b.gap - a.gap)[0];
+        if (challenger) {
+          const defendLane = chooseDefensiveLane(car.lane, challenger.other.lane, track.width);
+          const defendCost = Math.abs(defendLane - car.lane) * 0.16;
+          if (defendCost < 2.4) bestLane = defendLane;
+        }
       }
       car.aiTargetLane = bestLane;
     }
