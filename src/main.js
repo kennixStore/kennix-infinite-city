@@ -2675,7 +2675,8 @@ const circuitCountdownLabel=raceHud.querySelector("#circuit-countdown");
 const circuitPositionLabel=raceHud.querySelector("#circuit-position");
 const circuitLapLabel=raceHud.querySelector("#circuit-lap");
 const circuitSpeedLabel=raceHud.querySelector("#circuit-speed");
-const circuitStandingsLabel=raceHud.querySelector("#circuit-standings");\nconst circuitProgressFill=raceHud.querySelector("#circuit-progress-fill");\nconst circuitCalloutLabel=raceHud.querySelector("#circuit-callout");
+const circuitStandingsLabel=raceHud.querySelector("#circuit-standings");
+const circuitProgressFill=raceHud.querySelector("#circuit-progress-fill");\nconst circuitCalloutLabel=raceHud.querySelector("#circuit-callout");
 function clearCircuitRace(){
  if(circuitScene)destroyCircuitScene(circuitScene);
  if(circuitVisuals?.parent&&!circuitVisuals.parent._destroyed)circuitVisuals.parent.destroy();
