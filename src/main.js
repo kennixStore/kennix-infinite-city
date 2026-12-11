@@ -2212,16 +2212,6 @@ function buildVehicleModel(vehicle){
   block("VORGEN GX spare wheel hub",[0,.93,length*.5+.32],[.14,.05,.14],mats.metal,root,"cylinder").setLocalEulerAngles(90,0,0);
   block("VORGEN GX rear door handle",[.62,1.05,length*.5+.1],[.22,.06,.045],chromeMat,root);
  }
-,[side*.96,1.78,.05],[.075,.09,1.9],chromeMat,root);
-   block("VORGEN GX side step",[side*1.19,.22,.05],[.13,.12,2.7],trimMat,root);
-   block("VORGEN GX squared wheel arch",[side*1.12,.42,-1.28],[.13,.76,1.12],trimMat,root);
-   block("VORGEN GX squared rear wheel arch",[side*1.12,.42,1.28],[.13,.76,1.12],trimMat,root);
-  }
-  const spare=block("VORGEN GX rear mounted spare tyre",[0,.93,length*.5+.16],[.78,.22,.78],trimMat,root,"cylinder");spare.setLocalEulerAngles(90,0,0);
-  const spareRim=block("VORGEN GX spare alloy",[0,.93,length*.5+.285],[.48,.045,.48],chromeMat,root,"cylinder");spareRim.setLocalEulerAngles(90,0,0);
-  block("VORGEN GX spare wheel hub",[0,.93,length*.5+.32],[.14,.05,.14],mats.metal,root,"cylinder").setLocalEulerAngles(90,0,0);
-  block("VORGEN GX rear door handle",[.62,1.05,length*.5+.1],[.22,.06,.045],chromeMat,root);
- }
  for(const side of [-1,1]){
   block("Wheel arch trim front",[side*width*.48,.42,-1.28],[.12,.72,1.05],trimMat,root);
   block("Wheel arch trim rear",[side*width*.48,.42,1.28],[.12,.72,1.05],trimMat,root);
