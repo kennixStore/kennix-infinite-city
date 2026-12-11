@@ -2634,10 +2634,12 @@ const importedVehicleFiles = {
  lexora: `${import.meta.env.BASE_URL}models/vehicles/sport-coupe.glb`,
  hyper: `${import.meta.env.BASE_URL}models/vehicles/mid-engine-sports.glb`
 };
+// Actual node names in the bundled CC0 GLBs; wheel order is FL, FR, RL, RR.
 const importedVehicleWheelNames = {
- sport: ["wheel_FL","wheel_FR","wheel_RL","wheel_RR"],
- suv: ["wheel_FL","wheel_FR","wheel_RL","wheel_RR"],
- hyper: ["wheel_FL","wheel_FR","wheel_RL","wheel_RR"]
+ sport: ["wheel-front-left","wheel-front-right","wheel-rear-left","wheel-rear-right"],
+ suv: ["wheel-front-left","wheel-front-right","wheel-rear-left","wheel-rear-right"],
+ lexora: ["wheel-front-left","wheel-front-right","wheel-rear-left","wheel-rear-right"],
+ hyper: ["wheel-front-left","wheel-front-right","wheel-rear-left","wheel-rear-right"]
 };
 let importedVehiclesReady = false;
 function activateVehicleModel(){
@@ -2728,8 +2730,29 @@ function loadImportedVehicleModels(){
    }
    const steerNames=["steer_FL","steer_FR"];
    model.importedSteerPivots=steerNames.map(name=>imported.findByName(name)).filter(Boolean);
-   model.importedSteerPivots.forEach(pivot=>{pivot.baseLocalEuler=pivot.getLocalEulerAngles().clone()});
    if(importedWheels.length===4){
+    // These GLBs expose each complete wheel as a named node, but no separate
+    // steering knuckle. Add parent pivots so steering yaw and tyre spin are
+    // independent transforms instead of overwriting one another.
+    if(model.importedSteerPivots.length!==2){
+     model.importedSteerPivots=[];
+     importedWheels.slice(0,2).forEach((wheel,index)=>{
+      const parent=wheel.parent;
+      const position=wheel.getLocalPosition().clone();
+      const rotation=wheel.getLocalEulerAngles().clone();
+      const pivot=new pc.Entity("KENNIX front wheel steering pivot "+index);
+      parent.addChild(pivot);
+      pivot.setLocalPosition(position);
+      pivot.setLocalEulerAngles(rotation);
+      pivot.addChild(wheel);
+      wheel.setLocalPosition(0,0,0);
+      wheel.setLocalEulerAngles(0,0,0);
+      pivot.baseLocalEuler=pivot.getLocalEulerAngles().clone();
+      model.importedSteerPivots.push(pivot);
+     });
+    }else{
+     model.importedSteerPivots.forEach(pivot=>{pivot.baseLocalEuler=pivot.getLocalEulerAngles().clone()});
+    }
     importedWheels.forEach(wheel=>{
      const p=wheel.getLocalPosition();
      wheel.suspensionBaseY=p.y;
@@ -2737,7 +2760,7 @@ function loadImportedVehicleModels(){
      wheel.suspensionVelocity=0;
      wheel.baseLocalX=p.x;
      wheel.baseLocalZ=p.z;
-     // Keep the authored GLB wheel pivot orientation; add spin/steer on top.
+     // Spin stays on the wheel node; steering yaw stays on its parent pivot.
      wheel.baseLocalEuler=wheel.getLocalEulerAngles().clone();
     });
     model.importedWheels=importedWheels;
