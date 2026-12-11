@@ -9,6 +9,22 @@ const wrap = (value, length) => ((value % length) + length) % length;
 const distance2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const lerp = (a, b, t) => a + (b - a) * t;
 
+/**
+ * Bicycle-model yaw rate constrained by the tyres' lateral grip budget.
+ * Returns radians per second. Keeping this pure lets city and circuit
+ * handling share the same physically bounded steering response.
+ */
+export function gripLimitedYawRate(speed, wheelAngleRadians, wheelbase = 2.72, maxLateralAcceleration = 9.4) {
+  const velocity = Math.max(0, Number(speed) || 0);
+  const wheelAngle = Number(wheelAngleRadians) || 0;
+  const base = Math.max(0.5, Number(wheelbase) || 2.72);
+  const grip = Math.max(0.1, Number(maxLateralAcceleration) || 0.1);
+  if (velocity < 0.5) return 0;
+  const requested = (velocity / base) * Math.tan(wheelAngle);
+  const maximum = grip / velocity;
+  return clamp(requested, -maximum, maximum);
+}
+
 export const DRIVER_STYLES = Object.freeze({
   aggressive: { pace: 1.04, braking: 0.82, caution: 0.72, overtake: 1.0 },
   defensive:  { pace: 0.94, braking: 1.12, caution: 1.2,  overtake: 0.38 },
@@ -302,21 +318,16 @@ function updateCar(car, race, dt, playerInput) {
   car.speed = clamp(car.speed + acceleration * dt, 0, maxSpeed);
 
   const wheelbase = 2.72;
-  const rawYawRate = car.speed > 0.5
-    ? (car.speed / wheelbase) * Math.tan(car.steeringAngle)
-    : 0;
-  // The tyre friction budget limits lateral acceleration. Pulling the
-  // handbrake reduces rear grip so the car rotates and slides more readily.
-  const gripLimitedYawRate = clamp(
-    rawYawRate,
-    -availableGrip / Math.max(car.speed, 1),
-    availableGrip / Math.max(car.speed, 1)
+  // Shared bicycle-model tyre limit: steering cannot demand more lateral
+  // acceleration than the available road/tyre grip can provide.
+  const yawRate = gripLimitedYawRate(
+    car.speed, car.steeringAngle, wheelbase, availableGrip
   );
-  car.heading += gripLimitedYawRate * dt;
+  car.heading += yawRate * dt;
 
   // Lateral tyre response builds slip progressively, then damps it as the
   // tyres regain grip. A handbrake adds a controlled rear-axle slide.
-  const lateralTarget = gripLimitedYawRate * car.speed *
+  const lateralTarget = yawRate * car.speed *
     (car.handbrake ? 0.24 : 0.105);
   // Lateral slip decays faster when the tyres have grip available, but builds
   // more readily under a handbrake or on the low-grip runoff.
@@ -329,7 +340,7 @@ function updateCar(car, race, dt, playerInput) {
   // Approximate sprung-mass response: road curvature, braking and lateral load
   // feed a damped spring. This is a visual chassis response, not tyre/suspension
   // engineering-grade simulation.
-  const lateralLoad=clamp(gripLimitedYawRate*car.speed/9.81,-1.35,1.35);
+  const lateralLoad=clamp(yawRate*car.speed/9.81,-1.35,1.35);
   const longitudinalLoad=clamp((brakingAcceleration-driveAcceleration)/27,-1,1);
   const targetRoll=-lateralLoad*.052;
   const targetPitch=longitudinalLoad*.045;
