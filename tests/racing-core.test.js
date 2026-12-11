@@ -100,3 +100,16 @@ test("steering authority is reduced as speed rises", () => {
   stepRace(fastRace, 0.05, { steer: 1 });
   assert.ok(Math.abs(slowCar.steeringAngle) > Math.abs(fastCar.steeringAngle));
 });
+
+
+test("race chassis suspension response stays finite under braking and corner load", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[1]);
+  const race = createRace({ track });
+  for (let i = 0; i < 70; i++) stepRace(race, 0.05, { throttle: 1 });
+  for (let i = 0; i < 24; i++) stepRace(race, 0.05, { throttle: 0.4, brake: 0.5, steer: 0.85 });
+  const car = race.cars.find(item => item.isPlayer);
+  for (const value of [car.suspensionHeave, car.suspensionPitch, car.suspensionRoll]) {
+    assert.ok(Number.isFinite(value));
+  }
+  assert.ok(Math.abs(car.suspensionRoll) > 0 || Math.abs(car.suspensionPitch) > 0);
+});
