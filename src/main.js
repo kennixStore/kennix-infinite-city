@@ -2456,7 +2456,7 @@ function loadImportedVehicleModels(){
    }
 
    model.importedRoot=imported;
-   model.importedMaterials=[];
+   model.importedMaterials=[];model.importedRimMaterials=[];
    imported.findComponents("render").forEach(component=>{
     component.castShadows=true;
     component.receiveShadows=true;
@@ -2473,7 +2473,7 @@ function loadImportedVehicleModels(){
      instance.material=material;
      instance.castShadow=true;
      instance.receiveShadow=true;
-     model.importedMaterials.push(material);
+     model.importedMaterials.push(material);if(/wheel|rim|alloy/.test(materialName))model.importedRimMaterials.push(material);
     });
    });
    const catalogPaint=vehicleCatalog.find(vehicle=>vehicle.id===id)?.paint||[.2,.2,.2];
@@ -2515,6 +2515,7 @@ function setRimFinish(id=selectedRim){
  material.metalness=.92;material.shininess=112;material.clearCoat=.55;material.update();
  const model=vehicleModels[selectedVehicle.id];
  model?.rimParts?.forEach(part=>{if(part?.render)part.render.material=material});
+ model?.importedRimMaterials?.forEach(part=>{part.diffuse=new pc.Color(...finish.rgb);part.metalness=.94;part.shininess=118;part.update()});
  saveGarage();
 }
 function applyVehicleDamage(model,amount=damage){
@@ -3146,7 +3147,7 @@ mainMenu.innerHTML=`<div class="kx-menu-backdrop-title"><span>THE CITY NEVER</sp
 document.body.appendChild(mainMenu);
 
 function showMainMenu(){
- gameOverlay.classList.add("hidden");
+ exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
  mainMenu.classList.remove("hidden");
  mainMenu.querySelector("#kx-menu-caption").textContent="YOUR CITY. YOUR DRIVE.";
  mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><span>01</span><strong>FREE ROAM</strong><small>Explore the city at your pace</small></button><button data-menu="race"><span>02</span><strong>RACE</strong><small>Take on the circuit</small></button><button data-menu="garage"><span>03</span><strong>GARAGE</strong><small>Choose and customise your ride</small></button><button data-menu="settings"><span>04</span><strong>SETTINGS</strong><small>Sound and game preferences</small></button>';
