@@ -2837,30 +2837,50 @@ raceExplosionMat.opacity=.82;raceExplosionMat.blendType=pc.BLEND_NORMAL;raceExpl
 function createRaceDamageEffects(){
  const root=new pc.Entity("Race vehicle damage effects");app.root.addChild(root);
  raceSmokePuffs=[];raceFirePuffs=[];
- for(let i=0;i<12;i++){const puff=block("Engine smoke plume",[0,-100,0],[.32,.38,.32],raceSmokeMat,root,"sphere");puff.enabled=false;raceSmokePuffs.push({entity:puff,age:0,life:1.8,phase:i*.31});}
- for(let i=0;i<4;i++){const flame=block("Engine fire",[0,-100,0],[.2,.42,.2],raceFireMat,root,"cone");flame.enabled=false;raceFirePuffs.push({entity:flame,age:0,life:.55,phase:i*.7});}
- const blast=block("Vehicle explosion flash",[0,-100,0],[1,1,1],raceExplosionMat,root,"sphere");blast.enabled=false;
- raceExplosion={root,blast,age:0,active:false};
+ for(let i=0;i<12;i++){const e=block("Engine smoke plume",[0,-100,0],[.32,.38,.32],raceSmokeMat,root,"sphere");e.enabled=false;raceSmokePuffs.push({entity:e,age:0,life:1.8,phase:i*.31});}
+ for(let i=0;i<4;i++){const e=block("Engine fire",[0,-100,0],[.2,.42,.2],raceFireMat,root,"cone");e.enabled=false;raceFirePuffs.push({entity:e,age:0,life:.55,phase:i*.7});}
+ const white=makeMat([1,.88,.48],0,.18);white.emissive=new pc.Color(1,.7,.24);white.emissiveIntensity=5;white.update();
+ const orange=makeMat([1,.27,.025],0,.24);orange.emissive=new pc.Color(1,.1,.01);orange.emissiveIntensity=4;orange.update();
+ const soot=makeMat([.13,.12,.11],0,.95);soot.opacity=.68;soot.blendType=pc.BLEND_NORMAL;soot.depthWrite=false;soot.update();
+ const fireball=[white,orange,soot].map((mat)=>{const e=block("Explosion fireball layer",[0,-100,0],[1,1,1],mat,root,"sphere");e.enabled=false;return e;});
+ const shockwave=block("Explosion shockwave",[0,-100,0],[1,.035,1],orange,root,"cylinder");shockwave.enabled=false;
+ const metal=makeMat([.13,.15,.17],.7,.35),hot=makeMat([.8,.2,.035],.5,.3);hot.emissive=new pc.Color(.8,.08,.01);hot.emissiveIntensity=1.5;hot.update();
+ const debris=Array.from({length:12},(_,i)=>{const e=block("Flying car debris",[0,-100,0],[.18+Math.random()*.22,.12+Math.random()*.25,.12+Math.random()*.2],i%3===0?hot:metal,root,i%4===0?"sphere":"box");e.enabled=false;return {entity:e,v:new pc.Vec3(),spin:new pc.Vec3(),age:0,life:2.3+Math.random()};});
+ const sparkMat=makeMat([1,.58,.12],0,.2);sparkMat.emissive=new pc.Color(1,.4,.04);sparkMat.emissiveIntensity=4;sparkMat.update();
+ const sparks=Array.from({length:16},()=>{const e=block("Crash sparks",[0,-100,0],[.045,.045,.045],sparkMat,root,"sphere");e.enabled=false;return {entity:e,v:new pc.Vec3(),age:0,life:.5+Math.random()*.4};});
+ const wreckFlames=Array.from({length:5},(_,i)=>{const e=block("Burning wreck flame",[0,-100,0],[.2,.7,.2],raceFireMat,root,"cone");e.enabled=false;return {entity:e,phase:i*1.26};});
+ const wreckSmoke=Array.from({length:7},(_,i)=>{const e=block("Burning wreck smoke",[0,-100,0],[.5,.7,.5],raceSmokeMat,root,"sphere");e.enabled=false;return {entity:e,phase:i*.83,age:i*.21};});
+ raceExplosion={root,fireball,shockwave,debris,sparks,wreckFlames,wreckSmoke,age:0,active:false,wreckActive:false,x:0,y:0,z:0};
 }
-function triggerRaceExplosion(playerCar){
- if(!raceExplosion||raceExplosion.active)return;
- raceExplosion.active=true;raceExplosion.age=0;
- raceExplosion.blast.enabled=true;raceExplosion.blast.setPosition(playerCar.x,1.1,playerCar.z);raceExplosion.blast.setLocalScale(.8,.8,.8);
- if(audioEnabled&&audioContext){playAudioCue(48,.85,"sawtooth",.18);playAudioCue(72,.48,"triangle",.11);}
- const visual=circuitVisuals?.vehicles.find(item=>item.car.isPlayer)?.visual;
- if(visual?.root)visual.root.enabled=false;
+function triggerRaceExplosion(car){
+ const fx=raceExplosion;if(!fx||fx.active)return;
+ fx.active=true;fx.wreckActive=true;fx.age=0;fx.x=car.x;fx.y=car.y||0;fx.z=car.z;
+ fx.fireball.forEach(e=>e.enabled=true);fx.shockwave.enabled=true;fx.shockwave.setPosition(fx.x,.08,fx.z);
+ fx.debris.forEach((p,i)=>{const angle=i/fx.debris.length*Math.PI*2+(Math.random()-.5)*.35,force=5+Math.random()*8;p.age=0;p.entity.enabled=true;p.entity.setPosition(fx.x,.55+Math.random()*.65,fx.z);p.v.set(Math.sin(angle)*force,5+Math.random()*8,Math.cos(angle)*force);p.spin.set((Math.random()-.5)*720,(Math.random()-.5)*720,(Math.random()-.5)*720);});
+ fx.sparks.forEach((p,i)=>{const angle=i/fx.sparks.length*Math.PI*2;p.age=0;p.entity.enabled=true;p.entity.setPosition(fx.x,.8,fx.z);p.v.set(Math.sin(angle)*(7+Math.random()*6),3+Math.random()*8,Math.cos(angle)*(7+Math.random()*6));});
+ if(audioEnabled&&audioContext){playAudioCue(42,1.15,"sawtooth",.22);playAudioCue(68,.72,"triangle",.14);playAudioCue(34,1.5,"sawtooth",.1);}
+ const visual=circuitVisuals?.vehicles.find(item=>item.car.isPlayer)?.visual;if(visual?.root)visual.root.enabled=false;
  raceDamageWarning.textContent="VEHICLE DESTROYED";raceDamageWarning.classList.add("critical");
 }
-function updateRaceDamageEffects(playerCar,dt){
- if(!playerCar||!raceExplosion?.root)return;
- raceVfxClock+=dt;
- const speed=Math.abs(playerCar.speed||0),heading=playerCar.heading||0;
- const hoodX=playerCar.x-Math.sin(heading)*1.55,hoodZ=playerCar.z-Math.cos(heading)*1.55;
- const damage=playerCar.damage||0,smoking=damage>=28&&!playerCar.destroyed,flameOn=damage>=48&&!playerCar.destroyed,critical=damage>=65&&!playerCar.destroyed;
- if(smoking){for(const puff of raceSmokePuffs){puff.age+=dt*(.72+Math.min(1.2,speed/45));if(!puff.entity.enabled||puff.age>puff.life){puff.age=0;puff.entity.enabled=true;}const t=puff.age/puff.life,phase=puff.phase+raceVfxClock*1.7,radius=.18+t*.95;puff.entity.setPosition(hoodX+Math.sin(phase)*radius,.85+t*2.25,hoodZ+Math.cos(phase)*radius);const size=.18+t*.7;puff.entity.setLocalScale(size,size*1.22,size);}}else raceSmokePuffs.forEach(p=>{p.entity.enabled=false;p.age=0});
- if(flameOn){raceFirePuffs.forEach(flame=>{flame.age+=dt;if(!flame.entity.enabled||flame.age>flame.life){flame.age=0;flame.entity.enabled=true;}const flicker=.8+Math.sin(raceVfxClock*25+flame.phase)*.22;flame.entity.setPosition(hoodX+Math.sin(flame.phase)*.25,.66,hoodZ+Math.cos(flame.phase)*.24);flame.entity.setLocalScale(.16*flicker,.42*flicker,.16*flicker);flame.entity.setLocalEulerAngles(0,0,Math.sin(raceVfxClock*18+flame.phase)*9);});}else raceFirePuffs.forEach(p=>{p.entity.enabled=false;p.age=0});
- if(critical){raceDamageWarning.textContent="ENGINE CRITICAL • EXPLOSION IMMINENT";raceDamageWarning.classList.add("critical");}else if(smoking){raceDamageWarning.textContent="ENGINE DAMAGE • SMOKE DETECTED";raceDamageWarning.classList.remove("critical");}else{raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");}
- if(raceExplosion.active){raceExplosion.age+=dt;const t=Math.min(1,raceExplosion.age/.72),size=.8+t*8.5;raceExplosion.blast.setLocalScale(size,size*.82,size);if(raceExplosion.age>.72){raceExplosion.blast.enabled=false;raceExplosion.active=false;}}
+function updateRaceDamageEffects(car,dt){
+ if(!car||!raceExplosion?.root)return;
+ raceVfxClock+=dt;const fx=raceExplosion,speed=Math.abs(car.speed||0),heading=car.heading||0;
+ const hoodX=car.x-Math.sin(heading)*1.55,hoodZ=car.z-Math.cos(heading)*1.55;
+ const damage=car.damage||0,smoking=damage>=28&&!car.destroyed,flameOn=damage>=48&&!car.destroyed,critical=damage>=65&&!car.destroyed;
+ if(smoking){for(const p of raceSmokePuffs){p.age+=dt*(.72+Math.min(1.2,speed/45));if(!p.entity.enabled||p.age>p.life){p.age=0;p.entity.enabled=true;}const t=p.age/p.life,phase=p.phase+raceVfxClock*1.7,r=.18+t*.95;p.entity.setPosition(hoodX+Math.sin(phase)*r,.85+t*2.25,hoodZ+Math.cos(phase)*r);const s=.18+t*.7;p.entity.setLocalScale(s,s*1.22,s);}}else raceSmokePuffs.forEach(p=>{p.entity.enabled=false;p.age=0});
+ if(flameOn){raceFirePuffs.forEach(p=>{p.age+=dt;if(!p.entity.enabled||p.age>p.life){p.age=0;p.entity.enabled=true;}const flicker=.8+Math.sin(raceVfxClock*25+p.phase)*.22;p.entity.setPosition(hoodX+Math.sin(p.phase)*.25,.66,hoodZ+Math.cos(p.phase)*.24);p.entity.setLocalScale(.16*flicker,.42*flicker,.16*flicker);p.entity.setLocalEulerAngles(0,0,Math.sin(raceVfxClock*18+p.phase)*9);});}else raceFirePuffs.forEach(p=>{p.entity.enabled=false;p.age=0});
+ if(critical){raceDamageWarning.textContent="ENGINE CRITICAL • EXPLOSION IMMINENT";raceDamageWarning.classList.add("critical");}else if(smoking){raceDamageWarning.textContent="ENGINE DAMAGE • SMOKE DETECTED";raceDamageWarning.classList.remove("critical");}else if(!fx.wreckActive){raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");}
+ if(fx.active){
+  fx.age+=dt;const t=Math.min(1,fx.age/1.05),core=.5+t*3.7,outer=.9+t*6.4,smoke=.65+t*5.2;
+  fx.fireball[0].setPosition(fx.x,1.05+Math.sin(t*Math.PI)*.55,fx.z);fx.fireball[0].setLocalScale(core,core*1.05,core);
+  fx.fireball[1].setPosition(fx.x,.9,fx.z);fx.fireball[1].setLocalScale(outer,outer*.8,outer);
+  fx.fireball[2].setPosition(fx.x,1.4+t*1.3,fx.z);fx.fireball[2].setLocalScale(smoke,smoke*.78,smoke);
+  fx.fireball[0].enabled=fx.age<.48;fx.fireball[1].enabled=fx.age<.72;fx.fireball[2].enabled=fx.age<1.45;
+  fx.shockwave.setLocalScale(.4+t*10,.035,.4+t*10);if(fx.age>.82){fx.shockwave.enabled=false;fx.active=false;}
+ }
+ for(const p of fx.debris){if(!p.entity.enabled)continue;p.age+=dt;p.v.y-=16*dt;const pos=p.entity.getPosition();p.entity.setPosition(pos.x+p.v.x*dt,Math.max(.12,pos.y+p.v.y*dt),pos.z+p.v.z*dt);const rot=p.entity.getEulerAngles();p.entity.setEulerAngles(rot.x+p.spin.x*dt,rot.y+p.spin.y*dt,rot.z+p.spin.z*dt);p.v.x*=Math.pow(.985,dt*60);p.v.z*=Math.pow(.985,dt*60);if(p.entity.getPosition().y<=.13){p.v.y=Math.max(0,-p.v.y*.28);p.spin.scale(.42);}if(p.age>p.life)p.entity.enabled=false;}
+ for(const p of fx.sparks){if(!p.entity.enabled)continue;p.age+=dt;p.v.y-=17*dt;const pos=p.entity.getPosition();p.entity.setPosition(pos.x+p.v.x*dt,pos.y+p.v.y*dt,pos.z+p.v.z*dt);if(p.age>p.life||pos.y<.08)p.entity.enabled=false;}
+ if(fx.wreckActive){const time=raceVfxClock;fx.wreckFlames.forEach(p=>{const flicker=.78+.24*Math.sin(time*19+p.phase);p.entity.enabled=true;p.entity.setPosition(fx.x+Math.sin(p.phase)*.8,.55+flicker*.25,fx.z+Math.cos(p.phase)*1.05);p.entity.setLocalScale(.18*flicker,.65*flicker,.18*flicker);});fx.wreckSmoke.forEach(p=>{p.age+=dt*.55;if(p.age>2.1)p.age=0;const rise=p.age/2.1;p.entity.enabled=true;p.entity.setPosition(fx.x+Math.sin(time*1.1+p.phase)*.55,.9+rise*3.8,fx.z+Math.cos(time*1.2+p.phase)*.55);const s=.32+rise*.85;p.entity.setLocalScale(s,s*1.15,s);});}
 }
 const circuitNameLabel=raceHud.querySelector("#circuit-name");
 const circuitClockLabel=raceHud.querySelector("#circuit-clock");
