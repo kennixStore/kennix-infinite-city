@@ -2588,7 +2588,7 @@ const garagePreview=document.createElement("div");
 garagePreview.className="garage-preview-hitarea";
 garagePreview.innerHTML='<div class="garage-preview-meta"><span>LIVE SHOWROOM</span><strong id="garage-preview-name">ELVARO S</strong><small id="garage-preview-class">LUXURY SEDAN</small><em>DRAG TO ROTATE VEHICLE</em></div>';
 gameOverlay.appendChild(garagePreview);
-let showroomRoot=null,showroomLights=[],showroomState=null,showroomPointer=null;
+let showroomRoot=null,showroomLights=[],showroomState=null,showroomPointer=null,showroomHidden=[];
 function buildGarageShowroom(){
  if(showroomRoot)return;
  showroomRoot=new pc.Entity("KENNIX vehicle showroom turntable");app.root.addChild(showroomRoot);
@@ -2615,6 +2615,8 @@ function enterGarageShowroom(){
  const cp=car.getPosition(),ce=car.getEulerAngles(),cam=camera.getPosition(),aim=smoothedCameraAim;
  showroomState={car:{x:cp.x,y:cp.y,z:cp.z},carEuler:{x:ce.x,y:ce.y,z:ce.z},heading,camera:{x:cam.x,y:cam.y,z:cam.z},aim:{x:aim.x,y:aim.y,z:aim.z},fov:camera.camera.fov};
  car.setPosition(0,.18,19);heading=18;car.setEulerAngles(0,-heading,0);
+ showroomHidden=[...app.root.children].filter(entity=>entity!==camera&&entity!==car&&entity!==showroomRoot&&!showroomLights.includes(entity));
+ showroomHidden.forEach(entity=>entity.enabled=false);
  showroomRoot.enabled=true;showroomLights.forEach(light=>light.enabled=true);
  camera.setPosition(8.4,4.15,10.4);camera.lookAt(-1.7,.82,19);camera.camera.fov=52;
  gameOverlay.classList.add("garage-showroom");garagePreview.classList.add("active");
@@ -2623,6 +2625,7 @@ function exitGarageShowroom(){
  if(!showroomState)return;
  const state=showroomState;showroomState=null;showroomPointer=null;
  if(showroomRoot)showroomRoot.enabled=false;showroomLights.forEach(light=>light.enabled=false);
+ showroomHidden.forEach(entity=>{if(entity&&!entity._destroyed)entity.enabled=true});showroomHidden=[];
  car.setPosition(state.car.x,state.car.y,state.car.z);car.setEulerAngles(state.carEuler.x,state.carEuler.y,state.carEuler.z);heading=state.heading;
  camera.setPosition(state.camera.x,state.camera.y,state.camera.z);camera.camera.fov=state.fov;
  smoothedCameraAim.set(state.aim.x,state.aim.y,state.aim.z);camera.lookAt(smoothedCameraAim);
@@ -3171,10 +3174,28 @@ mainMenu.addEventListener("click",event=>{
  else if(action==="race"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-race").click()}
 });
 
-let introFinished=false,introTimers=[];
+let introFinished=false,introTimers=[],openingCinematicActive=false,openingFlightElapsed=0;
+function updateOpeningFlight(dt){
+ if(!openingCinematicActive)return;
+ openingFlightElapsed+=dt;
+ const t=openingFlightElapsed;
+ let from,to,target,fov;
+ if(t<2.2){
+  const p=Math.min(1,t/2.2);from=[-108,46,-92];to=[-48,20,-38];target=[0,5,0];fov=72;
+  const ease=p*p*(3-2*p);camera.setPosition(from[0]+(to[0]-from[0])*ease,from[1]+(to[1]-from[1])*ease,from[2]+(to[2]-from[2])*ease);
+ }else if(t<4.7){
+  const p=Math.min(1,(t-2.2)/2.5);from=[74,28,-34];to=[22,10,8];target=[0,2,12];fov=68;
+  const ease=p*p*(3-2*p);camera.setPosition(from[0]+(to[0]-from[0])*ease,from[1]+(to[1]-from[1])*ease,from[2]+(to[2]-from[2])*ease);
+ }else{
+  const p=Math.min(1,(t-4.7)/2.2);from=[11,4.8,8];to=[7.2,3.1,12.2];target=[0,.85,19];fov=54;
+  const ease=p*p*(3-2*p);camera.setPosition(from[0]+(to[0]-from[0])*ease,from[1]+(to[1]-from[1])*ease,from[2]+(to[2]-from[2])*ease);
+ }
+ camera.camera.fov+=(fov-camera.camera.fov)*(1-Math.exp(-3.5*dt));
+ camera.lookAt(...target);
+}
 function finishOpeningCinematic(){
  if(introFinished)return;
- introFinished=true;
+ introFinished=true;openingCinematicActive=false;
  introTimers.forEach(timer=>clearTimeout(timer));introTimers=[];
  openingScene.classList.add("opening-hidden");
  showMainMenu();
@@ -3204,7 +3225,7 @@ function setIntroBeat(copy,phase){
 }
 function beginOpeningCinematic(){
  if(openingScene.dataset.playing==="1")return;
- openingScene.dataset.playing="1";openingScene.classList.add("opening-ready");
+ openingScene.dataset.playing="1";openingScene.classList.add("opening-ready");openingCinematicActive=true;openingFlightElapsed=0;
  setIntroBeat("A CITY BUILT FOR THE DRIVE","brand");
  introTimers.push(setTimeout(()=>setIntroBeat("FIND YOUR LINE. MAKE YOUR NAME.","city"),2200));
  introTimers.push(setTimeout(()=>setIntroBeat("KENNIX: INFINITE CITY","title"),4700));
@@ -3324,7 +3345,7 @@ app.on("update", dt => {
       }
     }
   }
-  if(gamePaused)return;
+  if(openingCinematicActive){updateOpeningFlight(dt);return;}\n  if(gamePaused)return;
   if(circuitRace){
     if(raceActive){
       const steer=Math.max(-1,Math.min(1,wheelSteeringInput+(isDown("a","arrowleft","left")?-1:0)+(isDown("d","arrowright","right")?1:0)));
