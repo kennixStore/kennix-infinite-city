@@ -175,6 +175,36 @@ export function createCircuitVisuals(pc, app, track) {
   road.shininess = 24;
   road.update();
 
+  // Procedural grass detail breaks up the flat terrain plane. This is a
+  // small repeatable map so it stays inexpensive on Android GPUs.
+  const grassCanvas=document.createElement("canvas");
+  grassCanvas.width=256; grassCanvas.height=256;
+  const grassCtx=grassCanvas.getContext("2d");
+  grassCtx.fillStyle="#53634a"; grassCtx.fillRect(0,0,256,256);
+  let grassSeed=84217;
+  const grassRand=()=>{grassSeed=(grassSeed*1664525+1013904223)>>>0;return grassSeed/4294967296;};
+  for(let i=0;i<5200;i++){
+    const shade=Math.floor(grassRand()*54);
+    const green=72+shade;
+    grassCtx.fillStyle=`rgba(${35+Math.floor(shade*.35)},${green},${30+Math.floor(shade*.28)},.22)`;
+    const x=grassRand()*256,y=grassRand()*256;
+    grassCtx.fillRect(x,y,.6+grassRand()*1.6,.8+grassRand()*2.4);
+  }
+  for(let i=0;i<90;i++){
+    grassCtx.strokeStyle="rgba(24,39,22,.22)";
+    grassCtx.lineWidth=.5+grassRand();
+    const x=grassRand()*256,y=grassRand()*256;
+    grassCtx.beginPath();grassCtx.moveTo(x,y);grassCtx.lineTo(x+(grassRand()-.5)*8,y-2-grassRand()*7);grassCtx.stroke();
+  }
+  const grassTexture=new pc.Texture(app.graphicsDevice,{width:256,height:256,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
+  grassTexture.name="KENNIX terrain grass detail";
+  grassTexture.addressU=pc.ADDRESS_REPEAT;grassTexture.addressV=pc.ADDRESS_REPEAT;
+  grassTexture.setSource(grassCanvas);
+  grass.diffuseMap=grassTexture;
+  grass.diffuseMapTiling=new pc.Vec2(18,18);
+  grass.shininess=5;
+  grass.update();
+
   // Stream the repository's authored PBR road maps over the lightweight
   // procedural grain. The grain remains as a fallback if a texture fails.
   app.assets.loadFromUrl("/textures/pbr/road_Color.jpg","texture",(error,asset)=>{
@@ -380,6 +410,13 @@ export function createCircuitVisuals(pc, app, track) {
         box(pc,root,"Facade vertical fin",{x:x+finSide*(w/2-.35),y:h/2,z:z+d/2+.12},{x:.24,y:h,z:.22},concrete);
       }
       box(pc,root,"Rooftop plant room",{x,y:h+.8,z},{x:w*.42,y:1.6,z:d*.42},rock);
+      // Recessed entrance and a projecting canopy distinguish the street level.
+      box(pc,root,"Shopfront dark entrance",{x,y:1.15,z:z+d/2+.1},{x:w*.3,y:2.25,z:.16},darkGlass);
+      box(pc,root,"Shopfront canopy",{x,y:2.55,z:z+d/2+.55},{x:w*.72,y:.18,z:1.15},facade);
+      // A few rooftop HVAC units add silhouette detail without dense meshes.
+      for(let unit=0;unit<2;unit++){
+        box(pc,root,"Rooftop HVAC unit",{x:x+(unit?1:-1)*w*.2,y:h+1.75,z:z+(unit?1:-1)*d*.16},{x:1.7,y:1.1,z:1.35},guardrailPost);
+      }
       // Small roof parapets add a readable finished roofline.
       for(const edgeSide of [-1,1]){
         box(pc,root,"Roof parapet",{x:x+edgeSide*(w/2-.15),y:h+.35,z},{x:.3,y:.7,z:d},concrete);
@@ -408,22 +445,6 @@ export function createCircuitVisuals(pc, app, track) {
         upper.setLocalScale(2.05,2.3,2.0);
         root.addChild(upper);
       }
-    }
-  }
-  // Roadside reflectors and guardrails add readable scale and safety detail.
-  if(track.district!=="Downtown"){
-    for(let i=0;i<points.length;i+=7){
-      const a=points[i],b=points[(i+1)%points.length];
-      const angle=Math.atan2(b.x-a.x,b.z-a.z);
-      const side=i%14===0?-1:1;
-      const offset=track.width*.5+2.5;
-      const x=a.x+Math.cos(angle)*side*offset;
-      const z=a.z-Math.sin(angle)*side*offset;
-      box(pc,root,"Roadside guardrail post",{x,y:.62,z},{x:.13,y:1.24,z:.13},edge);
-      const rail=box(pc,root,"Roadside metal guardrail",{x,y:1.02,z},{x:.18,y:.22,z:Math.max(2,Math.hypot(b.x-a.x,b.z-a.z)*5.8)},poleMaterial);
-      rail.setEulerAngles(0,angle*180/Math.PI,0);
-      const reflector=box(pc,root,"Guardrail reflector",{x:x+side*.12,y:1.18,z},{x:.06,y:.16,z:.22},line);
-      reflector.setEulerAngles(0,angle*180/Math.PI,0);
     }
   }
   // Start/finish gantry and grid markings.
