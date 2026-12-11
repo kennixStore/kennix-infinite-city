@@ -2629,10 +2629,10 @@ for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
 // Bundled CC0 vehicle fleet. Load from this game's own origin so GitHub Pages
 // does not depend on third-party CORS, uptime, or a remote model hierarchy.
 const importedVehicleFiles = {
- sport: "/models/vehicles/sedan.glb",
- suv: "/models/vehicles/suv.glb",
- lexora: "/models/vehicles/sport-coupe.glb",
- hyper: "/models/vehicles/mid-engine-sports.glb"
+ sport: `${import.meta.env.BASE_URL}models/vehicles/sedan.glb`,
+ suv: `${import.meta.env.BASE_URL}models/vehicles/suv.glb`,
+ lexora: `${import.meta.env.BASE_URL}models/vehicles/sport-coupe.glb`,
+ hyper: `${import.meta.env.BASE_URL}models/vehicles/mid-engine-sports.glb`
 };
 const importedVehicleWheelNames = {
  sport: ["wheel_FL","wheel_FR","wheel_RL","wheel_RR"],
