@@ -3079,7 +3079,7 @@ function showMainMenu(){
  gameOverlay.classList.add("hidden");
  mainMenu.classList.remove("hidden");
  mainMenu.querySelector("#kx-menu-caption").textContent="YOUR CITY. YOUR DRIVE.";
- mainMenu.querySelector("#kx-menu-actions").innerHTML='<button data-menu="race">RACE</button><button data-menu="explore">FREE ROAM</button><button data-menu="garage">GARAGE</button><button data-menu="settings">SETTINGS</button>';
+ mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><span>01</span><strong>FREE ROAM</strong><small>Explore the city at your pace</small></button><button data-menu="race"><span>02</span><strong>RACE</strong><small>Take on the circuit</small></button><button data-menu="garage"><span>03</span><strong>GARAGE</strong><small>Choose and customise your ride</small></button><button data-menu="settings"><span>04</span><strong>SETTINGS</strong><small>Sound and game preferences</small></button>';
 }
 mainMenu.addEventListener("click",event=>{
  const button=event.target.closest("[data-menu]");if(!button)return;
