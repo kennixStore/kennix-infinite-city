@@ -364,10 +364,20 @@ export function stepRace(race, dt, playerInput = {}) {
       const overlap=minimum-distance;
       a.x-=nx*overlap*.52;a.z-=nz*overlap*.52;
       b.x+=nx*overlap*.52;b.z+=nz*overlap*.52;
-      const impact=Math.abs(a.speed-b.speed)+Math.min(a.speed,b.speed)*.35;
-      a.speed=Math.max(0,a.speed-impact*.16);
-      b.speed=Math.max(0,b.speed-impact*.16);
-      a.heading-=nz*.035;b.heading+=nz*.035;
+      // Resolve the contact along the bumper-to-bumper normal. This
+      // conserves more of each car's travel direction than applying the same
+      // arbitrary speed penalty to both vehicles.
+      let avx=Math.sin(a.heading)*a.speed, avz=Math.cos(a.heading)*a.speed;
+      let bvx=Math.sin(b.heading)*b.speed, bvz=Math.cos(b.heading)*b.speed;
+      const relativeNormal=(bvx-avx)*nx+(bvz-avz)*nz;
+      const restitution=.18;
+      const impulse=relativeNormal<0?-(1+restitution)*relativeNormal*.5:0;
+      avx-=impulse*nx;avz-=impulse*nz;
+      bvx+=impulse*nx;bvz+=impulse*nz;
+      a.speed=Math.hypot(avx,avz);b.speed=Math.hypot(bvx,bvz);
+      if(a.speed>.05)a.heading=Math.atan2(avx,avz);
+      if(b.speed>.05)b.heading=Math.atan2(bvx,bvz);
+      const impact=Math.max(0,-relativeNormal);
       if(a.collisionCooldown<=0&&b.collisionCooldown<=0){
         race.events.push({type:"collision",carIds:[a.id,b.id],impact,time:race.raceTime});
         a.collisionCooldown=b.collisionCooldown=.65;
