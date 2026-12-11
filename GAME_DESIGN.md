@@ -1,0 +1,52 @@
+# KENNIX: INFINITE CITY — Game Design & Rebuild Brief
+
+Status: agreed project direction; fresh rebuild, not continued patching of the old prototype.
+Target: Android-first browser game, deployed on GitHub Pages. Keep the existing repository and public game URL.
+
+## Agreed core decisions
+- Six-car races: player plus five AI opponents.
+- AI drivers have distinct behaviours/personality profiles (aggressive, defensive, technical/skilled, and balanced variants), while remaining within believable driving limits.
+- Circuit race lengths: 3, 5, or 10 laps, selected before the race.
+- One connected open-world setting with rural, modern urban, and lakeside districts. Build it as connected/streamed sections for mobile performance, not one enormous always-loaded scene.
+- Two separate play modes: structured circuit racing and free roam.
+- User confirmed these decisions on 2026-12-11.
+
+## Racing mode
+- Six cars line up on a real starting grid; countdown 3, 2, 1, GO; all launch together.
+- Closed multi-lap circuits with bends, hairpins, elevation changes and varied layouts—not point-to-point straight checkpoint runs.
+- Lap validation, positions 1–6, speed, timer, race completion and results.
+- AI opponents race, overtake, defend, brake for corners and respond to the player and one another; no random sideways spinning or backwards driving.
+- Vehicle-to-vehicle collision response and collision audio.
+- Engine, acceleration, braking and tyre sounds.
+
+## Connected world and environments
+- Rural countryside: hills, farms, trees, villages, winding roads and sharp corners.
+- Modern city: buildings/skyscrapers, bridges, tunnels, intersections, roundabouts and urban streets.
+- Lakeside: lakes/rivers, waterfront roads, bridges, mountain scenery and winding routes by water.
+- Free Roam is independent of Race mode, with moving traffic and no compulsory racing.
+- Stream/load districts as needed for mobile performance.
+
+## Vehicles
+- Realistic proportions and detailed vehicle models, visibly rotating wheels and working steering.
+- Headlights and brake lights.
+- Convincing acceleration, braking, reverse and steering.
+- Collision/damage response, distinct engine audio and handling.
+- Customisation after the driving/racing foundation is reliable.
+
+## Technical direction
+- Rebuild gameplay cleanly in modular files; do not keep layering fixes onto the old prototype.
+- Keep GitHub Pages deployment and Android browser compatibility.
+- Use a modern WebGL renderer, imported GLB/GLTF vehicle/environment assets, and a dedicated physics/collision layer.
+- Prioritise deterministic vehicle control, closed-loop track geometry, AI racing lines/waypoints and robust lap/position logic.
+- Optimise for phones: adaptive render scale, sensible asset sizes, limited active world chunks and quality settings.
+- Human multiplayer is not in the first milestone; polish solo racing against five AI drivers first.
+
+## Milestones
+1. Fresh technical foundation: app shell, renderer, loading/error handling, mobile input and project structure.
+2. Driving sandbox: one vehicle, reliable forward/reverse/steering/braking, camera and collision tests.
+3. Circuit race: closed track, grid/countdown, five AI, lap choices, positions and results.
+4. Connected world: rural, urban and lakeside streamed districts; Free Roam traffic.
+5. Audio, vehicle visuals, damage, optimisation and expanded content.
+
+## Quality rule
+Do not call a feature complete just because a button or menu exists. Test actual behaviour, report what works and what remains, and do not claim CarX Street-level fidelity until the delivered build genuinely demonstrates it.
