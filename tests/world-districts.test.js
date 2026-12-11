@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createWorldDistrictSection } from "../src/world-districts.js";
+import { createConnectedWorld, createWorldDistrictSection } from "../src/world-districts.js";
 
 class FakeEntity {
   constructor(name) { this.name = name; this.children = []; this.destroyed = false; }
@@ -123,4 +123,30 @@ test("registers both countryside structures as collision bounds and unregisters 
   assert.equal(colliders.filter(collider => collider.kind === "building").length, 2);
   cleanup();
   assert.equal(colliders.length, 0);
+});
+
+test("connected world streams both districts and releases their collision records when distant", () => {
+  const { pc, app } = createFakeEngine();
+  const treeColliders = [];
+  const staticColliders = [];
+  const world = createConnectedWorld({ pc, app, treeColliders, staticColliders });
+
+  world.update({ x: 0, z: -30 });
+  assert.deepEqual(world.getActiveIds(), ["countryside-west"]);
+  assert.ok(treeColliders.length > 0);
+  assert.equal(staticColliders.filter(item => item.kind === "building").length, 2);
+
+  world.update({ x: 0, z: 300 });
+  assert.deepEqual(world.getActiveIds(), []);
+  assert.equal(treeColliders.length, 0);
+  assert.equal(staticColliders.length, 0);
+
+  world.update({ x: 30, z: 0 });
+  assert.deepEqual(world.getActiveIds(), ["lakeside-east"]);
+  assert.ok(treeColliders.length > 0);
+  assert.ok(staticColliders.some(item => item.kind === "water"));
+
+  world.dispose();
+  assert.equal(treeColliders.length, 0);
+  assert.equal(staticColliders.length, 0);
 });
