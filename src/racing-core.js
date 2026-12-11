@@ -36,6 +36,26 @@ export function chooseDefensiveLane(currentLane, attackerLane, trackWidth) {
   return clamp(desired, -limit, limit);
 }
 
+/**
+ * Classify nearby player pressure around an AI car. Positive gap means the
+ * player is ahead; negative gap means the player is closing from behind.
+ */
+export function assessPlayerPressure(car, player, trackLength) {
+  if (!car || !player || car === player || player.destroyed || player.completed) {
+    return { gap: Infinity, lateral: Infinity, closingSpeed: 0, sideBySide: false, attackingFromBehind: false };
+  }
+  let gap = player.progress - car.progress;
+  if (gap > trackLength * 0.5) gap -= trackLength;
+  if (gap < -trackLength * 0.5) gap += trackLength;
+  const lateral = Math.abs(player.lane - car.lane);
+  const closingSpeed = gap < 0 ? player.speed - car.speed : car.speed - player.speed;
+  return {
+    gap, lateral, closingSpeed,
+    sideBySide: Math.abs(gap) < 4.5 && lateral < 4.8,
+    attackingFromBehind: gap < -4 && gap > -24 && player.speed > car.speed + 1.5
+  };
+}
+
 export const DRIVER_STYLES = Object.freeze({
   aggressive: { pace: 1.04, braking: 0.82, caution: 0.72, overtake: 1.0 },
   defensive:  { pace: 0.94, braking: 1.12, caution: 1.2,  overtake: 0.38 },
@@ -296,8 +316,15 @@ function updateCar(car, race, dt, playerInput) {
       previousTangent = point.tangent;
     }
     const curveDemand = clamp(Math.max(Math.abs(headingError), upcomingBend * 0.72), 0, 1.25);
-    const targetSpeed = clamp(55 - curveDemand * 34, 17, 55) *
+    let targetSpeed = clamp(55 - curveDemand * 34, 17, 55) *
       style.pace * style.caution;
+    const player = race.cars.find(other => other.isPlayer && !other.destroyed && !other.completed);
+    const playerPressure = assessPlayerPressure(car, player, track.length);
+    // A defensive driver resists a clean pass by holding pace, while every
+    // profile avoids abrupt steering when the player is alongside.
+    if (playerPressure.attackingFromBehind && style.overtake < 0.5) {
+      targetSpeed = Math.min(55, targetSpeed + Math.min(3.5, playerPressure.closingSpeed * 0.16));
+    }
     // Maintain a safe following gap when a rival occupies the same lane.
     // The cap scales with closing speed so the AI lifts early instead of
     // repeatedly braking at the bumper of a slower car.
@@ -386,6 +413,11 @@ function updateCar(car, race, dt, playerInput) {
           if (defendCost < 2.4) bestLane = defendLane;
         }
       }
+      // When the player is door-to-door, hold the current line instead of
+      // making a sudden lane change into them. The car can reassess next tick.
+      const player = race.cars.find(other => other.isPlayer && !other.destroyed && !other.completed);
+      const pressure = assessPlayerPressure(car, player, track.length);
+      if (pressure.sideBySide) bestLane = car.lane;
       car.aiTargetLane = bestLane;
     }
     // Bound lateral travel by elapsed time so a passing decision cannot snap lanes.
