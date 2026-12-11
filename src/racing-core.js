@@ -425,21 +425,19 @@ function updateCar(car, race, dt, playerInput) {
     // Move between racing lines with inertial steering rather than translating
     // the car sideways at a fixed rate. The damped controller accelerates into
     // a lane change, eases off near the target and settles without a snap.
-    const laneTarget = car.aiTargetLane ?? 0;
-    const laneError = laneTarget - car.lane;
-    const laneAcceleration = clamp(laneError * 3.2 - (car.aiLaneVelocity || 0) * 3.6, -8.5, 8.5);
-    car.aiLaneVelocity = clamp((car.aiLaneVelocity || 0) + laneAcceleration * dt, -3.6, 3.6);
-    if (Math.abs(laneError) < 0.06 && Math.abs(car.aiLaneVelocity) < 0.12) {
-      car.lane = laneTarget;
-      car.aiLaneVelocity = 0;
-    } else {
-      car.lane += car.aiLaneVelocity * dt;
-    }
     const laneLimit = Math.max(1.5, track.width * 0.5 - 1.9);
-    if (Math.abs(car.lane) > laneLimit) {
-      car.lane = clamp(car.lane, -laneLimit, laneLimit);
-      car.aiLaneVelocity = 0;
-    }
+    const laneTarget = clamp(car.aiTargetLane ?? 0, -laneLimit, laneLimit);
+    const laneError = laneTarget - car.lane;
+    const laneAcceleration = clamp(laneError * 3.0 - (car.aiLaneVelocity || 0) * 3.8, -7.2, 7.2);
+    car.aiLaneVelocity = clamp((car.aiLaneVelocity || 0) + laneAcceleration * dt, -2.4, 2.4);
+    const settle = Math.abs(laneError) < 0.045 && Math.abs(car.aiLaneVelocity) < 0.1;
+    const desiredLaneStep = settle ? laneError : car.aiLaneVelocity * dt;
+    // Bound each frame's lateral displacement independently of AI steering.
+    // This prevents boundary corrections and target changes snapping a rival.
+    const maxLaneStep = Math.min(0.12, Math.max(0.001, Math.max(0, dt) * 2.4));
+    const laneStep = clamp(desiredLaneStep, -maxLaneStep, maxLaneStep);
+    car.lane = clamp(car.lane + laneStep, -laneLimit, laneLimit);
+    if (settle && Math.abs(laneError) <= maxLaneStep) car.aiLaneVelocity = 0;
   }
 
   // Speed-sensitive steering: the same stick movement produces less wheel
