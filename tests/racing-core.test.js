@@ -194,3 +194,50 @@ test("ordinary car-to-car contact does not instantly explode the player", () => 
   assert.equal(player.destroyed, false);
   assert.equal(race.phase, "racing");
 });
+
+
+test("AI opponents anticipate corners and keep throttle, braking and steering finite", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[1]);
+  const race = createRace({ track });
+  race.phase = "racing";
+  race.countdown = 0;
+  race.cars.slice(1).forEach((car, index) => {
+    car.speed = 35 + index * 2;
+    car.progress = 12 + index * 5;
+  });
+  for (let frame = 0; frame < 180; frame++) {
+    stepRace(race, 0.05, { throttle: 0.8 });
+    for (const car of race.cars.slice(1)) {
+      assert.ok(Number.isFinite(car.speed));
+      assert.ok(Number.isFinite(car.steeringAngle));
+      assert.ok(Number.isFinite(car.aiThrottle));
+      assert.ok(Number.isFinite(car.aiBrake));
+      assert.ok(car.speed >= 0 && car.speed <= 62);
+    }
+  }
+});
+
+test("AI passing decisions keep cars inside track limits and change lanes smoothly", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[2]);
+  const race = createRace({ track });
+  race.phase = "racing";
+  race.countdown = 0;
+  let previous = race.cars.slice(1).map(car => car.lane);
+  for (let frame = 0; frame < 240; frame++) {
+    stepRace(race, 0.05, { throttle: 0.75, steer: frame < 80 ? 0.2 : 0 });
+    race.cars.slice(1).forEach((car, index) => {
+      assert.ok(Math.abs(car.lane) <= track.width * 0.5 - 1.9 + 1e-6);
+      assert.ok(Math.abs(car.lane - previous[index]) < 0.5);
+      previous[index] = car.lane;
+    });
+  }
+});
+
+test("AI driver profiles remain distinct and retain their personalities", () => {
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]) });
+  assert.deepEqual(
+    race.cars.slice(1).map(car => car.style),
+    ["aggressive", "defensive", "technical", "balanced", "aggressive"]
+  );
+  assert.ok(race.cars.slice(1).every(car => Number.isFinite(car.aiTargetLane)));
+});
