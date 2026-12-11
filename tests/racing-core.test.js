@@ -53,8 +53,10 @@ test("player steering produces speed-dependent chassis yaw", () => {
 test("braking reduces speed and coasting applies drag", () => {
   const track = buildCircuit(DEFAULT_CIRCUITS[1]);
   const race = createRace({ track });
-  for (let i = 0; i < 70; i++) stepRace(race, 0.05, { throttle: 1 });
   const car = race.cars.find(item => item.isPlayer);
+  race.phase = "racing";
+  race.countdown = 0;
+  car.speed = 24;
   const cruisingSpeed = car.speed;
   for (let i = 0; i < 12; i++) stepRace(race, 0.05, { throttle: 0, brake: 1 });
   assert.ok(car.speed < cruisingSpeed);
