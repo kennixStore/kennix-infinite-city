@@ -1,10 +1,15 @@
 import * as pc from "playcanvas";
+import { meshoptInitialize } from "playcanvas";
+import { MeshoptDecoder } from "meshoptimizer";
 import "./style.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
 import { startRoomVoice } from "./voice-chat.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot } from "./racing-core.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
+
+// Register Meshopt before loading compressed GLB character assets.
+meshoptInitialize({ decoder: MeshoptDecoder });
 
 const canvas = document.querySelector("#application");
 
