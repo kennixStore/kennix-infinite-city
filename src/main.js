@@ -2626,14 +2626,13 @@ function buildVehicleModel(vehicle){
 }
 for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
 
-// Optional realistic CC0 vehicle containers. The procedural models remain the safe
-// fallback until public/models/vehicles/manifest.json and its GLB files are present.
-// CC0 authored vehicle assets from tevy.dev. LOD1 balances visual detail and mobile cost.
+// Bundled CC0 vehicle fleet. Load from this game's own origin so GitHub Pages
+// does not depend on third-party CORS, uptime, or a remote model hierarchy.
 const importedVehicleFiles = {
- // CC0 tevy vehicle models, pinned LODs selected for Android memory/performance.
- sport: "https://tevy.dev/models/muscle-car/v1/lod0.glb",
- suv: "https://tevy.dev/models/suv/v1/lod0.glb",
- hyper: "https://tevy.dev/models/supercar/v2/lod1.glb"
+ sport: "/models/vehicles/sedan.glb",
+ suv: "/models/vehicles/suv.glb",
+ lexora: "/models/vehicles/sport-coupe.glb",
+ hyper: "/models/vehicles/mid-engine-sports.glb"
 };
 const importedVehicleWheelNames = {
  sport: ["wheel_FL","wheel_FR","wheel_RL","wheel_RR"],
