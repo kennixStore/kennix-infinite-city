@@ -4813,52 +4813,6 @@ function loadParkedVehicleModels(){
     });
   }
 }
-function loadCityStreetFurniture(){
-  const groups=[
-    {
-      name:"CC0 detailed concrete planter",
-      url:"https://tevy.dev/models/concrete-planter/v1/lod1.glb",
-      scale:.82,
-      placements:[[-11.5,-60,0],[-11.5,0,0],[-11.5,60,0],[11.5,-60,180],[11.5,0,180],[11.5,60,180]]
-    },
-    {
-      name:"CC0 detailed park bench",
-      url:"https://tevy.dev/models/park-bench/v1/lod1.glb",
-      scale:1,
-      placements:[[-12.6,-32,0],[-12.6,32,0],[12.6,-32,180],[12.6,32,180]]
-    },
-    {
-      name:"CC0 reflective steel street bollard",
-      url:"https://tevy.dev/models/black-steel-street-bollard/v1/lod1.glb",
-      scale:.9,
-      placements:[[-10.4,-44,0],[-10.4,40,0],[10.4,-44,0],[10.4,40,0]]
-    }
-  ];
-  for(const group of groups){
-    app.assets.loadFromUrl(group.url,"container",(error,asset)=>{
-      if(error||!asset?.resource){
-        console.warn("KENNIX street furniture unavailable; keeping local street dressing:",group.name,error);
-        return;
-      }
-      for(const [x,z,rotation] of group.placements){
-        const prop=asset.resource.instantiateRenderEntity();
-        prop.name=group.name;
-        app.root.addChild(prop);
-        prop.setPosition(x,0,z);
-        prop.setEulerAngles(0,rotation,0);
-        prop.setLocalScale(group.scale,group.scale,group.scale);
-        prop.findComponents("render").forEach(component=>{
-          component.castShadows=true;
-          component.meshInstances.forEach(instance=>{
-            instance.castShadow=true;
-            instance.receiveShadow=true;
-          });
-        });
-      }
-      console.info("KENNIX CC0 street furniture loaded:",group.name,group.placements.length);
-    });
-  }
-}
 function loadCityStreetLampModels(){
   // Detailed authored CC0 lamps replace temporary poles only after the GLB loads.
   // The separate light entities remain active for actual night-time illumination.
@@ -4889,10 +4843,9 @@ function loadCityNature(){
   // Photoreal botanical assets, CC0 1.0, using compact mobile LOD2 meshes.
   // Each tree replaces a temporary primitive tree only after its GLB loads.
   const species=[
-    // Pinned CC0 assets with verified model pages and mobile-friendly LOD2 files.
-    {name:"Silver-Leaf Olive",url:"https://tevy.dev/models/olive-tree/v1/lod2.glb",scale:.78},
-    {name:"Golden Ginkgo",url:"https://tevy.dev/models/ginkgo-tree/v1/lod2.glb",scale:.46},
-    {name:"Pink Cherry Blossom",url:"https://tevy.dev/models/cherry-blossom-tree/v1/lod2.glb",scale:.58}
+    {name:"African Baobab",url:"https://tevy.dev/models/baobab-tree/v1/lod2.glb",scale:.62},
+    {name:"Mature Plane Tree",url:"https://tevy.dev/models/plane-tree/v1/lod2.glb",scale:.43},
+    {name:"Red Mangrove",url:"https://tevy.dev/models/mangrove-tree/v1/lod2.glb",scale:.78}
   ];
   const resources=new Map();
   streetTreeSlots.forEach(slot=>{
@@ -4974,26 +4927,6 @@ function loadCityArchitecture(){
   loadCityArchitectureAsset("CC0 industrial car repair workshop",
     "https://tevy.dev/models/workshop-building/v2/lod1.glb",
     [{x:-94,z:215,rotation:0}]);
-  // Distinct authored skyline anchors: real facade geometry, glass, balconies,
-  // roof equipment and baked window detail. Keep mobile LOD1 meshes in view.
-  loadCityArchitectureAsset("CC0 modern office tower",
-    "https://tevy.dev/models/office-tower/v2/lod1.glb",
-    [
-      {x:-150,z:-175,scale:.48,width:25,depth:18},
-      {x:150,z:175,scale:.48,width:25,depth:18}
-    ]);
-  loadCityArchitectureAsset("CC0 mixed-use apartment block",
-    "https://tevy.dev/models/apartment-block/v2/lod1.glb",
-    [
-      {x:-90,z:-35,scale:.78,width:26,depth:20,rotation:180},
-      {x:90,z:35,scale:.78,width:26,depth:20}
-    ]);
-  loadCityArchitectureAsset("CC0 colourful mixed-tenant city block",
-    "https://tevy.dev/models/mixed-tenant-block/v1/lod1.glb",
-    [
-      {x:-90,z:105,scale:1.12,width:18,depth:18},
-      {x:90,z:-105,scale:1.12,width:18,depth:18,rotation:180}
-    ]);
   // Ground-level street commerce: detailed CC0 food carts and low plastic stools
   // add believable market activity without replacing the Nigerian stall layout.
   loadCityArchitectureAsset("CC0 street food stall cart",
@@ -5030,7 +4963,6 @@ activateVehicleModel();
 loadImportedVehicleModels();
 loadCityNature();
 loadCityStreetLampModels();
-loadCityStreetFurniture();
 loadCityArchitecture();
 loadParkedVehicleModels();
 loadMovingTrafficModels();
