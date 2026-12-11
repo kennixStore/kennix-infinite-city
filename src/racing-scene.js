@@ -180,8 +180,8 @@ export function updateCircuitVehicles(visuals, race, dt) {
     visual.root.setEulerAngles(0,180-car.heading*180/Math.PI,0);
     visual.car=car;
     visual.wheels.forEach((wheel,index)=>{
-      wheel.rotateLocal(car.speed*dt*125,0,0);
       if(index<2)wheel.setLocalEulerAngles(0,clamp(car.steering||0,-.45,.45)*180/Math.PI,0);
+      wheel.rotateLocal(car.speed*dt*125,0,0);
     });
   });
 }
