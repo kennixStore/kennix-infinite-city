@@ -2793,6 +2793,16 @@ miniMapPanel.innerHTML = `
     <option value="industrial">INDUSTRIAL EDGE</option>
   </select>`;
 document.querySelector("#game-stage").appendChild(miniMapPanel);
+const cityDiscoveryLabel=document.createElement("div");
+cityDiscoveryLabel.className="city-discovery-status";
+cityDiscoveryLabel.setAttribute("aria-live","polite");
+cityDiscoveryLabel.textContent="CITY EXPLORER • 0 / 4 DISCOVERED";
+miniMapPanel.appendChild(cityDiscoveryLabel);
+const cityDiscoveryStyle=document.createElement("style");
+cityDiscoveryStyle.textContent=".city-discovery-status{margin-top:7px;padding:7px 9px;border:1px solid rgba(215,179,111,.25);border-radius:7px;background:rgba(8,17,25,.78);color:#d7b36f;font:600 9px/1.35 system-ui,sans-serif;letter-spacing:.09em;text-align:center}";
+document.head.appendChild(cityDiscoveryStyle);
+const discoveredCityLandmarks=new Set();
+let discoveryMessageTimer=0;
 const mapSizeToggle=document.createElement("button");
 mapSizeToggle.type="button";mapSizeToggle.className="map-size-toggle";
 mapSizeToggle.textContent="MAP +";mapSizeToggle.setAttribute("aria-expanded","false");
@@ -4036,9 +4046,25 @@ app.on("update", dt => {
 
 app.on("update", dt => {
   miniMapElapsed += dt;
+  discoveryMessageTimer=Math.max(0,discoveryMessageTimer-dt);
   if(miniMapElapsed >= 0.12) {
     miniMapElapsed = 0;
     drawMiniMap();
+    const position=car.getPosition();
+    for(const place of mapLandmarks){
+      if(discoveredCityLandmarks.has(place.id))continue;
+      if(Math.hypot(position.x-place.x,position.z-place.z)<=18){
+        discoveredCityLandmarks.add(place.id);
+        cityDiscoveryLabel.textContent="LANDMARK DISCOVERED • "+place.name+" • "+discoveredCityLandmarks.size+" / "+mapLandmarks.length;
+        discoveryMessageTimer=4.5;
+        if(navigationTarget?.name===place.name)setNavigationTarget(null);
+        playAudioCue(740,.28,"sine",.055);
+        break;
+      }
+    }
+    if(discoveryMessageTimer<=0){
+      cityDiscoveryLabel.textContent="CITY EXPLORER • "+discoveredCityLandmarks.size+" / "+mapLandmarks.length+" DISCOVERED";
+    }
   }
 });
 
