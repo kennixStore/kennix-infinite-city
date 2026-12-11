@@ -162,6 +162,15 @@ function attachRealVehicle(resource, parent, name) {
 }
 
 export function createCircuitVisuals(pc, app, track) {
+  const mobileRendering = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  const textureAnisotropy = mobileRendering ? 4 : 8;
+  const tuneTextureSampling = texture => {
+    if (!texture) return;
+    const deviceLimit = app.graphicsDevice.maxAnisotropy || 1;
+    texture.anisotropy = Math.min(textureAnisotropy, deviceLimit);
+    if (texture.mipmaps) texture.minFilter = pc.FILTER_LINEAR_MIPMAP_LINEAR;
+    texture.magFilter = pc.FILTER_LINEAR;
+  };
   const root = new pc.Entity("Circuit environment — " + track.name);
   app.root.addChild(root);
   const road = makeMaterial(pc,[.105,.108,.11],0,18);
@@ -208,7 +217,7 @@ export function createCircuitVisuals(pc, app, track) {
   const roadTexture = new pc.Texture(app.graphicsDevice,{width:256,height:256,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
   roadTexture.name = "KENNIX circuit asphalt grain";
   roadTexture.addressU = pc.ADDRESS_REPEAT; roadTexture.addressV = pc.ADDRESS_REPEAT;
-  roadTexture.setSource(roadCanvas);
+  roadTexture.setSource(roadCanvas);\n  tuneTextureSampling(roadTexture);
   road.diffuseMap = roadTexture;
   road.diffuseMapTiling = new pc.Vec2(2,14);
   road.shininess = 24;
@@ -238,7 +247,7 @@ export function createCircuitVisuals(pc, app, track) {
   const grassTexture=new pc.Texture(app.graphicsDevice,{width:256,height:256,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
   grassTexture.name="KENNIX terrain grass detail";
   grassTexture.addressU=pc.ADDRESS_REPEAT;grassTexture.addressV=pc.ADDRESS_REPEAT;
-  grassTexture.setSource(grassCanvas);
+  grassTexture.setSource(grassCanvas);\n  tuneTextureSampling(grassTexture);
   grass.diffuseMap=grassTexture;
   grass.diffuseMapTiling=new pc.Vec2(18,18);
   grass.shininess=5;
@@ -251,7 +260,7 @@ export function createCircuitVisuals(pc, app, track) {
       console.warn("KENNIX road colour map unavailable; using generated asphalt grain.",error);
       return;
     }
-    road.diffuseMap=asset.resource;
+    tuneTextureSampling(asset.resource);\n    road.diffuseMap=asset.resource;
     road.diffuseMapTiling=new pc.Vec2(2.4,18);
     road.update();
   });
@@ -260,7 +269,7 @@ export function createCircuitVisuals(pc, app, track) {
       console.warn("KENNIX road normal map unavailable; keeping generated asphalt grain.",error);
       return;
     }
-    road.normalMap=asset.resource;
+    tuneTextureSampling(asset.resource);\n    road.normalMap=asset.resource;
     road.normalMapTiling=new pc.Vec2(2.4,18);
     road.bumpiness=.42;
     road.update();
@@ -273,7 +282,7 @@ export function createCircuitVisuals(pc, app, track) {
       console.warn("KENNIX concrete colour map unavailable.",error);
       return;
     }
-    concrete.diffuseMap=asset.resource;
+    tuneTextureSampling(asset.resource);\n    concrete.diffuseMap=asset.resource;
     concrete.diffuseMapTiling=new pc.Vec2(2.2,3.5);
     facade.diffuseMap=asset.resource;
     facade.diffuseMapTiling=new pc.Vec2(1.6,3.2);
@@ -285,7 +294,7 @@ export function createCircuitVisuals(pc, app, track) {
       console.warn("KENNIX concrete normal map unavailable.",error);
       return;
     }
-    concrete.normalMap=asset.resource;
+    tuneTextureSampling(asset.resource);\n    concrete.normalMap=asset.resource;
     concrete.normalMapTiling=new pc.Vec2(2.2,3.5);
     concrete.bumpiness=.28;
     facade.normalMap=asset.resource;
@@ -295,7 +304,7 @@ export function createCircuitVisuals(pc, app, track) {
     facade.update();
   });
   const sun = new pc.Entity("Natural daylight");
-  sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,shadowResolution:2048,normalOffsetBias:.04});
+  sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,shadowResolution:mobileRendering?1024:2048,normalOffsetBias:.04});
   sun.setEulerAngles(42,32,0);
   root.addChild(sun);
   app.scene.ambientLight = new pc.Color(.38,.42,.48);
