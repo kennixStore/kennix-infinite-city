@@ -66,10 +66,25 @@ function attachRealVehicle(resource, parent, name) {
   model.setLocalPosition(0, 0, 0);
   parent.addChild(model);
   cloneRaceMaterials(model);
-  const wheelNames = ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"];
-  const wheels = wheelNames.map(name => model.findByName(name)).filter(Boolean);
-  const steering = ["steer_FL", "steer_FR"].map(name => model.findByName(name)).filter(Boolean);
-  return { model, wheels, steering };
+  // Imported vehicle packs use several naming conventions. Discover wheel
+  // nodes by semantic names rather than assuming one exact exporter format.
+  const allNodes = [];
+  const visit = node => {
+    allNodes.push(node);
+    (node.children || []).forEach(visit);
+  };
+  visit(model);
+  const wheelPattern = /(wheel|tyre|tire|rim)/i;
+  const frontPattern = /(front|_fl|_fr|\\bfl\\b|\\bfr\\b|\\b0[12]\\b)/i;
+  const wheels = allNodes.filter(node =>
+    node !== model && wheelPattern.test(node.name || "") &&
+    !/(arch|well|house|shadow)/i.test(node.name || "")
+  );
+  const steering = allNodes.filter(node =>
+    node !== model && /(steer|knuckle|hub_front|front_hub)/i.test(node.name || "")
+  );
+  const frontWheels = wheels.filter(node => frontPattern.test(node.name || ""));
+  return { model, wheels, frontWheels, steering };
 }
 
 export function createCircuitVisuals(pc, app, track) {
@@ -163,7 +178,7 @@ export function createCircuitVehicles(pc, app, track, race) {
   app.root.addChild(parent);
   const vehicles = race.cars.map((car, index) => ({
     car,
-    visual: { root: new pc.Entity("Race vehicle " + (index + 1)), model: null, wheels: [], steering: [] }
+    visual: { root: new pc.Entity("Race vehicle " + (index + 1)), model: null, wheels: [], frontWheels: [], steering: [], wheelSpin: 0, suspensionPhase: index * 0.9 }
   }));
   vehicles.forEach(({ visual }, index) => {
     parent.addChild(visual.root);
@@ -177,6 +192,7 @@ export function createCircuitVehicles(pc, app, track, race) {
       const attached = attachRealVehicle(asset.resource, visual.root, spec.name);
       visual.model = attached.model;
       visual.wheels = attached.wheels;
+      visual.frontWheels = attached.frontWheels;
       visual.steering = attached.steering;
       console.info("KENNIX realistic race vehicle loaded:", spec.name);
     });
@@ -189,13 +205,25 @@ export function updateCircuitVehicles(visuals, race, dt) {
     const surface = sampleCircuit(race.track, car.progress);
     visual.root.setPosition(car.x, surface.y + .04, car.z);
     visual.root.setEulerAngles(0, car.heading * 180 / Math.PI, 0);
-    visual.wheels.forEach((wheel, index) => {
-      wheel.rotateLocal(car.speed * dt * 125, 0, 0);
-      if (index < 2) {
-        const steering = visual.steering[index];
-        if (steering) steering.setLocalEulerAngles(0, clamp(car.steering || 0, -.45, .45) * 180 / Math.PI, 0);
-      }
+    // Wheel spin is distance/speed based, so it remains frame-rate independent.
+    visual.wheelSpin = (visual.wheelSpin || 0) + car.speed * dt * 34;
+    const steerDegrees = clamp(car.steering || 0, -.48, .48) * 180 / Math.PI;
+    visual.wheels.forEach(wheel => {
+      const isFront = visual.frontWheels.includes(wheel);
+      const localSteer = isFront && visual.steering.length === 0 ? steerDegrees : 0;
+      wheel.setLocalEulerAngles(visual.wheelSpin * 180 / Math.PI, localSteer, 0);
     });
+    visual.steering.forEach((pivot, index) => {
+      if (index < 2) pivot.setLocalEulerAngles(0, steerDegrees, 0);
+    });
+    // Subtle chassis weight transfer: body settles under acceleration and
+    // leans under lateral load without moving the wheel contact points.
+    if (visual.model) {
+      const lateralLoad = clamp((car.lateralVelocity || 0) * 0.018, -.045, .045);
+      const speedBob = Math.sin((visual.wheelSpin || 0) * .035 + visual.suspensionPhase) * .008;
+      visual.model.setLocalPosition(0, speedBob, 0);
+      visual.model.setLocalEulerAngles(0, 180, lateralLoad * 180 / Math.PI);
+    }
   });
 }
 
