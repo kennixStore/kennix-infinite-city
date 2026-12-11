@@ -72,6 +72,8 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
       const unregister = onStaticCollider({ minX: section.x + 120, maxX: section.x + 370, minZ: section.z - 380, maxZ: section.z + 380, kind: "water" });
       if (typeof unregister === "function") unregisterStatic.push(unregister);
     }
+    const mountain = material(pc, [0.19, 0.25, 0.23], 1);
+    disposableMaterials.push(mountain);
     const dockWood = material(pc, [0.28, 0.18, 0.11], 0.9);
     const boathouseWall = material(pc, [0.43, 0.38, 0.29], 0.94);
     disposableMaterials.push(dockWood, boathouseWall);
@@ -90,8 +92,6 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
     const shore = material(pc, [0.53, 0.48, 0.34], 0.98);
     disposableMaterials.push(shore);
     addBox(pc, root, "Waterfront sandy bank", { x: 118, y: -0.04, z: 0 }, { x: 16, y: 0.18, z: 760 }, shore);
-    const mountain = material(pc, [0.19, 0.25, 0.23], 1);
-    disposableMaterials.push(mountain);
     for (let i = 0; i < 9; i++) {
       const z = -330 + i * 82;
       const hill = addBox(pc, root, "Distant lakeside mountain", { x: 390 + random() * 70, y: 17 + random() * 22, z }, { x: 115 + random() * 55, y: 42 + random() * 45, z: 120 }, mountain, "sphere");
