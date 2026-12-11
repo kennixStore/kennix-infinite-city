@@ -57,10 +57,10 @@ export function createWorldDistrictSection({ pc, app, section }) {
 
   if (section.kind === "lakeside") {
     // A broad connector joins the city edge to the north-south waterfront road.
-    addBox(pc, root, "Lakeside connector ground", { x: -250, y: -0.46, z: 0 }, { x: 500, y: 0.7, z: 760 }, earth);
-    addBox(pc, root, "City to lakeside connector asphalt", { x: -250, y: -0.035, z: 0 }, { x: 500, y: 0.16, z: 13 }, asphalt);
-    for (const side of [-1, 1]) addBox(pc, root, "Connector road shoulder", { x: -250, y: 0.015, z: side * 8.2 }, { x: 500, y: 0.12, z: 3.4 }, shoulder);
-    for (let x = -490; x <= -10; x += 13) addBox(pc, root, "Connector centre dash", { x, y: 0.055, z: 0 }, { x: 6.2, y: 0.025, z: 0.14 }, lanePaint);
+    addBox(pc, root, "Lakeside connector ground", { x: -190, y: -0.46, z: 0 }, { x: 700, y: 0.7, z: 760 }, earth);
+    addBox(pc, root, "City to lakeside connector asphalt", { x: -190, y: -0.035, z: 0 }, { x: 620, y: 0.16, z: 13 }, asphalt);
+    for (const side of [-1, 1]) addBox(pc, root, "Connector road shoulder", { x: -190, y: 0.015, z: side * 8.2 }, { x: 620, y: 0.12, z: 3.4 }, shoulder);
+    for (let x = -490; x <= 110; x += 13) addBox(pc, root, "Connector centre dash", { x, y: 0.055, z: 0 }, { x: 6.2, y: 0.025, z: 0.14 }, lanePaint);
     const water = material(pc, [0.035, 0.22, 0.31], 0.12);
     water.metalness = 0.18;
     water.update();
