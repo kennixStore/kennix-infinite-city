@@ -1301,6 +1301,28 @@ sun.addComponent("light", {
 sun.setEulerAngles(48, 32, 0);
 app.root.addChild(sun);
 
+// Apply the selected preset to both render resolution and the live shadow
+// light. This makes the in-game Graphics switch affect real GPU workload,
+// rather than changing pixel ratio alone.
+function applyGraphicsQuality(quality) {
+  const performance = quality === "performance";
+  const pixelCap = mobileDevice
+    ? (performance ? 1 : 1.25)
+    : (performance ? 1 : 1.5);
+  app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, pixelCap);
+  if (sun.light) {
+    sun.light.shadowResolution = mobileDevice
+      ? (performance ? 768 : 1024)
+      : (performance ? 1024 : 2048);
+    sun.light.shadowDistance = mobileDevice
+      ? (performance ? 90 : 115)
+      : (performance ? 125 : 175);
+    sun.light.numCascades = performance ? 1 : (mobileDevice ? 1 : 2);
+  }
+  app.resizeCanvas();
+}
+applyGraphicsQuality(initialGraphicsQuality);
+
 // A restrained cool fill light keeps shaded vehicle sides and building faces
 // readable without flattening the warm afternoon key light.
 const skyFill = new pc.Entity("Sky fill light");
@@ -3233,9 +3255,7 @@ mainMenu.addEventListener("click",event=>{
  }else if(action==="quality"){
   const next=(localStorage.getItem("kxic-quality")||initialGraphicsQuality)==="balanced"?"performance":"balanced";
   localStorage.setItem("kxic-quality",next);
-  const pixelCap=mobileDevice?(next==="performance"?1:1.25):(next==="performance"?1:1.5);
-  app.graphicsDevice.maxPixelRatio=Math.min(window.devicePixelRatio||1,pixelCap);
-  app.resizeCanvas();
+  applyGraphicsQuality(next);
   actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
  }else if(action==="back"){showMainMenu()}
  else if(action==="explore"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-drive").click()}
