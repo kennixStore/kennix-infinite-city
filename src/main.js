@@ -2,6 +2,7 @@ import * as pc from "playcanvas";
 import "./style.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
+import { startRoomVoice } from "./voice-chat.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot } from "./racing-core.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, destroyCircuitScene } from "./racing-scene.js";
 
@@ -1352,6 +1353,33 @@ for (const side of [-1, 1]) {
 }
 block("Rear spoiler", [0, 1.28, 1.75], [2.0, 0.09, 0.32], mats.metal, car);
 
+// Procedural driver cockpit for the in-car camera.
+const cockpitRoot = new pc.Entity("Driver cockpit");
+car.addChild(cockpitRoot);
+const cockpitDark = makeMat([0.025,0.033,0.042],.28,.42);
+const cockpitLeather = makeMat([0.075,0.052,0.038],.12,.62);
+const cockpitMetal = makeMat([.32,.36,.4],.82,.24);
+const cockpitScreen = makeMat([.018,.12,.15],.35,.22);
+cockpitScreen.emissive=new pc.Color(.015,.12,.15);cockpitScreen.update();
+block("Dashboard upper",[0,1.03,-.82],[1.72,.22,.56],cockpitDark,cockpitRoot);
+block("Dashboard lower",[0,.88,-.72],[1.52,.16,.42],cockpitLeather,cockpitRoot);
+block("Digital instrument display",[0,.99,-1.105],[.54,.2,.025],cockpitScreen,cockpitRoot);
+block("Centre infotainment display",[0,1.02,-.93],[.38,.25,.035],cockpitScreen,cockpitRoot);
+block("Centre console",[0,.62,-.22],[.48,.2,.9],cockpitDark,cockpitRoot);
+block("Driver seat cushion",[-.48,.48,.35],[.72,.2,.85],cockpitLeather,cockpitRoot);
+block("Driver seat back",[-.48,.94,.7],[.72,.92,.2],cockpitLeather,cockpitRoot);
+block("Passenger seat cushion",[.48,.48,.35],[.72,.2,.85],cockpitLeather,cockpitRoot);
+block("Passenger seat back",[.48,.94,.7],[.72,.92,.2],cockpitLeather,cockpitRoot);
+const cockpitWheel=new pc.Entity("Cockpit steering assembly");
+cockpitWheel.setLocalPosition(-.48,.98,-.57);cockpitRoot.addChild(cockpitWheel);
+const wheelRim=new pc.Entity("Steering wheel rim");
+wheelRim.addComponent("render",{type:"torus",material:cockpitDark});
+wheelRim.setLocalScale(.36,.36,.075);wheelRim.setLocalEulerAngles(90,0,0);cockpitWheel.addChild(wheelRim);
+block("Steering wheel hub",[0,0,0],[.15,.15,.09],cockpitMetal,cockpitWheel,"cylinder");
+for(let spoke=0;spoke<3;spoke++){const angle=spoke*Math.PI*2/3;const bar=block("Steering wheel spoke",[Math.sin(angle)*.14,Math.cos(angle)*.14,0],[.045,.29,.055],cockpitMetal,cockpitWheel);bar.setLocalEulerAngles(0,0,-angle*180/Math.PI)}
+const driverHandMaterial=makeMat([.46,.27,.17],0,.82);
+for(const side of [-1,1])block("Driver hand",[side*.27,.04,-.015],[.14,.13,.13],driverHandMaterial,cockpitWheel,"sphere");
+
 block("Front bumper", [0, 0.37, -2.13], [1.95, 0.2, 0.18], mats.trim, car);
 block("Rear bumper", [0, 0.37, 2.13], [1.95, 0.2, 0.18], mats.trim, car);
 for (const x of [-0.68, 0.68]) {
@@ -2005,7 +2033,7 @@ let selectedVehicle=vehicleCatalog.find(v=>v.id===savedGarage.vehicle&&v.owned)|
 let selectedPaint=Array.isArray(savedGarage.paint)?savedGarage.paint:selectedVehicle.paint;
 // Migrate the original near-black starter paint to the new pearl-white default.
 if(selectedVehicle.id==="sport"&&selectedPaint.length===3&&selectedPaint[0]<.08&&selectedPaint[1]<.12&&selectedPaint[2]<.18){selectedPaint=[.92,.93,.95];}
-let cameraMode=localStorage.getItem("kxic-camera")==="close"?"close":"chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);
+let cameraMode=["chase","far","bonnet","cockpit"].includes(localStorage.getItem("kxic-camera"))?localStorage.getItem("kxic-camera"):"chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);
 const garagePaints=[{name:"Pearl White",rgb:[.92,.93,.95]},{name:"Midnight",rgb:[.035,.07,.12]},{name:"Crimson",rgb:[.52,.045,.035]},{name:"Ocean",rgb:[.035,.22,.42]},{name:"Silver",rgb:[.48,.5,.52]},{name:"Gold",rgb:[.55,.34,.08]}];
 const garageRims=[{id:"silver",name:"Machined Silver",rgb:[.48,.52,.56]},{id:"black",name:"Satin Black",rgb:[.055,.065,.075]},{id:"gold",name:"Champagne Gold",rgb:[.58,.39,.16]}];
 let selectedRim=garageRims.some(item=>item.id===savedGarage.rim)?savedGarage.rim:"silver";
@@ -2804,10 +2832,13 @@ const refuelButton=document.createElement("button");refuelButton.className="refu
 let fuel=100;try{fuel=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-fuel")??100)))}catch{}
 let lastFuelSaved=Math.floor(fuel);
 refuelButton.addEventListener("click",()=>{if(fuel<99.5){fuel=100;lastFuelSaved=100;try{localStorage.setItem("kxic-fuel","100")}catch{}fuelLabel.textContent="FUEL 100%";refuelButton.textContent="TANK FULL"}});
-const utilityBar=document.createElement("div");utilityBar.className="utility-bar";utilityBar.innerHTML='<button id="garage-open">GARAGE</button><button id="camera-toggle">VIEW: FOLLOW CAR</button><button id="audio-toggle">SOUND: OFF</button><button id="horn-button">HORN</button><button id="pause-toggle">PAUSE</button>';document.querySelector("#game-stage").appendChild(utilityBar);
+const utilityBar=document.createElement("div");utilityBar.className="utility-bar";utilityBar.innerHTML='<button id="garage-open">GARAGE</button><button id="camera-toggle">VIEW: FOLLOW</button><button id="audio-toggle">SOUND: OFF</button><button id="horn-button">HORN</button><button id="pause-toggle">PAUSE</button>';document.querySelector("#game-stage").appendChild(utilityBar);
 utilityBar.querySelector("#garage-open").addEventListener("click",()=>showGarage("CITY GARAGE","Select a vehicle, choose paint and repair damage."));
 utilityBar.querySelector("#pause-toggle").addEventListener("click",()=>gamePaused?hideGarage():showGarage("PAUSED","Take a break or return to the garage."));
-utilityBar.querySelector("#camera-toggle").addEventListener("click",e=>{cameraMode=cameraMode==="chase"?"close":"chase";e.currentTarget.textContent=cameraMode==="chase"?"VIEW: FOLLOW CAR":"VIEW: CLOSE CAR"});
+function cameraModeLabel(mode){return ({chase:"FOLLOW",far:"FAR",bonnet:"BONNET",cockpit:"COCKPIT"})[mode]||"FOLLOW"}
+function cycleCameraMode(){const modes=["chase","far","bonnet","cockpit"];cameraMode=modes[(modes.indexOf(cameraMode)+1)%modes.length];localStorage.setItem("kxic-camera",cameraMode);utilityBar.querySelector("#camera-toggle").textContent="VIEW: "+cameraModeLabel(cameraMode)}
+utilityBar.querySelector("#camera-toggle").addEventListener("click",cycleCameraMode);
+utilityBar.querySelector("#camera-toggle").textContent="VIEW: "+cameraModeLabel(cameraMode);
 
 // Live open-world minimap with tap-to-set waypoint navigation.
 const mapLandmarks = [
@@ -3265,7 +3296,7 @@ mainMenu.addEventListener("click",event=>{
  }else if(action==="settings"){
   const quality=localStorage.getItem("kxic-quality")||initialGraphicsQuality;
   mainMenu.querySelector("#kx-menu-caption").textContent="GAME SETTINGS";
-  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+(cameraMode==="chase"?"FOLLOW":"CLOSE")+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+quality.toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
+  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+cameraModeLabel(cameraMode)+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+quality.toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
  }else if(action==="sound"){
   try{
    if(!audioEnabled)initialiseVehicleAudio();
@@ -3273,9 +3304,8 @@ mainMenu.addEventListener("click",event=>{
   }catch(error){mainMenu.querySelector("#kx-menu-caption").textContent=error.message||"Audio unavailable";}
   actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+(cameraMode==="chase"?"FOLLOW":"CLOSE")+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+(localStorage.getItem("kxic-quality")||"balanced").toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
  }else if(action==="camera"){
-  cameraMode=cameraMode==="chase"?"close":"chase";
-  actions.querySelector('[data-menu="camera"]').textContent="CAMERA: "+(cameraMode==="chase"?"FOLLOW":"CLOSE");
-  localStorage.setItem("kxic-camera",cameraMode);
+  cycleCameraMode();
+  actions.querySelector('[data-menu="camera"]').textContent="CAMERA: "+cameraModeLabel(cameraMode);
  }else if(action==="steering"){
   setSteeringMode(steeringMode==="arrows"?"wheel":"arrows");
   actions.querySelector('[data-menu="steering"]').textContent="STEERING: "+steeringMode.toUpperCase();
@@ -4093,23 +4123,29 @@ app.on("update", dt => {
   // view as speed increased and make the camera appear to tilt toward the sky.
   // Both selectable views remain outside the vehicle so the player can
   // always see the car. CLOSE is a nearer chase angle, not cockpit view.
-  const closeView=cameraMode==="close";
-  const chaseDistance=closeView?7.6+speedRatio*.8:10.8+speedRatio*2.0;
-  const chaseHeight=closeView?3.35+speedRatio*.25:4.25+speedRatio*.55;
   const headingSin=Math.sin(heading*Math.PI/180),headingCos=Math.cos(heading*Math.PI/180);
-  const camTarget=new pc.Vec3(p.x-headingSin*chaseDistance,p.y+chaseHeight,p.z+headingCos*chaseDistance);
   const camPos=camera.getPosition();
-  const cameraFollowRate=closeView?7.2+speedRatio*1.2:5.8+speedRatio*1.8;
-  camPos.lerp(camPos,camTarget,1-Math.exp(-cameraFollowRate*dt));
+  let targetPosition,targetAim,targetFov=63+speedRatio*4.5,followRate=7;
+  if(cameraMode==="cockpit"){
+    targetPosition=new pc.Vec3(p.x-headingSin*.18,p.y+1.47,p.z-headingCos*.18);
+    targetAim=new pc.Vec3(p.x+headingSin*1.5,p.y+1.38,p.z-headingCos*1.5);
+    targetFov=76;followRate=11;
+    cockpitWheel.setLocalEulerAngles(0,0,-steeringAngle*.72);
+  }else if(cameraMode==="bonnet"){
+    targetPosition=new pc.Vec3(p.x+headingSin*.02,p.y+1.48,p.z-headingCos*1.68);
+    targetAim=new pc.Vec3(p.x+headingSin*2,p.y+1.35,p.z-headingCos*12);
+    targetFov=70;followRate=10;
+  }else{
+    const distance=cameraMode==="far"?16+speedRatio*3:10.8+speedRatio*2;
+    const height=cameraMode==="far"?6.1+speedRatio*.4:4.25+speedRatio*.55;
+    targetPosition=new pc.Vec3(p.x-headingSin*distance,p.y+height,p.z+headingCos*distance);
+    targetAim=new pc.Vec3(p.x+headingSin*(cameraMode==="far"?6:5.2),p.y+1.05,p.z-headingCos*(cameraMode==="far"?6:5.2));
+    followRate=cameraMode==="far"?5.2:6.5;
+  }
+  camPos.lerp(camPos,targetPosition,1-Math.exp(-followRate*dt));
   camera.setPosition(camPos);
-  const targetFov=closeView?61:63+speedRatio*4.5;
-  camera.camera.fov+=(targetFov-camera.camera.fov)*(1-Math.exp(-2.4*dt));
-  cameraAimTarget.set(
-    p.x+headingSin*(closeView?4.2:5.2),
-    p.y+(closeView?.95:1.05),
-    p.z-headingCos*(closeView?4.2:5.2)
-  );
-  smoothedCameraAim.lerp(smoothedCameraAim,cameraAimTarget,1-Math.exp(-7.2*dt));
+  camera.camera.fov+=(targetFov-camera.camera.fov)*(1-Math.exp(-2.8*dt));
+  smoothedCameraAim.lerp(smoothedCameraAim,targetAim,1-Math.exp(-8*dt));
   camera.lookAt(smoothedCameraAim);
 
   if (speedValue) speedValue.textContent = Math.round(Math.abs(speed) * 3.6).toString().padStart(3, "0");
