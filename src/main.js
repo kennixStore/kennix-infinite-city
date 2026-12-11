@@ -284,8 +284,9 @@ function block(name, pos, size, mat, parent = app.root, shape = "box") {
   return e;
 }
 
-function addDriverHands(parent, skinMaterial, sleeveMaterial) {
+function addDriverHands(parent, skinMaterial, sleeveMaterial, rigScale=1) {
   const rig = new pc.Entity("Driver hands and forearms");
+  rig.setLocalScale(rigScale,rigScale,rigScale);
   parent.addChild(rig);
   for (const side of [-1, 1]) {
     const forearm = block("Driver forearm", [side*.225,-.105,.065], [.085,.25,.085], sleeveMaterial, rig, "cylinder");
@@ -2521,7 +2522,7 @@ function loadImportedVehicleModels(){
    model.importedSteeringWheel=imported.findByName("steering_wheel")||imported.findByName("steering");
    if(model.importedSteeringWheel){
     const driverSkin=makeMat([.36,.19,.12],0,.88),driverSleeves=makeMat([.045,.055,.07],.04,.78);
-    model.importedSteeringHands=addDriverHands(model.importedSteeringWheel,driverSkin,driverSleeves);
+    model.importedSteeringHands=addDriverHands(model.importedSteeringWheel,driverSkin,driverSleeves,4.5);
     const importedTrim=makeMat([.035,.043,.05],.18,.72);
     const importedLeather=makeMat([.065,.07,.078],.08,.82);
     const importedChrome=makeMat([.34,.39,.43],.82,.22);
