@@ -62,7 +62,7 @@ function attachRealVehicle(resource, parent, name) {
   // tevy vehicle assets are authored at real-world scale, Y-up, front +Z.
   // The race chassis uses the same front-facing convention as the original rig.
   model.setLocalScale(1, 1, 1);
-  model.setLocalEulerAngles(0, 180, 0);
+  // Bundled GLBs face local +Z, the same forward axis used by the race core.
   model.setLocalPosition(0, 0, 0);
   parent.addChild(model);
   cloneRaceMaterials(model);
@@ -74,17 +74,14 @@ function attachRealVehicle(resource, parent, name) {
     (node.children || []).forEach(visit);
   };
   visit(model);
-  const wheelPattern = /(wheel|tyre|tire|rim)/i;
-  const frontPattern = /(front|_fl|_fr|\\bfl\\b|\\bfr\\b|\\b0[12]\\b)/i;
+  // GLB hierarchy has one parent node per complete wheel assembly.
+  // Keep trim/alloy meshes as children so each assembly rotates as one unit.
   const wheels = allNodes.filter(node =>
-    node !== model && wheelPattern.test(node.name || "") &&
-    !/(arch|well|house|shadow)/i.test(node.name || "")
+    node !== model && /^wheel[-_]/i.test(node.name || "") &&
+    !/\//.test(node.name || "")
   );
-  const steering = allNodes.filter(node =>
-    node !== model && /(steer|knuckle|hub_front|front_hub)/i.test(node.name || "")
-  );
-  const frontWheels = wheels.filter(node => frontPattern.test(node.name || ""));
-  return { model, wheels, frontWheels, steering };
+  const frontWheels = wheels.filter(node => /front/i.test(node.name || ""));
+  return { model, wheels, frontWheels };
 }
 
 export function createCircuitVisuals(pc, app, track) {
@@ -100,11 +97,42 @@ export function createCircuitVisuals(pc, app, track) {
   const foliage = makeMaterial(pc,[.12,.20,.11],0,8);
   const soil = makeMaterial(pc,[.29,.24,.17],0,7);
   const sun = new pc.Entity("Natural daylight");
-  sun.addComponent("light",{type:"directional",color:new pc.Color(.96,.93,.85),intensity:1.35,castShadows:true});
-  sun.setEulerAngles(48,28,0);
+  sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,shadowResolution:2048,normalOffsetBias:.04});
+  sun.setEulerAngles(42,32,0);
   root.addChild(sun);
-  app.scene.ambientLight = new pc.Color(.34,.36,.38);
+  app.scene.ambientLight = new pc.Color(.38,.42,.48);
+  app.scene.fog.type = pc.FOG_LINEAR;
+  app.scene.fog.color = new pc.Color(.57,.66,.73);
+  app.scene.fog.start = 170;
+  app.scene.fog.end = 620;
   const points = track.samples;
+  // Procedural atmospheric sky: a soft horizon gradient, not a flat empty void.
+  const skyCanvas = document.createElement("canvas");
+  skyCanvas.width = 512; skyCanvas.height = 256;
+  const skyContext = skyCanvas.getContext("2d");
+  const skyGradient = skyContext.createLinearGradient(0,0,0,256);
+  skyGradient.addColorStop(0,"#52718e");
+  skyGradient.addColorStop(.48,"#a8bdc8");
+  skyGradient.addColorStop(.82,"#e5c7a2");
+  skyGradient.addColorStop(1,"#a2a99c");
+  skyContext.fillStyle = skyGradient; skyContext.fillRect(0,0,512,256);
+  const skyTexture = new pc.Texture(app.graphicsDevice,{width:512,height:256,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
+  skyTexture.name = "KENNIX race atmospheric sky";
+  skyTexture.setSource(skyCanvas);
+  const skyMaterial = new pc.StandardMaterial();
+  skyMaterial.diffuse = new pc.Color(1,1,1);
+  skyMaterial.emissive = new pc.Color(.8,.86,.92);
+  skyMaterial.emissiveMap = skyTexture;
+  skyMaterial.emissiveIntensity = .82;
+  skyMaterial.cull = pc.CULLFACE_FRONT;
+  skyMaterial.depthWrite = false;
+  skyMaterial.update();
+  const sky = new pc.Entity("Race atmospheric sky");
+  sky.addComponent("render",{type:"sphere",material:skyMaterial});
+  const skyCenter = points.reduce((center,p)=>({x:center.x+p.x/points.length,z:center.z+p.z/points.length}),{x:0,z:0});
+  sky.setPosition(skyCenter.x,0,skyCenter.z);
+  sky.setLocalScale(1400,1400,1400);
+  root.addChild(sky);
   // Build a continuous-looking road from short overlapping, individually
   // aligned segments. This avoids requiring a runtime mesh-generation plugin.
   for(let i=0;i<points.length;i++){
@@ -178,7 +206,7 @@ export function createCircuitVehicles(pc, app, track, race) {
   app.root.addChild(parent);
   const vehicles = race.cars.map((car, index) => ({
     car,
-    visual: { root: new pc.Entity("Race vehicle " + (index + 1)), model: null, wheels: [], frontWheels: [], steering: [], wheelSpin: 0, suspensionPhase: index * 0.9 }
+    visual: { root: new pc.Entity("Race vehicle " + (index + 1)), model: null, wheels: [], frontWheels: [], wheelSpin: 0 }
   }));
   vehicles.forEach(({ visual }, index) => {
     parent.addChild(visual.root);
@@ -193,7 +221,6 @@ export function createCircuitVehicles(pc, app, track, race) {
       visual.model = attached.model;
       visual.wheels = attached.wheels;
       visual.frontWheels = attached.frontWheels;
-      visual.steering = attached.steering;
       console.info("KENNIX realistic race vehicle loaded:", spec.name);
     });
   });
@@ -210,20 +237,12 @@ export function updateCircuitVehicles(visuals, race, dt) {
     const steerDegrees = clamp(car.steering || 0, -.48, .48) * 180 / Math.PI;
     visual.wheels.forEach(wheel => {
       const isFront = visual.frontWheels.includes(wheel);
-      const localSteer = isFront && visual.steering.length === 0 ? steerDegrees : 0;
-      wheel.setLocalEulerAngles(visual.wheelSpin * 180 / Math.PI, localSteer, 0);
+      wheel.setLocalEulerAngles(
+        visual.wheelSpin * 180 / Math.PI,
+        isFront ? steerDegrees : 0,
+        0
+      );
     });
-    visual.steering.forEach((pivot, index) => {
-      if (index < 2) pivot.setLocalEulerAngles(0, steerDegrees, 0);
-    });
-    // Subtle chassis weight transfer: body settles under acceleration and
-    // leans under lateral load without moving the wheel contact points.
-    if (visual.model) {
-      const lateralLoad = clamp((car.lateralVelocity || 0) * 0.018, -.045, .045);
-      const speedBob = Math.sin((visual.wheelSpin || 0) * .035 + visual.suspensionPhase) * .008;
-      visual.model.setLocalPosition(0, speedBob, 0);
-      visual.model.setLocalEulerAngles(0, 180, lateralLoad * 180 / Math.PI);
-    }
   });
 }
 
