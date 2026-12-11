@@ -84,11 +84,11 @@ gameStageObserver.observe(gameStage);
 window.addEventListener("resize",resizeGameCanvas,{passive:true});
 window.addEventListener("orientationchange",()=>setTimeout(resizeGameCanvas,180),{passive:true});
 requestAnimationFrame(resizeGameCanvas);
-app.scene.ambientLight = new pc.Color(0.52, 0.55, 0.59);
+app.scene.ambientLight = new pc.Color(0.58, 0.62, 0.68);
 // PlayCanvas 2.x stores fog parameters in a read-only FogParams object.
 // Configure its fields rather than assigning the old Engine 1 scene setters.
 app.scene.fog.type = pc.FOG_LINEAR;
-app.scene.fog.color = new pc.Color(0.62, 0.72, 0.82);
+app.scene.fog.color = new pc.Color(0.66, 0.78, 0.9);
 app.scene.fog.start = 185;
 app.scene.fog.end = 700;
 
@@ -102,21 +102,21 @@ const makeMat = (rgb, metalness = 0, roughness = 0.65) => {
 };
 
 const mats = {
-  ground: makeMat([0.12, 0.22, 0.13]),
+  ground: makeMat([0.16, 0.29, 0.12]),
   asphalt: makeMat([0.19, 0.20, 0.21]),
-  concrete: makeMat([0.46, 0.45, 0.40]),
-  curb: makeMat([0.52, 0.53, 0.49]),
-  paint: makeMat([0.92, 0.78, 0.35]),
+  concrete: makeMat([0.49, 0.49, 0.46]),
+  curb: makeMat([0.59, 0.6, 0.55]),
+  paint: makeMat([1, 0.82, 0.28]),
   white: makeMat([0.88, 0.88, 0.82]),
   glass: makeMat([0.055, 0.13, 0.2], 0.35, 0.2),
   windowLit: makeMat([0.72, 0.58, 0.32]),
   dark: makeMat([0.025, 0.03, 0.04]),
   metal: makeMat([0.25, 0.29, 0.32], 0.75, 0.25),
-  tree: makeMat([0.08, 0.25, 0.15]),
+  tree: makeMat([0.09, 0.34, 0.12]),
   trunk: makeMat([0.25, 0.15, 0.09]),
   body: makeMat([0.035, 0.07, 0.12], 0.82, 0.18),
   trim: makeMat([0.012, 0.016, 0.02], 0.3, 0.25),
-  red: makeMat([0.65, 0.025, 0.018]),
+  red: makeMat([0.82, 0.035, 0.02]),
   headlight: makeMat([0.85, 0.83, 0.62])
 };
 // Architectural glazing uses a polished clear-coat finish so window panes
