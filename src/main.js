@@ -4196,9 +4196,14 @@ app.on("update", dt => {
     const dx = npcPos.x - p.x;
     const dz = npcPos.z - p.z;
     if (npc.hitCooldown === 0 && Math.abs(dx) < 1.65 && Math.abs(dz) < 3.05) {
+      const collisionSpeed=Math.abs(speed-npc.currentSpeed);
       speed *= 0.32;
-      if(audioEnabled&&audioContext)playImpactSound(clamp(Math.abs(speed)/35,0,1));
-      damage=Math.min(100,damage+8);try{localStorage.setItem("kxic-damage",String(damage))}catch{}refreshVehicleDamage();refreshGarage();
+      if(audioEnabled&&audioContext)playImpactSound(clamp(collisionSpeed/35,0,1));
+      // Damage scales with relative closing speed, not a fixed penalty for
+      // every light touch. Severe impacts visibly affect the car's condition.
+      damage=clamp(damage+Math.min(18,2+collisionSpeed*.42),0,100);
+      try{localStorage.setItem("kxic-damage",String(damage))}catch{}
+      refreshVehicleDamage();refreshGarage();
       lateralSpeed += dx >= 0 ? -1.8 : 1.8;
       heading += dx >= 0 ? -4 : 4;
       npc.currentSpeed *= 0.25;
