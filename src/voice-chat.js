@@ -196,7 +196,7 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
     if (roster.length > 5) say("Voice room limit: first five drivers are connected to voice.");
   }
 
-  channel.on("broadcast", { event: "voice_signal" }, async ({ payload }) => {
+  const voiceSignalHandler = async ({ payload }) => {
     if (stopped || !payload || payload.to !== userId || !payload.from || payload.from === userId) return;
     const peerId = String(payload.from).slice(0, 64);
     const state = makePeer(peerId);
@@ -227,11 +227,12 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
     } catch (error) {
       say("Voice setup issue: " + error.message);
     }
-  });
-
-  channel.on("presence", { event: "sync" }, () => {
+  };
+  const presenceSyncHandler = () => {
     reconcile(channel.presenceState()).catch(error => say(error.message));
-  });
+  };
+  channel.on("broadcast", { event: "voice_signal" }, voiceSignalHandler);
+  channel.on("presence", { event: "sync" }, presenceSyncHandler);
   await reconcile(channel.presenceState());
   say("Microphone enabled • connecting to room drivers.");
 
@@ -252,6 +253,8 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
     async stop() {
       if (stopped) return;
       say("Voice chat ended.");
+      channel.off("broadcast", { event: "voice_signal" });
+      channel.off("presence", { event: "sync" });
       for (const [id, state] of peers) disposePeer(id, state);
       peers.clear();
       stopped = true;
