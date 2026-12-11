@@ -3194,7 +3194,9 @@ const mapLandmarks = [
   { id: "centre", name: "NOVA CENTRE", x: 0, z: 0 },
   { id: "market", name: "MARKET QUARTER", x: 90, z: -125 },
   { id: "waterfront", name: "WATERFRONT", x: 55, z: -225 },
-  { id: "industrial", name: "INDUSTRIAL EDGE", x: -135, z: 215 }
+  { id: "industrial", name: "INDUSTRIAL EDGE", x: -135, z: 215 },
+  { id: "countryside", name: "COUNTRYSIDE", x: 0, z: -650 },
+  { id: "lakeside", name: "LAKESIDE DISTRICT", x: 650, z: 0 }
 ];
 let navigationTarget = null;
 const miniMapPanel = document.createElement("section");
@@ -3209,6 +3211,8 @@ miniMapPanel.innerHTML = `
     <option value="market">MARKET QUARTER</option>
     <option value="waterfront">WATERFRONT</option>
     <option value="industrial">INDUSTRIAL EDGE</option>
+    <option value="countryside">COUNTRYSIDE</option>
+    <option value="lakeside">LAKESIDE DISTRICT</option>
   </select>`;
 document.querySelector("#game-stage").appendChild(miniMapPanel);
 const cityDiscoveryLabel=document.createElement("div");
@@ -3235,11 +3239,11 @@ const miniMapContext = miniMapCanvas.getContext("2d");
 const mapPositionLabel = miniMapPanel.querySelector("#map-position");
 const mapDistanceLabel = miniMapPanel.querySelector("#map-distance");
 const mapScale = 0.72;
-const mapRoadXs = [-120, -60, 0, 60, 120];
-const mapRoadZs = [-210, -140, -43, 39, 140, 210];
+const mapRoadXs = [-120, -60, 0, 60, 120, 650];
+const mapRoadZs = [-650, -210, -140, -43, 0, 39, 140, 210];
 const nearestRoad = (values, value) => values.reduce((best, item) => Math.abs(item-value)<Math.abs(best-value)?item:best, values[0]);
 function setNavigationTarget(target) {
-  navigationTarget = target ? { x: clamp(target.x, -158, 158), z: clamp(target.z, -258, 258), name: target.name || "CUSTOM WAYPOINT" } : null;
+  navigationTarget = target ? { x: clamp(target.x, -1000, 1000), z: clamp(target.z, -1000, 1000), name: target.name || "CUSTOM WAYPOINT" } : null;
   mapDistanceLabel.textContent = navigationTarget ? navigationTarget.name + " • ROUTE SET" : "TAP MAP TO NAVIGATE";
 }
 miniMapCanvas.addEventListener("pointerdown", event => {
@@ -3289,6 +3293,13 @@ function drawMiniMap() {
     ctx.strokeStyle="#394954";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
     ctx.strokeStyle="#71818a";
   }
+
+  // The arterial continues beyond downtown into the streamed countryside and lakeside districts.
+  const drawRoad=(x1,z1,x2,z2,width=13)=>{const a=point(x1,z1),b=point(x2,z2);ctx.strokeStyle="#71818a";ctx.lineWidth=width*mapScale;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.strokeStyle="#394954";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();};
+  drawRoad(0,-270,0,-1030);
+  drawRoad(150,0,650,0);
+  drawRoad(650,-380,650,380);
+  const lakePoint=point(895,0);ctx.fillStyle="#164b60";ctx.fillRect(lakePoint[0]-125*mapScale,lakePoint[1]-380*mapScale,250*mapScale,760*mapScale);
 
   // Named landmarks are visible when they are inside the current map window.
   for(const place of mapLandmarks){
@@ -4150,7 +4161,7 @@ app.on("update", dt => {
     }
     return false;
   };
-  const boundedX=clamp(nextX,-158,158),boundedZ=clamp(nextZ,-258,258);
+  const boundedX=clamp(nextX,-158,1050),boundedZ=clamp(nextZ,-1030,258);
   const hitsTree=(x,z)=>destructibleTreeColliders.some(tree=>{
     if(tree.broken)return false;
     const dx=x-tree.x,dz=z-tree.z;
