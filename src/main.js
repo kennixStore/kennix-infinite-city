@@ -58,8 +58,8 @@ const savedGraphicsQuality = localStorage.getItem("kxic-quality");
 const initialGraphicsQuality = savedGraphicsQuality ||
   (lowEndMobile ? "performance" : "balanced");
 const performanceGraphics = initialGraphicsQuality === "performance";
-const mobilePixelRatioCap = performanceGraphics ? 1 : 1.25;
-const desktopPixelRatioCap = performanceGraphics ? 1 : 1.5;
+const mobilePixelRatioCap = performanceGraphics ? 1 : 1.35;
+const desktopPixelRatioCap = performanceGraphics ? 1 : 1.75;
 const app = new pc.Application(canvas, {
   graphicsDeviceOptions: { antialias: !lowEndMobile, alpha: false },
   mouse: new pc.Mouse(canvas),
@@ -257,7 +257,7 @@ function loadPbrTexture(url, apply){
     apply(texture);
   });
 }
-loadPbrTexture("/textures/pbr/road_Color.jpg",texture=>{
+loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/road_Color.jpg",texture=>{
   mats.asphalt.diffuseMap=texture;
   mats.asphalt.diffuseMapTiling=new pc.Vec2(4,88);
   // Slightly damp asphalt finish: tighter highlights catch headlights and street lamps.
@@ -265,20 +265,20 @@ loadPbrTexture("/textures/pbr/road_Color.jpg",texture=>{
   mats.asphalt.shininess=20;
   mats.asphalt.update();
 });
-loadPbrTexture("/textures/pbr/road_NormalGL.jpg",texture=>{
+loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/road_NormalGL.jpg",texture=>{
   mats.asphalt.normalMap=texture;
   mats.asphalt.normalMapTiling=new pc.Vec2(4,88);
   mats.asphalt.bumpiness=.42;
   mats.asphalt.update();
 });
-loadPbrTexture("/textures/pbr/concrete_Color.jpg",texture=>{
+loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/concrete_Color.jpg",texture=>{
   mats.concrete.diffuseMap=texture;
   mats.concrete.diffuseMapTiling=new pc.Vec2(3,68);
   mats.concrete.metalness=0;
   mats.concrete.shininess=8;
   mats.concrete.update();
 });
-loadPbrTexture("/textures/pbr/concrete_NormalGL.jpg",texture=>{
+loadPbrTexture(`${import.meta.env.BASE_URL}textures/pbr/concrete_NormalGL.jpg",texture=>{
   mats.concrete.normalMap=texture;
   mats.concrete.normalMapTiling=new pc.Vec2(3,68);
   mats.concrete.bumpiness=.28;
@@ -1343,19 +1343,19 @@ app.root.addChild(sun);
 // light. This makes the in-game Graphics switch affect real GPU workload,
 // rather than changing pixel ratio alone.
 function applyGraphicsQuality(quality) {
-  const performance = quality === "performance";
+  const preset = quality === "performance" ? "performance" : quality === "high" ? "high" : "balanced";
   const pixelCap = mobileDevice
-    ? (performance ? 1 : 1.25)
-    : (performance ? 1 : 1.5);
+    ? (preset === "performance" ? 1 : preset === "high" ? 1.5 : 1.35)
+    : (preset === "performance" ? 1 : preset === "high" ? 2 : 1.75);
   app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, pixelCap);
   if (sun.light) {
     sun.light.shadowResolution = mobileDevice
-      ? (performance ? 768 : 1024)
-      : (performance ? 1024 : 2048);
+      ? (preset === "performance" ? 768 : preset === "high" ? 1536 : 1024)
+      : (preset === "performance" ? 1024 : preset === "high" ? 3072 : 2048);
     sun.light.shadowDistance = mobileDevice
-      ? (performance ? 90 : 115)
-      : (performance ? 125 : 175);
-    sun.light.numCascades = performance ? 1 : (mobileDevice ? 1 : 2);
+      ? (preset === "performance" ? 90 : preset === "high" ? 145 : 115)
+      : (preset === "performance" ? 125 : preset === "high" ? 220 : 175);
+    sun.light.numCascades = preset === "high" && !mobileDevice ? 3 : preset === "performance" || mobileDevice ? 1 : 2;
   }
   app.resizeCanvas();
 }
@@ -3720,7 +3720,8 @@ mainMenu.addEventListener("click",event=>{
   actions.querySelector('[data-menu="steering"]').textContent="STEERING: "+steeringMode.toUpperCase();
   localStorage.setItem("kxic-steering",steeringMode);
  }else if(action==="quality"){
-  const next=(localStorage.getItem("kxic-quality")||initialGraphicsQuality)==="balanced"?"performance":"balanced";
+  const current=localStorage.getItem("kxic-quality")||initialGraphicsQuality;
+   const next=current==="balanced"?"high":current==="high"?"performance":"balanced";
   localStorage.setItem("kxic-quality",next);
   applyGraphicsQuality(next);
   actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
@@ -4797,7 +4798,7 @@ function loadParkedVehicleModels(){
   const files={sport:"sport-coupe.glb",sedan:"sedan.glb",suv:"suv.glb"};
   for(const request of parkedVehicleRequests){
     const filename=files[request.modelType]||files.sedan;
-    app.assets.loadFromUrl("/models/vehicles/"+filename,"container",(error,asset)=>{
+    app.assets.loadFromUrl(`${import.meta.env.BASE_URL}models/vehicles/`${import.meta.env.BASE_URL}models/vehicles/${filename}`,"container",(error,asset)=>{
       if(error||!asset?.resource){console.warn("Parked GLB unavailable:",filename,error);return;}
       const model=asset.resource.instantiateRenderEntity();
       model.name="Imported parked "+request.modelType;
