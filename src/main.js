@@ -3580,12 +3580,27 @@ function updateDrivingCamera(position, headingRadians, forwardSign, speedRatio, 
   const forwardX=Math.sin(headingRadians),forwardZ=forwardSign*Math.cos(headingRadians);
   const backX=-forwardX,backZ=-forwardZ;
   const cameraPosition=camera.getPosition();
-  let targetPosition,targetAim,targetFov=63+speedRatio*4.5,followRate=6.5;
+  let targetPosition,targetAim,targetFov=63+speedRatio*4.5,followRate=6.5,aimRate=8;
   if(cameraMode==="cockpit"){
+    // Place the camera at driver eye height, just behind the steering rim.
+    // The anchor comes from the active vehicle's real steering-wheel transform,
+    // so imported cars and the procedural fallback share the same view logic.
     const anchor=steeringAnchor||new pc.Vec3(position.x+(forwardSign<0?-.43:.4),position.y+.98,position.z);
-    targetPosition=new pc.Vec3(anchor.x-backX*.0+backX*.42,anchor.y+.48,anchor.z+backZ*.42);
-    targetAim=new pc.Vec3(anchor.x+forwardX*1.8,anchor.y+.13,anchor.z+forwardZ*1.8);
-    targetFov=76;followRate=12;
+    const steerLook=clamp(steeringAngle/32,-1,1);
+    const headBob=clamp(bodyPitch*.16,-.035,.035);
+    targetPosition=new pc.Vec3(
+      anchor.x+backX*.29-forwardX*steerLook*.035,
+      anchor.y+.235+headBob,
+      anchor.z+backZ*.29-forwardZ*steerLook*.035
+    );
+    // Keep the wheel and upper dashboard in the lower field of view while
+    // looking far enough down the road to judge braking points and corners.
+    targetAim=new pc.Vec3(
+      anchor.x+forwardX*4.2+steerLook*.24,
+      anchor.y-.075,
+      anchor.z+forwardZ*4.2
+    );
+    targetFov=68+speedRatio*2.5;followRate=15;aimRate=11;
   }else if(cameraMode==="bonnet"){
     targetPosition=new pc.Vec3(position.x+forwardX*1.18,position.y+1.38,position.z+forwardZ*1.18);
     targetAim=new pc.Vec3(position.x+forwardX*12,position.y+1.22,position.z+forwardZ*12);
@@ -3599,8 +3614,8 @@ function updateDrivingCamera(position, headingRadians, forwardSign, speedRatio, 
   }
   cameraPosition.lerp(cameraPosition,targetPosition,1-Math.exp(-followRate*dt));
   camera.setPosition(cameraPosition);
-  camera.camera.fov+=(targetFov-camera.camera.fov)*(1-Math.exp(-2.8*dt));
-  smoothedCameraAim.lerp(smoothedCameraAim,targetAim,1-Math.exp(-8*dt));
+  camera.camera.fov+=(targetFov-camera.camera.fov)*(1-Math.exp(-3.2*dt));
+  smoothedCameraAim.lerp(smoothedCameraAim,targetAim,1-Math.exp(-aimRate*dt));
   camera.lookAt(smoothedCameraAim);
 }
 
