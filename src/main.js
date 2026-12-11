@@ -2818,13 +2818,50 @@ raceSetup.innerHTML=`<label>CIRCUIT <select id="circuit-choice">${DEFAULT_CIRCUI
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
 const raceHud=document.createElement("section");
 raceHud.className="circuit-race-hud";
-raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</strong><span id="circuit-clock">00:00.0</span></div><div class="race-hud-countdown" id="circuit-countdown">3</div><div class="race-hud-bottom"><span id="circuit-position">P1 / 6</span><span id="circuit-lap">LAP 1 / 3</span><span id="circuit-speed">000 KM/H</span></div><div class="race-hud-progress"><i id="circuit-progress-fill"></i></div><div class="race-hud-callout" id="circuit-callout" aria-live="polite"></div><div class="race-hud-standings" id="circuit-standings"></div>';
+raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</strong><span id="circuit-clock">00:00.0</span></div><div class="race-hud-countdown" id="circuit-countdown">3</div><div class="race-damage-warning" id="race-damage-warning" aria-live="assertive"></div><div class="race-hud-bottom"><span id="circuit-position">P1 / 6</span><span id="circuit-lap">LAP 1 / 3</span><span id="circuit-speed">000 KM/H</span></div><div class="race-hud-progress"><i id="circuit-progress-fill"></i></div><div class="race-hud-callout" id="circuit-callout" aria-live="polite"></div><div class="race-hud-standings" id="circuit-standings"></div>';
 document.querySelector("#game-stage").appendChild(raceHud);
 const raceResultPanel=document.createElement("section");
 raceResultPanel.className="game-overlay hidden";
 raceResultPanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX MOTORSPORT</div><h1>CIRCUIT RESULTS</h1><div id="circuit-results"></div><div class="panel-actions"><button id="circuit-retry" class="primary-action">RACE AGAIN</button><button id="circuit-exit">RETURN TO NOVA CITY</button></div></div>';
 document.querySelector("#game-stage").appendChild(raceResultPanel);
 let circuitRace=null,circuitVisuals=null,circuitScene=null,circuitSceneHidden=[],circuitRaceHudClock=0,circuitPreviousPosition=null,circuitCalloutUntil=0;
+const raceDamageWarning=raceHud.querySelector("#race-damage-warning");
+let raceProcessedEvents=new Set(),raceVfxClock=0,raceSmokePuffs=[],raceFirePuffs=[],raceExplosion=null;
+const raceSmokeMat=makeMat([.19,.205,.21],0,.98);
+raceSmokeMat.opacity=.62;raceSmokeMat.blendType=pc.BLEND_NORMAL;raceSmokeMat.depthWrite=false;raceSmokeMat.update();
+const raceFireMat=makeMat([.95,.19,.025],.05,.3);
+raceFireMat.emissive=new pc.Color(1,.12,.015);raceFireMat.emissiveIntensity=2.2;raceFireMat.update();
+const raceExplosionMat=makeMat([1,.32,.035],0,.24);
+raceExplosionMat.emissive=new pc.Color(1,.16,.018);raceExplosionMat.emissiveIntensity=3.2;
+raceExplosionMat.opacity=.82;raceExplosionMat.blendType=pc.BLEND_NORMAL;raceExplosionMat.depthWrite=false;raceExplosionMat.update();
+function createRaceDamageEffects(){
+ const root=new pc.Entity("Race vehicle damage effects");app.root.addChild(root);
+ raceSmokePuffs=[];raceFirePuffs=[];
+ for(let i=0;i<12;i++){const puff=block("Engine smoke plume",[0,-100,0],[.32,.38,.32],raceSmokeMat,root,"sphere");puff.enabled=false;raceSmokePuffs.push({entity:puff,age:0,life:1.8,phase:i*.31});}
+ for(let i=0;i<4;i++){const flame=block("Engine fire",[0,-100,0],[.2,.42,.2],raceFireMat,root,"cone");flame.enabled=false;raceFirePuffs.push({entity:flame,age:0,life:.55,phase:i*.7});}
+ const blast=block("Vehicle explosion flash",[0,-100,0],[1,1,1],raceExplosionMat,root,"sphere");blast.enabled=false;
+ raceExplosion={root,blast,age:0,active:false};
+}
+function triggerRaceExplosion(playerCar){
+ if(!raceExplosion||raceExplosion.active)return;
+ raceExplosion.active=true;raceExplosion.age=0;
+ raceExplosion.blast.enabled=true;raceExplosion.blast.setPosition(playerCar.x,1.1,playerCar.z);raceExplosion.blast.setLocalScale(.8,.8,.8);
+ if(audioEnabled&&audioContext){playAudioCue(48,.85,"sawtooth",.18);playAudioCue(72,.48,"triangle",.11);}
+ const visual=circuitVisuals?.vehicles.find(item=>item.car.isPlayer)?.visual;
+ if(visual?.root)visual.root.enabled=false;
+ raceDamageWarning.textContent="VEHICLE DESTROYED";raceDamageWarning.classList.add("critical");
+}
+function updateRaceDamageEffects(playerCar,dt){
+ if(!playerCar||!raceExplosion?.root)return;
+ raceVfxClock+=dt;
+ const speed=Math.abs(playerCar.speed||0),heading=playerCar.heading||0;
+ const hoodX=playerCar.x-Math.sin(heading)*1.55,hoodZ=playerCar.z-Math.cos(heading)*1.55;
+ const damage=playerCar.damage||0,smoking=damage>=28&&!playerCar.destroyed,flameOn=damage>=48&&!playerCar.destroyed,critical=damage>=65&&!playerCar.destroyed;
+ if(smoking){for(const puff of raceSmokePuffs){puff.age+=dt*(.72+Math.min(1.2,speed/45));if(!puff.entity.enabled||puff.age>puff.life){puff.age=0;puff.entity.enabled=true;}const t=puff.age/puff.life,phase=puff.phase+raceVfxClock*1.7,radius=.18+t*.95;puff.entity.setPosition(hoodX+Math.sin(phase)*radius,.85+t*2.25,hoodZ+Math.cos(phase)*radius);const size=.18+t*.7;puff.entity.setLocalScale(size,size*1.22,size);}}else raceSmokePuffs.forEach(p=>{p.entity.enabled=false;p.age=0});
+ if(flameOn){raceFirePuffs.forEach(flame=>{flame.age+=dt;if(!flame.entity.enabled||flame.age>flame.life){flame.age=0;flame.entity.enabled=true;}const flicker=.8+Math.sin(raceVfxClock*25+flame.phase)*.22;flame.entity.setPosition(hoodX+Math.sin(flame.phase)*.25,.66,hoodZ+Math.cos(flame.phase)*.24);flame.entity.setLocalScale(.16*flicker,.42*flicker,.16*flicker);flame.entity.setLocalEulerAngles(0,0,Math.sin(raceVfxClock*18+flame.phase)*9);});}else raceFirePuffs.forEach(p=>{p.entity.enabled=false;p.age=0});
+ if(critical){raceDamageWarning.textContent="ENGINE CRITICAL • EXPLOSION IMMINENT";raceDamageWarning.classList.add("critical");}else if(smoking){raceDamageWarning.textContent="ENGINE DAMAGE • SMOKE DETECTED";raceDamageWarning.classList.remove("critical");}else{raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");}
+ if(raceExplosion.active){raceExplosion.age+=dt;const t=Math.min(1,raceExplosion.age/.72),size=.8+t*8.5;raceExplosion.blast.setLocalScale(size,size*.82,size);if(raceExplosion.age>.72){raceExplosion.blast.enabled=false;raceExplosion.active=false;}}
+}
 const circuitNameLabel=raceHud.querySelector("#circuit-name");
 const circuitClockLabel=raceHud.querySelector("#circuit-clock");
 const circuitCountdownLabel=raceHud.querySelector("#circuit-countdown");
@@ -2842,6 +2879,10 @@ function clearCircuitRace(){
  circuitSceneHidden=[];
  raceHud.classList.remove("visible");
  raceResultPanel.classList.add("hidden");
+ raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");
+ raceProcessedEvents.clear();
+ if(raceExplosion?.root&&!raceExplosion.root._destroyed)raceExplosion.root.destroy();
+ raceExplosion=null;raceSmokePuffs=[];raceFirePuffs=[];
  raceActive=false;
 }
 function startCircuitRace(){
@@ -2854,6 +2895,8 @@ function startCircuitRace(){
  circuitScene=createCircuitVisuals(pc,app,track);
  circuitRace=createRace({track,laps,playerName:"YOU",aiCount:5});
  circuitVisuals=createCircuitVehicles(pc,app,track,circuitRace);
+ createRaceDamageEffects();raceProcessedEvents.clear();
+ raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");
  circuitNameLabel.textContent=track.name.toUpperCase();
  circuitRaceHudClock=0;
  raceHud.classList.add("visible");
@@ -2883,11 +2926,13 @@ function renderCircuitRaceHud(){
  if(player)circuitPreviousPosition=player.position;
  if(performance.now()>circuitCalloutUntil)circuitCalloutLabel.textContent="";
  circuitStandingsLabel.innerHTML=snapshot.standings.map(car=>'<span class="'+(car.id==="player"?"is-player":"")+'">'+car.position+". "+car.name+'</span>').join("");
- if(snapshot.phase==="finished"){
+ if(snapshot.phase==="finished"||snapshot.phase==="destroyed"){
   raceActive=false;
-  const resultRows=snapshot.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result":"")+'"><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":"—")+'</span></p>').join("");
+  const destroyed=snapshot.phase==="destroyed";
+  const resultRows=snapshot.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result":"")+'"><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":(result.carId==="player"&&destroyed?"DNF":"—"))+'</span></p>').join("");
   const playerResult=snapshot.results.find(result=>result.carId==="player");
-  raceResultPanel.querySelector("#circuit-results").innerHTML='<div class="race-result-summary">YOU FINISHED '+(playerResult?"P"+playerResult.position:"—")+'</div>'+resultRows;
+  raceResultPanel.querySelector("h1").textContent=destroyed?"VEHICLE DESTROYED":"CIRCUIT RESULTS";
+  raceResultPanel.querySelector("#circuit-results").innerHTML=(destroyed?'<div class="race-result-summary race-destroyed-summary">YOUR CAR WAS DESTROYED • RACE OVER</div>':'<div class="race-result-summary">YOU FINISHED '+(playerResult?"P"+playerResult.position:"—")+'</div>')+resultRows;
   raceResultPanel.classList.remove("hidden");
   circuitCountdownLabel.textContent="FINISHED";
  }
@@ -3700,6 +3745,10 @@ app.on("update", dt => {
       const brake=isDown("s","arrowdown","brake")?1:0;
       const previousEventCount=circuitRace.events.length;
       stepRace(circuitRace,dt,{throttle,brake,steer});
+      const newRaceEvents=circuitRace.events.slice(previousEventCount);
+      const playerCar=circuitRace.cars.find(item=>item.isPlayer);
+      for(const event of newRaceEvents){if(raceProcessedEvents.has(event))continue;raceProcessedEvents.add(event);if(event.type==="vehicle-critical"){raceDamageWarning.textContent="ENGINE CRITICAL • EXPLOSION IMMINENT";raceDamageWarning.classList.add("critical");}if(event.type==="vehicle-destroyed")triggerRaceExplosion(playerCar);}
+      updateRaceDamageEffects(playerCar,dt);
       if(audioEnabled&&audioContext&&engineOscillator){
         const playerCar=circuitRace.cars.find(item=>item.isPlayer);
         const speedRatio=Math.min(1,(playerCar?.speed||0)/58);
@@ -3717,7 +3766,6 @@ app.on("update", dt => {
         tireSquealOsc.frequency.setTargetAtTime(760+slip*980,audioContext.currentTime,.04);
         tireSquealGain.gain.setTargetAtTime(slip>.14 ? .035+slip*.055 : 0,audioContext.currentTime,.06);
       }
-      const playerCar=circuitRace.cars.find(item=>item.isPlayer);
       if(playerCar){
         const playerVisual=circuitVisuals?.vehicles.find(item=>item.car.isPlayer)?.visual;
         const steeringAnchor=playerVisual?.steeringWheel?.getPosition?.()||null;
