@@ -3,7 +3,7 @@ import "./style.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot } from "./racing-core.js";
-import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, destroyCircuitScene } from "./racing-scene.js";
+import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, destroyCircuitScene } from "./racing-scene.js";
 
 const canvas = document.querySelector("#application");
 
@@ -3451,6 +3451,12 @@ app.on("update", dt => {
         if(circuitRace.events.slice(previousEventCount).some(event=>event.type==="collision"))playAudioCue(105,.22,"triangle",.065);
       }
       updateCircuitVehicles(circuitVisuals,circuitRace,dt);
+      updateCircuitSignals(circuitScene,circuitRace.elapsed);
+      if(audioEnabled&&audioContext&&tireSquealGain){
+        const slip=clamp(Math.abs(playerCar?.lateralVelocity||0)/7+(playerCar?.handbrake?.42:0),0,1);
+        tireSquealOsc.frequency.setTargetAtTime(760+slip*980,audioContext.currentTime,.04);
+        tireSquealGain.gain.setTargetAtTime(slip>.14?.035+slip*.055:0,audioContext.currentTime,.06);
+      }
       const playerCar=circuitRace.cars.find(item=>item.isPlayer);
       if(playerCar){
         const cameraPos=new pc.Vec3(playerCar.x-Math.sin(playerCar.heading)*12,7,playerCar.z+Math.cos(playerCar.heading)*12);
