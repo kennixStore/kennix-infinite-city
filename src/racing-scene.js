@@ -33,12 +33,10 @@ function roadSegment(pc, parent, a, b, width, material, name) {
 }
 
 const RACE_VEHICLE_ASSETS = [
-  { name: "Family Sedan", url: "https://tevy.dev/models/family-sedan/v1/lod1.glb" },
-  { name: "Mid-Engine Supercar", url: "https://tevy.dev/models/supercar/v2/lod1.glb" },
-  { name: "Mid-Size SUV", url: "https://tevy.dev/models/suv/v1/lod1.glb" },
-  { name: "Muscle Car", url: "https://tevy.dev/models/muscle-car/v1/lod1.glb" },
-  { name: "Family Estate", url: "https://tevy.dev/models/estate-car/v1/lod1.glb" },
-  { name: "Formula Racer", url: "https://tevy.dev/models/formula-car/v1/lod1.glb" }
+  { name: "Sport Coupe", url: "/models/vehicles/sport-coupe.glb" },
+  { name: "Luxury Sedan", url: "/models/vehicles/sedan.glb" },
+  { name: "Performance SUV", url: "/models/vehicles/suv.glb" },
+  { name: "Mid-Engine Sports", url: "/models/vehicles/mid-engine-sports.glb" }
 ];
 
 function cloneRaceMaterials(entity) {
