@@ -3545,10 +3545,11 @@ app.on("update", dt => {
       }
       updateCircuitVehicles(circuitVisuals,circuitRace,dt);
       updateCircuitSignals(circuitScene,circuitRace.elapsed);
+      updateCityPedestrians(circuitScene,circuitRace,dt);
       if(audioEnabled&&audioContext&&tireSquealGain){
-        const slip=clamp(Math.abs(playerCar?.lateralVelocity||0)/7+(playerCar?.handbrake?.42:0),0,1);
+        const slip=clamp(Math.abs(playerCar?.lateralVelocity||0)/7+(playerCar?.handbrake ? .42 : 0),0,1);
         tireSquealOsc.frequency.setTargetAtTime(760+slip*980,audioContext.currentTime,.04);
-        tireSquealGain.gain.setTargetAtTime(slip>.14?.035+slip*.055:0,audioContext.currentTime,.06);
+        tireSquealGain.gain.setTargetAtTime(slip>.14 ? .035+slip*.055 : 0,audioContext.currentTime,.06);
       }
       const playerCar=circuitRace.cars.find(item=>item.isPlayer);
       if(playerCar){
