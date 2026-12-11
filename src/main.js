@@ -5,44 +5,7 @@ import { joinCityRoom } from "./multiplayer.js";
 
 const canvas = document.querySelector("#application");
 
-// Prerecorded cinematic opening. Start muted where autoplay is permitted;
-// the single sound button also starts playback if the browser blocks autoplay.
-const introOverlay=document.querySelector("#intro-overlay");
-const introVideo=document.querySelector("#intro-video");
-const introSoundButton=document.querySelector("#intro-sound");
-const introSkipButton=document.querySelector("#intro-skip");
-if(introOverlay&&introVideo){
-  introVideo.src=import.meta.env.BASE_URL+"intro/kennix-intro.mp4";
-  introVideo.muted=true;
-  introVideo.volume=1;
-  const closeIntro=()=>{
-    if(introOverlay.classList.contains("is-closing"))return;
-    introOverlay.classList.add("is-closing");
-    introVideo.pause();
-    setTimeout(()=>introOverlay.remove(),650);
-  };
-  introSkipButton?.addEventListener("click",closeIntro);
-  introSoundButton?.addEventListener("click",async()=>{
-    try{
-      introVideo.muted=false;
-      if(introVideo.paused) await introVideo.play();
-      introSoundButton.textContent="SOUND ON";
-      introSoundButton.classList.add("sound-enabled");
-    }catch(error){
-      introVideo.muted=true;
-      introSoundButton.textContent="TAP TO PLAY";
-    }
-  });
-  introVideo.addEventListener("ended",closeIntro,{once:true});
-  introVideo.addEventListener("error",()=>{
-    console.warn("KENNIX intro video could not be loaded; continuing to the game.");
-    closeIntro();
-  },{once:true});
-  window.addEventListener("keydown",event=>{if(event.key==="Escape"&&introOverlay.isConnected)closeIntro()});
-  introVideo.play().catch(()=>{
-    introSoundButton.textContent="PLAY WITH SOUND";
-  });
-}
+// Intro video disabled: the opening is handled by one clean lightweight screen.
 // On-device diagnostics: surface WebGL/runtime failures directly in the game
 // instead of leaving players with an unexplained empty canvas.
 const runtimeNotice=document.createElement("div");
@@ -3012,211 +2975,95 @@ const missionTitleLabel=document.createElement("div");missionTitleLabel.classNam
 const raceStatusLabel=document.createElement("div");raceStatusLabel.className="race-status";raceStatusLabel.id="race-status";document.querySelector("#game-stage").appendChild(raceStatusLabel);
 const missionStatusLabel=document.createElement("div");missionStatusLabel.className="mission-status";missionStatusLabel.textContent=`LEVEL ${playerLevel} • ${playerXP} XP • CITY DRIVE ${Math.min(500,Math.floor(drivenDistance))}/500 M`;document.querySelector("#game-stage").appendChild(missionStatusLabel);
 setPlayerPaint(selectedPaint);refreshGarage();showGarage("KENNIX: INFINITE CITY","Welcome to Nova City.");
-// Cinematic-only first launch, placed above every game layer.
+// Clean, single-layer opening: no overlapping intro video or 3D race cinematic.
 const openingScene=document.createElement("section");
 openingScene.className="opening-scene";
-openingScene.innerHTML=`<div class="opening-vignette"></div>
- <div class="opening-copy" id="opening-welcome">
-  <div class="opening-kicker">PRESENTED BY KENNIX GAME STUDIOS</div>
-  <div class="opening-logo">KENNIX</div><div class="opening-subtitle">INFINITE CITY</div>
-  <div class="opening-rule"></div><p class="opening-city">NOVA CITY IS WAITING</p>
-  <small>The cinematic starts automatically</small>
- </div>
- <div class="opening-cinematic-copy" id="opening-cinematic-copy" aria-live="polite"></div>
- <button id="opening-audio-unlock" class="opening-audio-unlock">TAP FOR SOUND</button>`;
+openingScene.innerHTML=`<div class="opening-copy" id="opening-welcome">
+ <div class="opening-kicker">KENNIX GAME STUDIOS</div>
+ <div class="opening-logo">KENNIX</div>
+ <div class="opening-subtitle">INFINITE CITY</div>
+ <div class="opening-rule"></div>
+ <p class="opening-city">YOUR CITY. YOUR DRIVE.</p>
+</div>
+<div class="opening-cinematic-copy" id="opening-cinematic-copy">WELCOME TO INFINITE CITY</div>
+<button id="opening-audio-unlock" class="opening-audio-unlock" type="button">TAP TO ENABLE SOUND</button>
+<button id="opening-skip" class="opening-skip" type="button">SKIP</button>`;
 document.body.appendChild(openingScene);
+
 const mainMenu=document.createElement("section");
 mainMenu.className="kx-main-menu hidden";
 mainMenu.innerHTML=`<div class="kx-menu-card">
- <div class="opening-kicker">KENNIX GAME STUDIOS PRESENTS</div>
+ <div class="opening-kicker">KENNIX GAME STUDIOS</div>
  <h1>KENNIX <span>INFINITE CITY</span></h1>
- <p id="kx-menu-caption">ONE CITY. ENDLESS POSSIBILITIES.</p>
+ <p id="kx-menu-caption">YOUR CITY. YOUR DRIVE.</p>
  <div class="kx-menu-actions" id="kx-menu-actions">
-  <button data-menu="start">START GAME</button>
+  <button data-menu="race">RACE</button>
+  <button data-menu="explore">FREE ROAM</button>
   <button data-menu="garage">GARAGE</button>
   <button data-menu="settings">SETTINGS</button>
  </div>
- <small> ORIGINAL OPEN-WORLD RACING EXPERIENCE</small><small class="kx-asset-credit">Vehicle models: tevy.dev • CC0</small>
  </div>`;
 document.body.appendChild(mainMenu);
+
 function showMainMenu(){
  gameOverlay.classList.add("hidden");
  mainMenu.classList.remove("hidden");
- mainMenu.querySelector("#kx-menu-caption").textContent="ONE CITY. ENDLESS POSSIBILITIES.";
- mainMenu.querySelector("#kx-menu-actions").innerHTML='<button data-menu="start">START GAME</button><button data-menu="garage">GARAGE</button><button data-menu="settings">SETTINGS</button>';
+ mainMenu.querySelector("#kx-menu-caption").textContent="YOUR CITY. YOUR DRIVE.";
+ mainMenu.querySelector("#kx-menu-actions").innerHTML='<button data-menu="race">RACE</button><button data-menu="explore">FREE ROAM</button><button data-menu="garage">GARAGE</button><button data-menu="settings">SETTINGS</button>';
 }
 mainMenu.addEventListener("click",event=>{
  const button=event.target.closest("[data-menu]");if(!button)return;
  const action=button.dataset.menu;
  const actions=mainMenu.querySelector("#kx-menu-actions");
- if(action==="start"){
-  mainMenu.querySelector("#kx-menu-caption").textContent="CHOOSE YOUR EXPERIENCE";
-  actions.innerHTML='<button data-menu="explore">EXPLORE NOVA CITY</button><button data-menu="race">RACE</button><button data-menu="back">BACK</button>';
- }else if(action==="garage"){
+ if(action==="garage"){
   mainMenu.classList.add("hidden");showGarage("CITY GARAGE","Choose your vehicle and customise your ride.");
   const back=document.createElement("button");back.id="return-main-menu";back.className="secondary-action";back.textContent="MAIN MENU";
   gameOverlay.querySelector(".panel-actions").appendChild(back);
   back.addEventListener("click",()=>{back.remove();showMainMenu()},{once:true});
  }else if(action==="settings"){
   mainMenu.querySelector("#kx-menu-caption").textContent="AUDIO SETTINGS";
-  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="back">BACK</button>';
+  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"ENABLE SOUND")+'</button><button data-menu="back">BACK</button>';
  }else if(action==="sound"){
-  try{if(!audioEnabled)initialiseVehicleAudio();else{audioEnabled=false;stopMenuSoundscape();if(engineGain)engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08)}}
-  catch(error){mainMenu.querySelector("#kx-menu-caption").textContent=error.message||"Audio unavailable";}
-  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="back">BACK</button>';
+  try{
+   if(!audioEnabled)initialiseVehicleAudio();
+   else{audioEnabled=false;stopMenuSoundscape();if(engineGain)engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF";}
+  }catch(error){mainMenu.querySelector("#kx-menu-caption").textContent=error.message||"Audio unavailable";}
+  actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"ENABLE SOUND")+'</button><button data-menu="back">BACK</button>';
  }else if(action==="back"){showMainMenu()}
  else if(action==="explore"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-drive").click()}
  else if(action==="race"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-race").click()}
 });
-let introAnimationFrame=0;
-let introCars=[],introTrack=null,introAudioUnlocked=false;
-const introCarSpecs=[
- {name:"Hypercar",url:"https://tevy.dev/models/supercar/v2/lod1.glb",x:-2.15,z:-18,scale:1},
- {name:"Track Day Coupe",url:"https://tevy.dev/models/muscle-car/v1/lod1.glb",x:0,z:-27,scale:1},
- {name:"Mid-Engine Sports Coupe",url:"https://tevy.dev/models/family-sedan/v1/lod1.glb",x:2.15,z:-36,scale:1}
-];
-function buildIntroTrack(){
- if(introTrack)return;
- introTrack=new pc.Entity("KENNIX cinematic race set");
- app.root.addChild(introTrack);
- const roadMat=makeMat([.035,.045,.06],.12,.34);
- const stripeMat=makeMat([.88,.88,.82],.05,.4);
- const barrierMat=makeMat([.16,.19,.23],.48,.28);
- const road=new pc.Entity("Cinematic race asphalt");
- road.addComponent("render",{type:"box",material:roadMat});
- road.setLocalScale(13,.24,150);road.setPosition(0,-.22,20);introTrack.addChild(road);
- for(let side of [-1,1]){
-  const rail=new pc.Entity("Cinematic safety barrier");rail.addComponent("render",{type:"box",material:barrierMat});
-  rail.setLocalScale(.32,1.05,150);rail.setPosition(side*6.45,.38,20);introTrack.addChild(rail);
-  for(let z=-48;z<91;z+=12){
-   const marker=new pc.Entity("Track edge marker");marker.addComponent("render",{type:"box",material:stripeMat});
-   marker.setLocalScale(.12,.018,3.2);marker.setPosition(side*5.95,-.085,z);introTrack.addChild(marker);
-  }
- }
- for(let z=-45;z<90;z+=13){
-  const dash=new pc.Entity("Track centre dash");dash.addComponent("render",{type:"box",material:stripeMat});
-  dash.setLocalScale(.13,.02,5.5);dash.setPosition(0,-.085,z);introTrack.addChild(dash);
- }
- // Cinematic floodlights and dark trackside silhouettes establish a real race venue.
- const poleMat=makeMat([.12,.15,.19],.65,.25);
- for(let side of [-1,1])for(let z=-35;z<86;z+=28){
-  const pole=new pc.Entity("Track floodlight mast");pole.addComponent("render",{type:"cylinder",material:poleMat});
-  pole.setLocalScale(.12,8,.12);pole.setPosition(side*8,3.8,z);introTrack.addChild(pole);
-  const arm=new pc.Entity("Track floodlight arm");arm.addComponent("render",{type:"box",material:poleMat});
-  arm.setLocalScale(2.3,.12,.18);arm.setPosition(side*7,7.7,z);introTrack.addChild(arm);
-  const lamp=new pc.Entity("Track floodlight");lamp.addComponent("light",{type:"spot",color:new pc.Color(.72,.82,1),intensity:2,range:38,innerConeAngle:28,outerConeAngle:52});
-  lamp.setPosition(side*6.2,7.45,z);lamp.setEulerAngles(side===-1?18:-18,side===-1?90:-90,0);introTrack.addChild(lamp);
- }
- const startLine=new pc.Entity("Start finish line");startLine.addComponent("render",{type:"box",material:stripeMat});
- startLine.setLocalScale(12,.025,.55);startLine.setPosition(0,-.07,-8);introTrack.addChild(startLine);
- introTrack.enabled=true;
-}
-function loadIntroCars(){
- buildIntroTrack();
- if(introCars.length)return;
- introCarSpecs.forEach((spec,index)=>{
-  const holder=new pc.Entity("Intro "+spec.name);
-  introTrack.addChild(holder);holder.setPosition(spec.x,.02,spec.z);
-  const wheels=[];
-  app.assets.loadFromUrl(spec.url,"container",(error,asset)=>{
-   if(error||!asset?.resource){
-    console.warn("KENNIX intro car model failed to load:",spec.name,error);
-    const fallback=new pc.Entity(spec.name+" loading fallback");
-    const body=new pc.Entity("Fallback body");body.addComponent("render",{type:"box",material:mats.body});body.setLocalScale(1.9,.55,4.1);body.setPosition(0,.68,0);fallback.addChild(body);
-    const cabin=new pc.Entity("Fallback cabin");cabin.addComponent("render",{type:"box",material:mats.glass});cabin.setLocalScale(1.45,.55,1.9);cabin.setPosition(0,1.15,-.15);fallback.addChild(cabin);
-    holder.addChild(fallback);return;
-   }
-   const model=asset.resource.instantiateRenderEntity({castShadows:true});
-   model.name=spec.name+" detailed GLB";
-   model.setLocalScale(spec.scale,spec.scale,spec.scale);
-   holder.addChild(model);
-   ["Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR","wheel_FL","wheel_FR","wheel_RL","wheel_RR"].forEach(n=>{const w=model.findByName(n);if(w)wheels.push(w)});
-   model.findComponents("render").forEach(component=>{component.castShadows=true;component.receiveShadows=true;});
-   introCars[index].model=model;
-   introCars[index].wheels=wheels;
-   introCars[index].loaded=true;
-  });
-  introCars[index]={holder,model:null,wheels,loaded:false,baseZ:spec.z,index};
- });
-}
-function unlockIntroAudio(){
- try{
-  initialiseVehicleAudio();
-  startMenuSoundscape();
-  introAudioUnlocked=true;
-  const b=openingScene.querySelector("#opening-audio-unlock");
-  b.textContent="SOUND ON";
-  b.disabled=true;
-  window.setTimeout(()=>b.classList.add("audio-enabled"),900);
- }catch(error){
-  openingScene.querySelector("#opening-cinematic-copy").textContent="Sound unavailable. You can enable it in Settings.";
- }
-}
+
+let introFinished=false;
 function finishOpeningCinematic(){
- cancelAnimationFrame(introAnimationFrame);
- if(introTrack)introTrack.enabled=false;
- camera.camera.clearColor=new pc.Color(.23,.34,.49);
+ if(introFinished)return;
+ introFinished=true;
  openingScene.classList.add("opening-hidden");
- stopMenuSoundscape();
  showMainMenu();
  gamePaused=true;
 }
-function beginOpeningCinematic(){
- const button=openingScene.querySelector("#opening-begin");
- if(openingScene.dataset.playing==="1")return;
- openingScene.dataset.playing="1";
- requestLandscapeMode();
- buildIntroTrack();
- loadIntroCars();
- const welcome=openingScene.querySelector("#opening-welcome");
- const caption=openingScene.querySelector("#opening-cinematic-copy");
- welcome.classList.add("opening-copy-away");
- caption.textContent="THE GRID IS READY";
- const start=performance.now();
- const duration=15000;
- const startCamera=new pc.Vec3(15,12,-40);
- const raceCamera=new pc.Vec3(8,5,4);
- const heroCamera=new pc.Vec3(5.5,3.2,30);
- camera.camera.clearColor=new pc.Color(.012,.018,.028);
- camera.setPosition(startCamera);camera.lookAt(0,0,0);
- function frame(now){
-  const t=Math.min(1,(now-start)/duration);
-  const smooth=v=>v*v*(3-2*v);
-  const q=smooth(t);
-  // Cars accelerate down the closed circuit, then the camera sweeps to the lead car.
-  introCars.forEach((car,i)=>{
-   const travel=t<.58?smooth(t/.58)*58:58+smooth((t-.58)/.42)*12;
-   car.holder.setPosition(car.holder.getPosition().x,.02,car.baseZ+travel+i*1.5);
-   if(car.wheels)car.wheels.forEach(w=>{w.rotateLocal(5,0,0)});
-  });
-  if(t<.35){
-   camera.setPosition(startCamera.clone().lerp(startCamera,raceCamera,smooth(t/.35)));
-   camera.lookAt(0,.8,Math.max(-5,t*24));
-   caption.textContent=t<.16?"ENGINES READY":"LIGHTS OUT";
-  }else if(t<.72){
-   const p=smooth((t-.35)/.37);
-   camera.setPosition(raceCamera.clone().lerp(raceCamera,new pc.Vec3(-7,4,20),p));
-   camera.lookAt(0,.8,22+p*12);
-   caption.textContent="FULL THROTTLE";
-  }else{
-   const p=smooth((t-.72)/.28);
-   camera.setPosition(new pc.Vec3(-7,4,20).lerp(new pc.Vec3(-7,4,20),heroCamera,p));
-   camera.lookAt(0,.8,42);
-   caption.textContent="BUILT FOR THE DRIVE";
-  }
-  if(t>.12&&!openingScene.dataset.rev1){openingScene.dataset.rev1="1";if(audioEnabled)playAudioCue(92,1.1,"sawtooth",.08);}
-  if(t>.52&&!openingScene.dataset.rev2){openingScene.dataset.rev2="1";if(audioEnabled)playAudioCue(128,.8,"sawtooth",.06);}
-  if(t<1)introAnimationFrame=requestAnimationFrame(frame);
-  else{
-   caption.textContent="KENNIX: INFINITE CITY";
-   openingScene.classList.add("opening-title-hold");
-   window.setTimeout(finishOpeningCinematic,1900);
-  }
+async function unlockIntroAudio(){
+ try{
+  initialiseVehicleAudio();
+  if(audioContext?.state==="suspended")await audioContext.resume();
+  playAudioCue(180,.22,"sine",.12);
+  const b=openingScene.querySelector("#opening-audio-unlock");
+  b.textContent="SOUND ENABLED";
+  b.disabled=true;
+  utilityBar.querySelector("#audio-toggle").textContent="SOUND: ON";
+ }catch(error){
+  openingScene.querySelector("#opening-cinematic-copy").textContent=error.message||"Audio could not start";
  }
- introAnimationFrame=requestAnimationFrame(frame);
 }
 openingScene.querySelector("#opening-audio-unlock").addEventListener("click",unlockIntroAudio);
-window.setTimeout(beginOpeningCinematic,650);
+openingScene.querySelector("#opening-skip").addEventListener("click",finishOpeningCinematic);
+function beginOpeningCinematic(){
+ if(openingScene.dataset.playing==="1")return;
+ openingScene.dataset.playing="1";
+ openingScene.classList.add("opening-ready");
+ window.setTimeout(finishOpeningCinematic,5200);
+}
+window.setTimeout(beginOpeningCinematic,250);
 
 const steeringModeButton=controls.querySelector(".steering-mode");
 const steeringWheelControl=controls.querySelector(".steering-wheel-control");
