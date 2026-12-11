@@ -149,6 +149,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       x: pose.x + Math.cos(pose.tangent) * lane,
       z: pose.z - Math.sin(pose.tangent) * lane,
       lateralVelocity: 0,
+      handbrake: false,
       steering: 0,
       steeringAngle: 0,
       collisionCooldown: 0,
@@ -217,35 +218,52 @@ function updateCar(car, race, dt, playerInput) {
     }
   }
 
-  // A simple bicycle-model chassis: steering changes the front-wheel angle,
-  // wheelbase converts that angle into yaw, and tyre grip limits cornering.
-  // This replaces the old direct heading snap with speed-dependent handling.
-  const correction = clamp(headingError * 1.18, -0.42, 0.42);
-  car.steering = clamp(correction + steeringCommand * 0.30, -0.48, 0.48);
+  // Speed-sensitive steering: the same stick movement produces less wheel
+  // angle at high speed, while the bicycle model converts wheel angle to yaw.
+  const correction = clamp(headingError * 1.05, -0.36, 0.36);
+  const steeringAuthority = lerp(0.46, 0.22, clamp(car.speed / 55, 0, 1));
+  car.handbrake = Boolean(car.isPlayer && playerInput?.handbrake);
+  car.steering = clamp(
+    correction + steeringCommand * steeringAuthority,
+    -steeringAuthority - 0.12,
+    steeringAuthority + 0.12
+  );
   car.steeringAngle = car.steering;
 
   const maxSpeed = 62; // m/s, approximately 223 km/h
   const aerodynamicDrag = 0.0027 * car.speed * car.speed;
   const rollingDrag = car.speed > 0 ? 0.16 + car.speed * 0.035 : 0;
-  const acceleration = throttle * 15.5 - brake * 28 - aerodynamicDrag - rollingDrag;
+  const surfaceGrip = car.offTrack ? 5.2 : 10.2;
+  const handbrakeGrip = car.handbrake ? 0.58 : 1;
+  const availableGrip = surfaceGrip * handbrakeGrip;
+
+  // Longitudinal drive is traction-limited; braking remains stronger than
+  // engine acceleration and both are integrated with the fixed frame delta.
+  const tractionDemand = Math.min(1, Math.abs(car.lateralVelocity || 0) / 8);
+  const driveAcceleration = throttle * 13.2 * (1 - tractionDemand * 0.24);
+  const brakingAcceleration = brake * 27 + (car.handbrake ? 5.5 : 0);
+  const acceleration = driveAcceleration - brakingAcceleration -
+    aerodynamicDrag - rollingDrag;
   car.speed = clamp(car.speed + acceleration * dt, 0, maxSpeed);
 
   const wheelbase = 2.72;
   const rawYawRate = car.speed > 0.5
     ? (car.speed / wheelbase) * Math.tan(car.steeringAngle)
     : 0;
-  const surfaceGrip = car.offTrack ? 5.2 : 10.2;
+  // The tyre friction budget limits lateral acceleration. Pulling the
+  // handbrake reduces rear grip so the car rotates and slides more readily.
   const gripLimitedYawRate = clamp(
     rawYawRate,
-    -surfaceGrip / Math.max(car.speed, 1),
-    surfaceGrip / Math.max(car.speed, 1)
+    -availableGrip / Math.max(car.speed, 1),
+    availableGrip / Math.max(car.speed, 1)
   );
   car.heading += gripLimitedYawRate * dt;
 
-  // Tyre slip builds under cornering and settles with available grip. The
-  // lateral component gives the chassis a small, controllable sense of weight.
-  const lateralTarget = gripLimitedYawRate * car.speed * 0.11;
-  const lateralResponse = car.offTrack ? 2.2 : 5.4;
+  // Lateral tyre response builds slip progressively, then damps it as the
+  // tyres regain grip. A handbrake adds a controlled rear-axle slide.
+  const lateralTarget = gripLimitedYawRate * car.speed *
+    (car.handbrake ? 0.24 : 0.105);
+  const lateralResponse = car.offTrack ? 2.0 : (car.handbrake ? 2.4 : 5.8);
   car.lateralVelocity = lerp(
     car.lateralVelocity || 0,
     lateralTarget,
