@@ -2662,20 +2662,20 @@ raceSetup.innerHTML=`<label>CIRCUIT <select id="circuit-choice">${DEFAULT_CIRCUI
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
 const raceHud=document.createElement("section");
 raceHud.className="circuit-race-hud";
-raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</strong><span id="circuit-clock">00:00.0</span></div><div class="race-hud-countdown" id="circuit-countdown">3</div><div class="race-hud-bottom"><span id="circuit-position">P1 / 6</span><span id="circuit-lap">LAP 1 / 3</span><span id="circuit-speed">000 KM/H</span></div><div class="race-hud-standings" id="circuit-standings"></div>';
+raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</strong><span id="circuit-clock">00:00.0</span></div><div class="race-hud-countdown" id="circuit-countdown">3</div><div class="race-hud-bottom"><span id="circuit-position">P1 / 6</span><span id="circuit-lap">LAP 1 / 3</span><span id="circuit-speed">000 KM/H</span></div><div class="race-hud-progress"><i id="circuit-progress-fill"></i></div><div class="race-hud-callout" id="circuit-callout" aria-live="polite"></div><div class="race-hud-standings" id="circuit-standings"></div>';
 document.querySelector("#game-stage").appendChild(raceHud);
 const raceResultPanel=document.createElement("section");
 raceResultPanel.className="game-overlay hidden";
 raceResultPanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX MOTORSPORT</div><h1>CIRCUIT RESULTS</h1><div id="circuit-results"></div><div class="panel-actions"><button id="circuit-retry" class="primary-action">RACE AGAIN</button><button id="circuit-exit">RETURN TO NOVA CITY</button></div></div>';
 document.querySelector("#game-stage").appendChild(raceResultPanel);
-let circuitRace=null,circuitVisuals=null,circuitScene=null,circuitSceneHidden=[],circuitRaceHudClock=0;
+let circuitRace=null,circuitVisuals=null,circuitScene=null,circuitSceneHidden=[],circuitRaceHudClock=0,circuitPreviousPosition=null,circuitCalloutUntil=0;
 const circuitNameLabel=raceHud.querySelector("#circuit-name");
 const circuitClockLabel=raceHud.querySelector("#circuit-clock");
 const circuitCountdownLabel=raceHud.querySelector("#circuit-countdown");
 const circuitPositionLabel=raceHud.querySelector("#circuit-position");
 const circuitLapLabel=raceHud.querySelector("#circuit-lap");
 const circuitSpeedLabel=raceHud.querySelector("#circuit-speed");
-const circuitStandingsLabel=raceHud.querySelector("#circuit-standings");
+const circuitStandingsLabel=raceHud.querySelector("#circuit-standings");\nconst circuitProgressFill=raceHud.querySelector("#circuit-progress-fill");\nconst circuitCalloutLabel=raceHud.querySelector("#circuit-callout");
 function clearCircuitRace(){
  if(circuitScene)destroyCircuitScene(circuitScene);
  if(circuitVisuals?.parent&&!circuitVisuals.parent._destroyed)circuitVisuals.parent.destroy();
@@ -2707,6 +2707,7 @@ function renderCircuitRaceHud(){
  if(!circuitRace)return;
  const snapshot=getRaceSnapshot(circuitRace);
  const player=snapshot.standings.find(car=>car.id==="player");
+ const playerCar=circuitRace.cars.find(car=>car.isPlayer);
  const elapsed=snapshot.elapsed;
  const minutes=Math.floor(elapsed/60),seconds=(elapsed%60).toFixed(1).padStart(4,"0");
  circuitClockLabel.textContent=String(minutes).padStart(2,"0")+":"+seconds;
@@ -2714,11 +2715,21 @@ function renderCircuitRaceHud(){
  circuitPositionLabel.textContent="P"+(player?.position||6)+" / 6";
  circuitLapLabel.textContent="LAP "+Math.min(snapshot.lapLimit,(player?.lap||1))+" / "+snapshot.lapLimit;
  circuitSpeedLabel.textContent=(player?.speedKph||0)+" KM/H";
+ const totalRaceDistance=circuitRace.track.length*circuitRace.laps;
+ const progress=totalRaceDistance>0?Math.min(100,((playerCar?.distanceTravelled||0)/totalRaceDistance)*100):0;
+ circuitProgressFill.style.width=progress.toFixed(1)+"%";
+ if(player&&circuitPreviousPosition!==null&&player.position!==circuitPreviousPosition){
+  circuitCalloutLabel.textContent=player.position<circuitPreviousPosition?"POSITION UP • P"+player.position:"POSITION LOST • P"+player.position;
+  circuitCalloutUntil=performance.now()+1700;
+ }
+ if(player)circuitPreviousPosition=player.position;
+ if(performance.now()>circuitCalloutUntil)circuitCalloutLabel.textContent="";
  circuitStandingsLabel.innerHTML=snapshot.standings.map(car=>'<span class="'+(car.id==="player"?"is-player":"")+'">'+car.position+". "+car.name+'</span>').join("");
  if(snapshot.phase==="finished"){
   raceActive=false;
-  const resultRows=snapshot.results.map(result=>'<p><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":"—")+'</span></p>').join("");
-  raceResultPanel.querySelector("#circuit-results").innerHTML=resultRows;
+  const resultRows=snapshot.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result":"")+'"><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":"—")+'</span></p>').join("");
+  const playerResult=snapshot.results.find(result=>result.carId==="player");
+  raceResultPanel.querySelector("#circuit-results").innerHTML='<div class="race-result-summary">YOU FINISHED '+(playerResult?"P"+playerResult.position:"—")+'</div>'+resultRows;
   raceResultPanel.classList.remove("hidden");
   circuitCountdownLabel.textContent="FINISHED";
  }
