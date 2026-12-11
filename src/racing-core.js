@@ -242,6 +242,9 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       aiSteeringVelocity: 0
     };
   });
+  // Store the array in actual grid order so the opening HUD and visual
+  // vehicle list agree: pole position first, player in slot six.
+  cars.sort((a, b) => a.gridSlot - b.gridSlot);
   return {
     track, laps, cars, phase: "grid", countdown: 3, elapsed: 0,
     raceTime: 0, results: null, events: []
