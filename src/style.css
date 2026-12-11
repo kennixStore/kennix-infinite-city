@@ -940,3 +940,12 @@ footer span{color:#6650b8}
 .room-voice button{min-height:38px;padding:8px 11px;border:1px solid rgba(224,190,105,.35);border-radius:8px;background:#172522;color:#f3e6c5;font-size:11px;font-weight:700}
 .room-voice button:disabled{opacity:.4}
 @media(max-width:600px){.room-voice>div{display:grid;grid-template-columns:1fr 1fr}.room-voice button{width:100%}}
+
+
+/* Circuit vehicle damage feedback */
+.race-damage-warning{position:absolute;left:50%;top:clamp(112px,22vh,180px);transform:translateX(-50%);z-index:8;padding:8px 13px;border:1px solid rgba(226,190,123,.55);background:rgba(8,12,16,.84);color:#f0c77d;font:900 10px system-ui;letter-spacing:.12em;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 1px 4px #000}
+.race-damage-warning:empty{display:none}
+.race-damage-warning.critical{border-color:#e34c2f;background:rgba(46,8,5,.9);color:#ff9a70;animation:race-critical-pulse .72s ease-in-out infinite alternate}
+.race-destroyed-summary{border-color:#d84d35!important;background:rgba(120,24,14,.2)!important;color:#ff9c80!important}
+@keyframes race-critical-pulse{from{opacity:.72;box-shadow:0 0 0 rgba(232,64,35,0)}to{opacity:1;box-shadow:0 0 18px rgba(232,64,35,.42)}}
+@media(max-width:700px){.race-damage-warning{top:clamp(96px,19vh,145px);font-size:9px;max-width:92%;white-space:normal}}
