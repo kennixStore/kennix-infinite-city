@@ -2271,10 +2271,35 @@ function buildVehicleModel(vehicle){
   arch.addComponent("render",{meshInstances:[new pc.MeshInstance(mesh,trimMat,arch)]});
   root.addChild(arch);return arch;
  }
- const frontScreen=block("Front windscreen",[0,kind==="suv"?1.43:.99,cabinZ-length*.205],[width*(kind==="suv"?.76:.7),kind==="suv"?.5:.42,.055],glassMat,root);
- frontScreen.setLocalEulerAngles(kind==="suv"?-5:-20,0,0);
- const rearScreen=block("Rear windscreen",[0,kind==="suv"?1.43:.99,cabinZ+length*.205],[width*(kind==="suv"?.74:.68),kind==="suv"?.48:.38,.055],glassMat,root);
- rearScreen.setLocalEulerAngles(kind==="suv"?5:20,0,0);
+ function addCurvedWindshield(name,isFront){
+  const rows=6,cols=7,positions=[],indices=[];
+  for(let row=0;row<rows;row++){
+   const v=row/(rows-1);
+   const y=cabinBaseY+.09+(cabinHeight-.18)*v;
+   const halfWidth=width*(.29+.045*v);
+   const zBase=isFront
+    ? cabinFrontZ+.045+v*length*.055
+    : cabinRearZ-.045-v*length*.055;
+   for(let col=0;col<cols;col++){
+    const u=col/(cols-1)*2-1;
+    // Slight panoramic bow across the glass creates curved reflections.
+    const x=u*halfWidth;
+    const z=zBase+(isFront?1:-1)*(1-u*u)*.045;
+    positions.push(x,y,z);
+   }
+  }
+  for(let row=0;row<rows-1;row++)for(let col=0;col<cols-1;col++){
+   const a=row*cols+col,b=a+1,c=b+cols,d=a+cols;
+   if(isFront)indices.push(a,d,b,b,d,c);else indices.push(a,b,d,b,c,d);
+  }
+  const mesh=new pc.Mesh(app.graphicsDevice);
+  mesh.setPositions(positions);mesh.setNormals(pc.calculateNormals(positions,indices));mesh.setIndices(indices);mesh.update();
+  const screen=new pc.Entity(name);
+  screen.addComponent("render",{meshInstances:[new pc.MeshInstance(mesh,glassMat,screen)]});
+  root.addChild(screen);return screen;
+ }
+ addCurvedWindshield("Panoramic curved front windscreen",true);
+ addCurvedWindshield("Panoramic curved rear windscreen",false);
  // Interior details are deliberately visible through the glazing in chase view.
  const interiorMat=makeMat([.035,.043,.05],.18,.72);
  const seatMat=makeMat([.075,.082,.09],.08,.82);
