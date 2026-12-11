@@ -237,7 +237,11 @@ function updateCar(car, race, dt, playerInput) {
   const maxSpeed = 62; // m/s, approximately 223 km/h
   const aerodynamicDrag = 0.0027 * car.speed * car.speed;
   const rollingDrag = car.speed > 0 ? 0.16 + car.speed * 0.035 : 0;
-  const surfaceGrip = car.offTrack ? 5.2 : 10.2;
+  // Aerodynamic load increases tyre normal force as speed rises. The
+  // effect is deliberately modest so high-speed grip improves without
+  // making the car feel magnetised to the track.
+  const aerodynamicLoad = Math.min(3.8, car.speed * car.speed * 0.00105);
+  const surfaceGrip = car.offTrack ? 5.2 : 9.4 + aerodynamicLoad;
   const handbrakeGrip = car.handbrake ? 0.58 : 1;
   const availableGrip = surfaceGrip * handbrakeGrip;
 
@@ -267,6 +271,8 @@ function updateCar(car, race, dt, playerInput) {
   // tyres regain grip. A handbrake adds a controlled rear-axle slide.
   const lateralTarget = gripLimitedYawRate * car.speed *
     (car.handbrake ? 0.24 : 0.105);
+  // Lateral slip decays faster when the tyres have grip available, but builds
+  // more readily under a handbrake or on the low-grip runoff.
   const lateralResponse = car.offTrack ? 2.0 : (car.handbrake ? 2.4 : 5.8);
   car.lateralVelocity = lerp(
     car.lateralVelocity || 0,
