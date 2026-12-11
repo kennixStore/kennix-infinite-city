@@ -213,7 +213,8 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       aiTargetLane: lane,
       aiDecisionTimer: 0,
       aiThrottle: 0,
-      aiBrake: 0
+      aiBrake: 0,
+      aiLaneVelocity: 0
     };
   });
   return {
@@ -420,10 +421,24 @@ function updateCar(car, race, dt, playerInput) {
       if (pressure.sideBySide) bestLane = car.lane;
       car.aiTargetLane = bestLane;
     }
-    // Bound lateral travel by elapsed time so a passing decision cannot snap lanes.
+    // Move between racing lines with inertial steering rather than translating
+    // the car sideways at a fixed rate. The damped controller accelerates into
+    // a lane change, eases off near the target and settles without a snap.
     const laneTarget = car.aiTargetLane ?? 0;
-    const maxLaneStep = Math.max(0, dt) * (style.overtake > 0.7 ? 7.2 : 5.8);
-    car.lane += clamp(laneTarget - car.lane, -maxLaneStep, maxLaneStep);
+    const laneError = laneTarget - car.lane;
+    const laneAcceleration = clamp(laneError * 3.2 - (car.aiLaneVelocity || 0) * 3.6, -8.5, 8.5);
+    car.aiLaneVelocity = clamp((car.aiLaneVelocity || 0) + laneAcceleration * dt, -3.6, 3.6);
+    if (Math.abs(laneError) < 0.06 && Math.abs(car.aiLaneVelocity) < 0.12) {
+      car.lane = laneTarget;
+      car.aiLaneVelocity = 0;
+    } else {
+      car.lane += car.aiLaneVelocity * dt;
+    }
+    const laneLimit = Math.max(1.5, track.width * 0.5 - 1.9);
+    if (Math.abs(car.lane) > laneLimit) {
+      car.lane = clamp(car.lane, -laneLimit, laneLimit);
+      car.aiLaneVelocity = 0;
+    }
   }
 
   // Speed-sensitive steering: the same stick movement produces less wheel
