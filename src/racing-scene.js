@@ -132,6 +132,57 @@ export function createCircuitVisuals(pc, app, track) {
   road.diffuseMapTiling = new pc.Vec2(2,14);
   road.shininess = 24;
   road.update();
+
+  // Stream the repository's authored PBR road maps over the lightweight
+  // procedural grain. The grain remains as a fallback if a texture fails.
+  app.assets.loadFromUrl("/textures/pbr/road_Color.jpg","texture",(error,asset)=>{
+    if(error || !asset?.resource){
+      console.warn("KENNIX road colour map unavailable; using generated asphalt grain.",error);
+      return;
+    }
+    road.diffuseMap=asset.resource;
+    road.diffuseMapTiling=new pc.Vec2(2.4,18);
+    road.update();
+  });
+  app.assets.loadFromUrl("/textures/pbr/road_NormalGL.jpg","texture",(error,asset)=>{
+    if(error || !asset?.resource){
+      console.warn("KENNIX road normal map unavailable; keeping generated asphalt grain.",error);
+      return;
+    }
+    road.normalMap=asset.resource;
+    road.normalMapTiling=new pc.Vec2(2.4,18);
+    road.bumpiness=.42;
+    road.update();
+  });
+
+  // Authored concrete maps add fine surface variation to the large downtown
+  // structures while keeping the same low-cost shared material instances.
+  app.assets.loadFromUrl("/textures/pbr/concrete_Color.jpg","texture",(error,asset)=>{
+    if(error || !asset?.resource){
+      console.warn("KENNIX concrete colour map unavailable.",error);
+      return;
+    }
+    concrete.diffuseMap=asset.resource;
+    concrete.diffuseMapTiling=new pc.Vec2(2.2,3.5);
+    facade.diffuseMap=asset.resource;
+    facade.diffuseMapTiling=new pc.Vec2(1.6,3.2);
+    concrete.update();
+    facade.update();
+  });
+  app.assets.loadFromUrl("/textures/pbr/concrete_NormalGL.jpg","texture",(error,asset)=>{
+    if(error || !asset?.resource){
+      console.warn("KENNIX concrete normal map unavailable.",error);
+      return;
+    }
+    concrete.normalMap=asset.resource;
+    concrete.normalMapTiling=new pc.Vec2(2.2,3.5);
+    concrete.bumpiness=.28;
+    facade.normalMap=asset.resource;
+    facade.normalMapTiling=new pc.Vec2(1.6,3.2);
+    facade.bumpiness=.24;
+    concrete.update();
+    facade.update();
+  });
   const sun = new pc.Entity("Natural daylight");
   sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,shadowResolution:2048,normalOffsetBias:.04});
   sun.setEulerAngles(42,32,0);
