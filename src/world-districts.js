@@ -39,9 +39,9 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
 
   const asphalt = material(pc, [0.105, 0.112, 0.116], 0.94);
   const shoulder = material(pc, [0.28, 0.29, 0.25], 0.98);
-  const earth = material(pc, section.kind === "rural" ? [0.22, 0.29, 0.16] : [0.17, 0.25, 0.22], 1);
+  const earth = material(pc, section.kind === "rural" ? [0.24, 0.36, 0.16] : [0.12, 0.31, 0.29], 1);
   const trunk = material(pc, [0.22, 0.12, 0.065], 0.96);
-  const foliage = material(pc, [0.075, 0.22, 0.105], 0.98);
+  const foliage = material(pc, [0.10, 0.34, 0.12], 0.98);
   const lanePaint = material(pc, [0.83, 0.76, 0.54], 0.8);
   const disposableMaterials = [asphalt, shoulder, earth, trunk, foliage, lanePaint];
   const random = seededRandom(section.seed || 731);
@@ -63,7 +63,7 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
     addBox(pc, root, "City to lakeside connector asphalt", { x: -190, y: -0.035, z: 0 }, { x: 620, y: 0.16, z: 13 }, asphalt);
     for (const side of [-1, 1]) addBox(pc, root, "Connector road shoulder", { x: -190, y: 0.015, z: side * 8.2 }, { x: 620, y: 0.12, z: 3.4 }, shoulder);
     for (let x = -490; x <= 110; x += 13) addBox(pc, root, "Connector centre dash", { x, y: 0.055, z: 0 }, { x: 6.2, y: 0.025, z: 0.14 }, lanePaint);
-    const water = material(pc, [0.035, 0.22, 0.31], 0.12);
+    const water = material(pc, [0.025, 0.34, 0.52], 0.12);
     water.metalness = 0.18;
     water.update();
     disposableMaterials.push(water);
@@ -74,7 +74,7 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
     }
     const dockWood = material(pc, [0.28, 0.18, 0.11], 0.9);
     const boathouseWall = material(pc, [0.43, 0.38, 0.29], 0.94);
-    const mountain = material(pc, [0.19, 0.25, 0.23], 1);
+    const mountain = material(pc, [0.25, 0.32, 0.34], 1);
     disposableMaterials.push(dockWood, boathouseWall, mountain);
     const boathouse = new pc.Entity("Lakeside boathouse");
     root.addChild(boathouse);
@@ -88,7 +88,7 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
     for (let i = 0; i < 12; i++) {
       addBox(pc, root, "Waterfront pier plank", { x: 122 + i * 5.2, y: 0.12, z: 112 }, { x: 5.4, y: 0.2, z: 8 }, dockWood);
     }
-    const shore = material(pc, [0.53, 0.48, 0.34], 0.98);
+    const shore = material(pc, [0.67, 0.56, 0.35], 0.98);
     disposableMaterials.push(shore);
     addBox(pc, root, "Waterfront sandy bank", { x: 118, y: -0.04, z: 0 }, { x: 16, y: 0.18, z: 760 }, shore);
     for (let i = 0; i < 9; i++) {
@@ -97,7 +97,7 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
       hill.setEulerAngles(0, random() * 24 - 12, random() * 8 - 4);
     }
   } else {
-    const hillMaterial = material(pc, [0.17, 0.25, 0.14], 1);
+    const hillMaterial = material(pc, [0.22, 0.34, 0.15], 1);
     disposableMaterials.push(hillMaterial);
     for (let i = 0; i < 14; i++) {
       const x = (random() - 0.5) * 500;
@@ -105,7 +105,7 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
       const hill = addBox(pc, root, "Rolling countryside hill", { x, y: 8 + random() * 15, z }, { x: 55 + random() * 65, y: 18 + random() * 28, z: 65 + random() * 70 }, hillMaterial, "sphere");
       hill.setEulerAngles(0, random() * 360, random() * 8 - 4);
     }
-    const field = material(pc, [0.31, 0.35, 0.16], 1);
+    const field = material(pc, [0.47, 0.48, 0.18], 1);
     disposableMaterials.push(field);
     for (let i = 0; i < 12; i++) {
       const x = (i % 2 ? 1 : -1) * (45 + random() * 95);
