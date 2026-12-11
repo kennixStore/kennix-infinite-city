@@ -7,7 +7,7 @@ class FakeEntity {
   addChild(child) { this.children.push(child); child.parent = this; }
   addComponent() {}
   setPosition() {}
-  setLocalPosition() {}
+  setLocalPosition(x, y, z) { this.localPosition = { x, y, z }; }
   setLocalScale() {}
   setEulerAngles() {}
   destroy() { this.destroyed = true; }
@@ -60,4 +60,28 @@ test("creates the lakeside connector and releases its materials", () => {
 test("rejects incomplete district descriptors", () => {
   const { pc, app } = createFakeEngine();
   assert.throws(() => createWorldDistrictSection({ pc, app, section: null }), /required/);
+});
+
+test("registers streamed trees with world-space collision coordinates and unregisters on unload", () => {
+  const { pc, app } = createFakeEngine();
+  const colliders = [];
+  const cleanup = createWorldDistrictSection({
+    pc, app,
+    section: { id: "rural", name: "Countryside", kind: "rural", x: 650, z: -650, seed: 4101 },
+    onTreeCollider: collider => {
+      colliders.push(collider);
+      return () => {
+        const index = colliders.indexOf(collider);
+        if (index !== -1) colliders.splice(index, 1);
+      };
+    }
+  });
+  assert.ok(colliders.length > 0);
+  for (const collider of colliders) {
+    assert.ok(collider.x > 500 && collider.z < -250);
+    assert.equal(collider.entity.localPosition.x, collider.x - 650);
+    assert.equal(collider.entity.localPosition.z, collider.z + 650);
+  }
+  cleanup();
+  assert.equal(colliders.length, 0);
 });
