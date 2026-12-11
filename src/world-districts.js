@@ -43,6 +43,7 @@ export function createWorldDistrictSection({ pc, app, section }) {
   const trunk = material(pc, [0.22, 0.12, 0.065], 0.96);
   const foliage = material(pc, [0.075, 0.22, 0.105], 0.98);
   const lanePaint = material(pc, [0.83, 0.76, 0.54], 0.8);
+  const disposableMaterials = [asphalt, shoulder, earth, trunk, foliage, lanePaint];
   const random = seededRandom(section.seed || 731);
 
   addBox(pc, root, "District ground", { x: 0, y: -0.5, z: 0 }, { x: 760, y: 0.7, z: 760 }, earth);
@@ -58,10 +59,13 @@ export function createWorldDistrictSection({ pc, app, section }) {
     const water = material(pc, [0.035, 0.22, 0.31], 0.12);
     water.metalness = 0.18;
     water.update();
+    disposableMaterials.push(water);
     addBox(pc, root, "Lakeside water body", { x: 245, y: -0.18, z: 0 }, { x: 250, y: 0.18, z: 760 }, water);
     const shore = material(pc, [0.53, 0.48, 0.34], 0.98);
+    disposableMaterials.push(shore);
     addBox(pc, root, "Waterfront sandy bank", { x: 118, y: -0.04, z: 0 }, { x: 16, y: 0.18, z: 760 }, shore);
     const mountain = material(pc, [0.19, 0.25, 0.23], 1);
+    disposableMaterials.push(mountain);
     for (let i = 0; i < 9; i++) {
       const z = -330 + i * 82;
       const hill = addBox(pc, root, "Distant lakeside mountain", { x: 390 + random() * 70, y: 17 + random() * 22, z }, { x: 115 + random() * 55, y: 42 + random() * 45, z: 120 }, mountain, "sphere");
@@ -69,6 +73,7 @@ export function createWorldDistrictSection({ pc, app, section }) {
     }
   } else {
     const hillMaterial = material(pc, [0.17, 0.25, 0.14], 1);
+    disposableMaterials.push(hillMaterial);
     for (let i = 0; i < 14; i++) {
       const x = (random() - 0.5) * 500;
       const z = (random() - 0.5) * 680;
@@ -76,6 +81,7 @@ export function createWorldDistrictSection({ pc, app, section }) {
       hill.setEulerAngles(0, random() * 360, random() * 8 - 4);
     }
     const field = material(pc, [0.31, 0.35, 0.16], 1);
+    disposableMaterials.push(field);
     for (let i = 0; i < 12; i++) {
       const x = (i % 2 ? 1 : -1) * (45 + random() * 95);
       const z = -320 + i * 55;
@@ -102,7 +108,7 @@ export function createWorldDistrictSection({ pc, app, section }) {
     if (destroyed) return;
     destroyed = true;
     root.destroy();
-    [asphalt, shoulder, earth, trunk, foliage, lanePaint].forEach(item => item.destroy());
+    disposableMaterials.forEach(item => item.destroy());
   };
 }
 
