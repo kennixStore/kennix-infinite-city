@@ -32,46 +32,46 @@ function roadSegment(pc, parent, a, b, width, material, name) {
   return entity;
 }
 
-function makeRaceCar(pc, parent, colour, isPlayer = false) {
-  const root = new pc.Entity(isPlayer ? "Circuit player car" : "Circuit AI opponent");
-  parent.addChild(root);
-  const paint = makeMaterial(pc, colour, .72, 92);
-  const glass = makeMaterial(pc, [.035,.045,.052], .42, 110);
-  const rubber = makeMaterial(pc, [.025,.026,.027], .02, 18);
-  const alloy = makeMaterial(pc, [.34,.36,.37], .88, 105);
-  const lamp = makeMaterial(pc, [.88,.82,.68], .02, 90);
-  lamp.emissive = new pc.Color(.18,.15,.09);
-  const tail = makeMaterial(pc, [.42,.018,.012], .04, 70);
-  tail.emissive = new pc.Color(.12,.006,.004);
-  box(pc, root, "Racing chassis", {x:0,y:.55,z:0}, {x:1.92,y:.55,z:4.15}, paint);
-  box(pc, root, "Racing bonnet", {x:0,y:.82,z:-1.25}, {x:1.78,y:.15,z:1.35}, paint);
-  box(pc, root, "Racing cabin", {x:0,y:1.02,z:.05}, {x:1.48,y:.68,z:1.92}, glass);
-  box(pc, root, "Racing roof", {x:0,y:1.39,z:.08}, {x:1.3,y:.09,z:1.2}, paint);
-  box(pc, root, "Front splitter", {x:0,y:.28,z:-2.12}, {x:2.02,y:.12,z:.32}, rubber);
-  box(pc, root, "Rear diffuser", {x:0,y:.28,z:2.08}, {x:1.8,y:.12,z:.3}, rubber);
-  for (const side of [-1,1]) {
-    box(pc, root, "LED headlight", {x:side*.62,y:.68,z:-2.1}, {x:.42,y:.16,z:.07}, lamp);
-    box(pc, root, "LED tail light", {x:side*.62,y:.68,z:2.1}, {x:.42,y:.16,z:.07}, tail);
-  }
-  const wheels = [];
-  for (const z of [-1.32,1.32]) for (const side of [-1,1]) {
-    const wheel = new pc.Entity("Rotating racing wheel");
-    wheel.setLocalPosition(side*1.0,.34,z);
-    root.addChild(wheel);
-    const tyre = new pc.Entity("Tyre");
-    tyre.addComponent("render",{type:"cylinder",material:rubber});
-    tyre.setLocalScale(.76,.34,.76);
-    tyre.setLocalEulerAngles(0,0,90);
-    wheel.addChild(tyre);
-    const rim = new pc.Entity("Alloy wheel");
-    rim.addComponent("render",{type:"cylinder",material:alloy});
-    rim.setLocalScale(.43,.37,.43);
-    rim.setLocalEulerAngles(0,0,90);
-    rim.setLocalPosition(side*.18,0,0);
-    wheel.addChild(rim);
-    wheels.push(wheel);
-  }
-  return {root,wheels};
+const RACE_VEHICLE_ASSETS = [
+  { name: "Family Sedan", url: "https://tevy.dev/models/family-sedan/v1/lod1.glb" },
+  { name: "Mid-Engine Supercar", url: "https://tevy.dev/models/supercar/v2/lod1.glb" },
+  { name: "Mid-Size SUV", url: "https://tevy.dev/models/suv/v1/lod1.glb" },
+  { name: "Muscle Car", url: "https://tevy.dev/models/muscle-car/v1/lod1.glb" },
+  { name: "Family Estate", url: "https://tevy.dev/models/estate-car/v1/lod1.glb" },
+  { name: "Formula Racer", url: "https://tevy.dev/models/formula-car/v1/lod1.glb" }
+];
+
+function cloneRaceMaterials(entity) {
+  entity.findComponents("render").forEach(component => {
+    component.castShadows = true;
+    component.receiveShadows = true;
+    component.meshInstances.forEach(instance => {
+      instance.castShadow = true;
+      instance.receiveShadow = true;
+      if (!instance.material) return;
+      const material = instance.material.clone();
+      material.clearCoat = Math.max(material.clearCoat || 0, .28);
+      material.clearCoatGloss = .82;
+      material.update();
+      instance.material = material;
+    });
+  });
+}
+
+function attachRealVehicle(resource, parent, name) {
+  const model = resource.instantiateRenderEntity({ castShadows: true });
+  model.name = name;
+  // tevy vehicle assets are authored at real-world scale, Y-up, front +Z.
+  // The race chassis uses the same front-facing convention as the original rig.
+  model.setLocalScale(1, 1, 1);
+  model.setLocalEulerAngles(0, 180, 0);
+  model.setLocalPosition(0, 0, 0);
+  parent.addChild(model);
+  cloneRaceMaterials(model);
+  const wheelNames = ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"];
+  const wheels = wheelNames.map(name => model.findByName(name)).filter(Boolean);
+  const steering = ["steer_FL", "steer_FR"].map(name => model.findByName(name)).filter(Boolean);
+  return { model, wheels, steering };
 }
 
 export function createCircuitVisuals(pc, app, track) {
@@ -161,27 +161,42 @@ export function createCircuitVisuals(pc, app, track) {
 }
 
 export function createCircuitVehicles(pc, app, track, race) {
-  const parent=new pc.Entity("Circuit race grid");
+  const parent = new pc.Entity("Circuit realistic vehicle fleet");
   app.root.addChild(parent);
-  // Restrained factory-style automotive paint: metallic red, deep blue,
-  // warm silver, graphite, forest green and pearl white.
-  const palette=[[.42,.045,.035],[.035,.085,.19],[.48,.47,.43],[.075,.082,.088],[.045,.12,.075],[.78,.77,.72]];
-  const vehicles=race.cars.map((car,index)=>({
+  const vehicles = race.cars.map((car, index) => ({
     car,
-    visual:makeRaceCar(pc,parent,palette[index],index===0)
+    visual: { root: new pc.Entity("Race vehicle " + (index + 1)), model: null, wheels: [], steering: [] }
   }));
-  return {parent,vehicles};
+  vehicles.forEach(({ visual }, index) => {
+    parent.addChild(visual.root);
+    const spec = RACE_VEHICLE_ASSETS[index % RACE_VEHICLE_ASSETS.length];
+    app.assets.loadFromUrl(spec.url, "container", (error, asset) => {
+      if (error || !asset?.resource) {
+        console.error("KENNIX race vehicle asset failed to load:", spec.name, error);
+        visual.root.enabled = false;
+        return;
+      }
+      const attached = attachRealVehicle(asset.resource, visual.root, spec.name);
+      visual.model = attached.model;
+      visual.wheels = attached.wheels;
+      visual.steering = attached.steering;
+      console.info("KENNIX realistic race vehicle loaded:", spec.name);
+    });
+  });
+  return { parent, vehicles };
 }
 
 export function updateCircuitVehicles(visuals, race, dt) {
-  visuals.vehicles.forEach(({car,visual})=>{
-    const surface=sampleCircuit(race.track,car.progress);
-    visual.root.setPosition(car.x,surface.y+.08,car.z);
-    visual.root.setEulerAngles(0,180-car.heading*180/Math.PI,0);
-    visual.car=car;
-    visual.wheels.forEach((wheel,index)=>{
-      if(index<2)wheel.setLocalEulerAngles(0,clamp(car.steering||0,-.45,.45)*180/Math.PI,0);
-      wheel.rotateLocal(car.speed*dt*125,0,0);
+  visuals.vehicles.forEach(({ car, visual }) => {
+    const surface = sampleCircuit(race.track, car.progress);
+    visual.root.setPosition(car.x, surface.y + .04, car.z);
+    visual.root.setEulerAngles(0, 180 - car.heading * 180 / Math.PI, 0);
+    visual.wheels.forEach((wheel, index) => {
+      wheel.rotateLocal(car.speed * dt * 125, 0, 0);
+      if (index < 2) {
+        const steering = visual.steering[index];
+        if (steering) steering.setLocalEulerAngles(0, clamp(car.steering || 0, -.45, .45) * 180 / Math.PI, 0);
+      }
     });
   });
 }
