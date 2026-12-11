@@ -2649,7 +2649,7 @@ function renderCircuitRaceHud(){
  const elapsed=snapshot.elapsed;
  const minutes=Math.floor(elapsed/60),seconds=(elapsed%60).toFixed(1).padStart(4,"0");
  circuitClockLabel.textContent=String(minutes).padStart(2,"0")+":"+seconds;
- circuitCountdownLabel.textContent=snapshot.phase==="grid"?String(snapshot.countdown):snapshot.phase==="racing"?"GO!":"FINISH";
+ circuitCountdownLabel.textContent=snapshot.phase==="grid"?String(snapshot.countdown):snapshot.phase==="racing"?(snapshot.elapsed<.9?"GO!":""):"FINISH";
  circuitPositionLabel.textContent="P"+(player?.position||6)+" / 6";
  circuitLapLabel.textContent="LAP "+Math.min(snapshot.lapLimit,(player?.lap||1))+" / "+snapshot.lapLimit;
  circuitSpeedLabel.textContent=(player?.speedKph||0)+" KM/H";
@@ -3252,22 +3252,24 @@ app.on("update", dt => {
     }
   }
   if(gamePaused)return;
-  if(circuitRace&&raceActive){
-    const steer=(isDown("a","arrowleft","left")?-1:0)+(isDown("d","arrowright","right")?1:0);
-    const throttle=isDown("w","arrowup","gas")?1:0;
-    const brake=isDown("s","arrowdown","brake")?1:0;
-    stepRace(circuitRace,dt,{throttle,brake,steer});
-    updateCircuitVehicles(circuitVisuals,circuitRace,dt);
-    const playerCar=circuitRace.cars.find(item=>item.isPlayer);
-    if(playerCar){
-      const cameraPos=new pc.Vec3(playerCar.x-Math.sin(playerCar.heading)*12,7,playerCar.z+Math.cos(playerCar.heading)*12);
-      const currentCamera=camera.getPosition();
-      currentCamera.lerp(currentCamera,cameraPos,1-Math.exp(-4.5*dt));
-      camera.setPosition(currentCamera);
-      camera.lookAt(playerCar.x,1.0,playerCar.z);
+  if(circuitRace){
+    if(raceActive){
+      const steer=(isDown("a","arrowleft","left")?-1:0)+(isDown("d","arrowright","right")?1:0);
+      const throttle=isDown("w","arrowup","gas")?1:0;
+      const brake=isDown("s","arrowdown","brake")?1:0;
+      stepRace(circuitRace,dt,{throttle,brake,steer});
+      updateCircuitVehicles(circuitVisuals,circuitRace,dt);
+      const playerCar=circuitRace.cars.find(item=>item.isPlayer);
+      if(playerCar){
+        const cameraPos=new pc.Vec3(playerCar.x-Math.sin(playerCar.heading)*12,7,playerCar.z+Math.cos(playerCar.heading)*12);
+        const currentCamera=camera.getPosition();
+        currentCamera.lerp(currentCamera,cameraPos,1-Math.exp(-4.5*dt));
+        camera.setPosition(currentCamera);
+        camera.lookAt(playerCar.x,1.0,playerCar.z);
+      }
+      circuitRaceHudClock+=dt;
+      if(circuitRaceHudClock>.08){circuitRaceHudClock=0;renderCircuitRaceHud()}
     }
-    circuitRaceHudClock+=dt;
-    if(circuitRaceHudClock>.08){circuitRaceHudClock=0;renderCircuitRaceHud()}
     return;
   }
   const posForStation=car.getPosition();
