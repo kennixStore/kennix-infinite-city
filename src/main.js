@@ -87,8 +87,8 @@ app.scene.ambientLight = new pc.Color(0.52, 0.55, 0.59);
 // Configure its fields rather than assigning the old Engine 1 scene setters.
 app.scene.fog.type = pc.FOG_LINEAR;
 app.scene.fog.color = new pc.Color(0.62, 0.72, 0.82);
-app.scene.fog.start = 210;
-app.scene.fog.end = 760;
+app.scene.fog.start = 185;
+app.scene.fog.end = 700;
 
 const makeMat = (rgb, metalness = 0, roughness = 0.65) => {
   const m = new pc.StandardMaterial();
@@ -100,9 +100,9 @@ const makeMat = (rgb, metalness = 0, roughness = 0.65) => {
 };
 
 const mats = {
-  ground: makeMat([0.10, 0.16, 0.12]),
-  asphalt: makeMat([0.15, 0.17, 0.19]),
-  concrete: makeMat([0.38, 0.40, 0.39]),
+  ground: makeMat([0.12, 0.22, 0.13]),
+  asphalt: makeMat([0.19, 0.20, 0.21]),
+  concrete: makeMat([0.46, 0.45, 0.40]),
   curb: makeMat([0.52, 0.53, 0.49]),
   paint: makeMat([0.92, 0.78, 0.35]),
   white: makeMat([0.88, 0.88, 0.82]),
@@ -644,18 +644,18 @@ function spawnPropDebris(prop){
 
 // Rich, varied city architecture: every block gets a deliberate colour family.
 const districtPalettes=[
-  makeMat([0.76,0.59,0.42]), // honey sandstone
-  makeMat([0.68,0.34,0.25]), // warm terracotta
-  makeMat([0.39,0.56,0.46]), // garden sage
-  makeMat([0.36,0.53,0.70]), // coastal blue
-  makeMat([0.84,0.77,0.63]), // ivory limestone
-  makeMat([0.61,0.45,0.64]), // muted plum
-  makeMat([0.64,0.62,0.43]), // olive stone
-  makeMat([0.78,0.48,0.29]), // burnt amber
-  makeMat([0.48,0.61,0.66]), // blue-grey
-  makeMat([0.72,0.55,0.55]), // dusty rose
-  makeMat([0.54,0.48,0.38]), // warm taupe
-  makeMat([0.88,0.82,0.70])  // pale cream
+  makeMat([0.86,0.61,0.36]), // sunlit honey sandstone
+  makeMat([0.78,0.29,0.19]), // vivid terracotta
+  makeMat([0.30,0.58,0.39]), // garden green
+  makeMat([0.22,0.49,0.78]), // coastal blue
+  makeMat([0.92,0.83,0.66]), // warm limestone
+  makeMat([0.63,0.36,0.66]), // plum
+  makeMat([0.65,0.67,0.32]), // olive stone
+  makeMat([0.91,0.43,0.16]), // burnt orange
+  makeMat([0.34,0.62,0.72]), // turquoise blue-grey
+  makeMat([0.82,0.45,0.49]), // dusty coral
+  makeMat([0.62,0.48,0.32]), // warm taupe
+  makeMat([0.96,0.88,0.73])  // pale cream
 ];
 for(const material of districtPalettes){
  applySurface(material,surfaceMaps.facade,2,2);
@@ -1059,14 +1059,14 @@ for (let i = 0; i < 18; i++) {
 
 // Buildings with road-facing windows, entrances and rooftop details.
 const facades = [
-  makeMat([0.72, 0.55, 0.39]), // sandstone
-  makeMat([0.68, 0.34, 0.25]), // terracotta
-  makeMat([0.37, 0.54, 0.62]), // coastal blue
-  makeMat([0.45, 0.59, 0.47]), // sage
-  makeMat([0.82, 0.75, 0.62]), // cream
-  makeMat([0.61, 0.45, 0.62]), // plum
-  makeMat([0.76, 0.49, 0.30]), // amber
-  makeMat([0.66, 0.61, 0.43])  // olive
+  makeMat([0.84, 0.61, 0.39]), // sandstone
+  makeMat([0.78, 0.31, 0.22]), // terracotta
+  makeMat([0.27, 0.53, 0.72]), // coastal blue
+  makeMat([0.34, 0.61, 0.43]), // sage
+  makeMat([0.91, 0.82, 0.65]), // cream
+  makeMat([0.62, 0.38, 0.67]), // plum
+  makeMat([0.84, 0.48, 0.23]), // amber
+  makeMat([0.66, 0.67, 0.34])  // olive
 ];
 for(const material of facades){
   applySurface(material,surfaceMaps.facade,2,2);
@@ -1329,7 +1329,7 @@ const sun = new pc.Entity("Afternoon sun");
 sun.addComponent("light", {
   type: "directional",
   color: new pc.Color(1, 0.94, 0.84),
-  intensity: 1.15,
+  intensity: 1.38,
   castShadows: true,
   shadowResolution: mobileDevice ? (performanceGraphics ? 768 : 1024) : 2048,
   shadowType: pc.SHADOW_PCF3_32F,
@@ -1370,7 +1370,7 @@ const skyFill = new pc.Entity("Sky fill light");
 skyFill.addComponent("light", {
   type: "directional",
   color: new pc.Color(0.62, 0.74, 1),
-  intensity: 0.22,
+  intensity: 0.3,
   castShadows: false
 });
 skyFill.setEulerAngles(205, -28, 0);
@@ -1861,11 +1861,11 @@ for(const z of [-220,-170,-120,-70,-20,30,80,130,180,230]){
 for(const x of [-140,-80,-20,40,100,160,220]){
  buildStreetLight(x,-8.8,1);buildStreetLight(x,8.8,-1);
 }
-const nightAmbient=new pc.Color(.035,.055,.12);
-const dayAmbient=new pc.Color(.48,.52,.62);
-const daySky=new pc.Color(.94,.97,1);
+const nightAmbient=new pc.Color(.055,.075,.16);
+const dayAmbient=new pc.Color(.58,.61,.68);
+const daySky=new pc.Color(.72,.88,1);
 const nightSky=new pc.Color(.035,.05,.12);
-const dayFog=new pc.Color(.56,.68,.78);
+const dayFog=new pc.Color(.43,.61,.77);
 const nightFog=new pc.Color(.025,.04,.085);
 let worldTime=0.32; // start in late morning; one full cycle lasts about four real minutes.
 const cycleDuration=240;
@@ -1878,18 +1878,18 @@ const skyCanvas=document.createElement("canvas");
 skyCanvas.width=1024;skyCanvas.height=512;
 const skyContext=skyCanvas.getContext("2d");
 const skyGradient=skyContext.createLinearGradient(0,0,0,512);
-skyGradient.addColorStop(0,"#355b83");
-skyGradient.addColorStop(.34,"#729bb8");
-skyGradient.addColorStop(.64,"#c4d0d0");
-skyGradient.addColorStop(.79,"#f0c18f");
-skyGradient.addColorStop(.9,"#d9b28f");
-skyGradient.addColorStop(1,"#8299a8");
+skyGradient.addColorStop(0,"#2879c8");
+skyGradient.addColorStop(.34,"#65b6e8");
+skyGradient.addColorStop(.64,"#c4e4ed");
+skyGradient.addColorStop(.79,"#ffd39b");
+skyGradient.addColorStop(.9,"#f2b98d");
+skyGradient.addColorStop(1,"#88b4c9");
 skyContext.fillStyle=skyGradient;skyContext.fillRect(0,0,1024,512);
 let skySeed=91827;
 const skyRand=()=>{skySeed=(skySeed*1664525+1013904223)>>>0;return skySeed/4294967296;};
 for(let i=0;i<115;i++){
   const x=skyRand()*1024,y=55+skyRand()*310,w=24+skyRand()*115,h=2+skyRand()*7;
-  skyContext.fillStyle="rgba(255,255,255,"+(.018+skyRand()*.035)+")";
+  skyContext.fillStyle="rgba(255,255,255,"+(.045+skyRand()*.065)+")";
   skyContext.beginPath();skyContext.ellipse(x,y,w,h,skyRand()*.08,0,Math.PI*2);skyContext.fill();
 }
 const skyTexture=new pc.Texture(app.graphicsDevice,{width:1024,height:512,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
@@ -1911,7 +1911,7 @@ app.assets.loadFromUrl(cityEnvironmentUrl,"texture",(error,asset)=>{
   const atlas=pc.EnvLighting.generateAtlas(lighting,{});
   lighting.destroy();
   app.scene.envAtlas=atlas;
-  app.scene.skyboxIntensity=.72;
+  app.scene.skyboxIntensity=.9;
   console.info("Loaded CC0 Johannesburg city HDR reflections from Poly Haven.");
  }catch(environmentError){
   console.warn("KENNIX HDR environment conversion failed; keeping local lighting.",environmentError);
@@ -2853,7 +2853,7 @@ function refreshVehicleDamage(){
 }
 const camera = new pc.Entity("Chase camera");
 camera.addComponent("camera", {
-  clearColor: new pc.Color(0.23, 0.34, 0.49),
+  clearColor: new pc.Color(0.22, 0.43, 0.65),
   fov: 68,
   nearClip: 0.1,
   farClip: 1000
@@ -4890,9 +4890,9 @@ function loadCityNature(){
   // Each tree replaces a temporary primitive tree only after its GLB loads.
   const species=[
     // Pinned CC0 assets with verified model pages and mobile-friendly LOD2 files.
-    {name:"Red Mangrove",url:"https://tevy.dev/models/mangrove-tree/v1/lod2.glb",scale:.58},
     {name:"Silver-Leaf Olive",url:"https://tevy.dev/models/olive-tree/v1/lod2.glb",scale:.78},
-    {name:"Golden Ginkgo",url:"https://tevy.dev/models/ginkgo-tree/v1/lod2.glb",scale:.46}
+    {name:"Golden Ginkgo",url:"https://tevy.dev/models/ginkgo-tree/v1/lod2.glb",scale:.46},
+    {name:"Pink Cherry Blossom",url:"https://tevy.dev/models/cherry-blossom-tree/v1/lod2.glb",scale:.58}
   ];
   const resources=new Map();
   streetTreeSlots.forEach(slot=>{
