@@ -8,6 +8,7 @@ import { startRoomVoice } from "./voice-chat.js";
 import { createConnectedWorld } from "./world-districts.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, gripLimitedYawRate } from "./racing-core.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
+import { createMobileResolutionController } from "./mobile-performance.js";
 
 // Register mesh and texture decoders before any external GLB starts loading.
 meshoptInitialize({ decoder: MeshoptDecoder });
@@ -1398,7 +1399,8 @@ function applyGraphicsQuality(quality) {
   const pixelCap = mobileDevice
     ? (preset === "performance" ? 1 : preset === "high" ? 1.5 : 1.35)
     : (preset === "performance" ? 1 : preset === "high" ? 2 : 1.75);
-  app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, pixelCap);
+  currentGraphicsPixelCap = pixelCap;
+  app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, pixelCap) * mobileResolutionController.getScale();
   if (sun.light) {
     sun.light.shadowResolution = mobileDevice
       ? (preset === "performance" ? 768 : preset === "high" ? 1536 : 1024)
@@ -1410,7 +1412,22 @@ function applyGraphicsQuality(quality) {
   }
   app.resizeCanvas();
 }
+
 applyGraphicsQuality(initialGraphicsQuality);
+
+// Mobile-only adaptive resolution. It changes render pixel density—not game
+// simulation speed—when sustained frame time indicates GPU pressure.
+let currentGraphicsPixelCap = mobileDevice
+  ? (initialGraphicsQuality === "performance" ? 1 : initialGraphicsQuality === "high" ? 1.5 : 1.35)
+  : (initialGraphicsQuality === "performance" ? 1 : initialGraphicsQuality === "high" ? 2 : 1.75);
+const mobileResolutionController = createMobileResolutionController({
+  enabled: mobileDevice,
+  onScaleChange: scale => {
+    app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, currentGraphicsPixelCap) * scale;
+    app.resizeCanvas();
+  }
+});
+
 
 // A restrained cool fill light keeps shaded vehicle sides and building faces
 // readable without flattening the warm afternoon key light.
@@ -3974,6 +3991,7 @@ function updateDrivingCamera(position, headingRadians, forwardSign, speedRatio, 
 
 
 app.on("update", dt => {
+  mobileResolutionController.update(dt);
   // Clamp long background-tab frames so physics cannot jump through geometry
   // when Android resumes the game after a pause or tab suspension.
   dt=Math.min(Math.max(dt,0),0.05);
