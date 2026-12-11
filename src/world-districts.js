@@ -108,8 +108,8 @@ export function createWorldDistrictSection({ pc, app, section }) {
 
 export function createConnectedWorld({ pc, app }) {
   const sections = [
-    { id: "countryside-west", name: "Countryside", kind: "rural", x: 0, z: -850, seed: 4101 },
-    { id: "lakeside-east", name: "Lakeside", kind: "lakeside", x: 900, z: 0, seed: 8207 }
+    { id: "countryside-west", name: "Countryside", kind: "rural", x: 0, z: -650, seed: 4101 },
+    { id: "lakeside-east", name: "Lakeside", kind: "lakeside", x: 650, z: 0, seed: 8207 }
   ];
   const streamer = createWorldStreamer({
     sections,
