@@ -1427,7 +1427,7 @@ app.root.addChild(skyFill);
 // Player vehicle: a temporary procedural sports-car model.
 const car = new pc.Entity("Player sports car");
 car.setPosition(0, 0.18, 19);
-const connectedWorld = createConnectedWorld({ pc, app, treeColliders: destructibleTreeColliders });
+const connectedWorld = createConnectedWorld({ pc, app, treeColliders: destructibleTreeColliders, staticColliders: solidBuildingColliders });
 app.root.addChild(car);
 block("Car chassis", [0, 0.53, 0], [2.05, 0.58, 4.25], mats.body, car);
 block("Front hood", [0, 0.82, -1.25], [1.92, 0.16, 1.35], mats.body, car);
