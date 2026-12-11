@@ -1,0 +1,28 @@
+name: KENNIX Infinite City checks
+
+on:
+  push:
+    branches:
+      - main
+      - fresh-rebuild/real-racing-foundation
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run syntax and gameplay tests
+        run: npm run check
+      - name: Build production bundle
+        run: npm run build
