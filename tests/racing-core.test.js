@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_CIRCUITS, buildCircuit, createRace, sampleCircuit,
-  stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact
+  stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact, chooseDefensiveLane
 } from "../src/racing-core.js";
 
 test("grip-limited bicycle steering respects the tyre friction budget", () => {
@@ -277,4 +277,12 @@ test("AI opponents do not exceed circuit lane boundaries during sustained racing
       }
     }
   }
+});
+
+test("defensive lane selection creates space from a faster attacking rival", () => {
+  const target = chooseDefensiveLane(0, 1.2, 14);
+  assert.ok(target < 1.2, "defender should move away from the attacker's lane");
+  assert.ok(Math.abs(target) <= 5);
+  assert.equal(chooseDefensiveLane(0, -1.2, 14), 3.4);
+  assert.equal(chooseDefensiveLane(0, 1.2, 8), -2);
 });
