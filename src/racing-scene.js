@@ -868,36 +868,44 @@ export function createCircuitVisuals(pc, app, track) {
   box(pc,gate,"Start gantry beam",{x:0,y:5.8,z:0},{x:track.width*1.3,y:.4,z:.4},line);
   const pedestrians=[];
   if(track.district==="Modern City"){
-    // Textured, rigged human GLB character; one shared asset is instanced
-    // across the crowd to keep mobile memory and download costs controlled.
-    const pedestrianUrl="/models/people/casual-walker.glb";
-    app.assets.loadFromUrl(pedestrianUrl,"container",(error,asset)=>{
-      if(error||!asset?.resource){
-        console.error("KENNIX human pedestrian model failed to load:",error);
-        return;
-      }
-      const clips=asset.resource.animations||[];
-      const idle=clips.find(clip=>/idle/i.test(clip.name||""));
-      const walk=clips.find(clip=>/walk/i.test(clip.name||""));
-      if(!walk){
-        console.error("KENNIX pedestrian model is missing a walk animation.");
-        return;
-      }
-      pedestrians.forEach(person=>{
-        const model=asset.resource.instantiateRenderEntity();
-        model.name="Rigged human pedestrian";
-        model.findComponents("render").forEach(component=>{
-          component.castShadows=true;component.receiveShadows=true;
+    // Three distinct, textured CC0 human characters. Each GLB includes a
+    // 56-bone rig plus idle and walk clips; LOD1 is selected for mobile use.
+    // Assets are pinned to immutable v1 URLs and shared across the crowd.
+    const pedestrianAssets=[
+      {url:"https://tevy.dev/models/casual-walker/v1/lod1.glb",label:"Casual Walker"},
+      {url:"https://tevy.dev/models/hiker/v1/lod1.glb",label:"Hiker"},
+      {url:"https://tevy.dev/models/dog-walker/v1/lod1.glb",label:"Dog Walker"}
+    ];
+    pedestrianAssets.forEach((spec,variant)=>{
+      app.assets.loadFromUrl(spec.url,"container",(error,asset)=>{
+        if(error||!asset?.resource){
+          console.error("KENNIX human character failed to load:",spec.label,error);
+          return;
+        }
+        const clips=asset.resource.animations||[];
+        const idle=clips.find(clip=>/idle/i.test(clip.name||""));
+        const walk=clips.find(clip=>/walk/i.test(clip.name||""));
+        if(!walk){
+          console.error("KENNIX human character has no walk clip:",spec.label);
+          return;
+        }
+        pedestrians.filter((person,index)=>index%pedestrianAssets.length===variant).forEach(person=>{
+          const model=asset.resource.instantiateRenderEntity();
+          model.name=spec.label+" rigged pedestrian";
+          model.findComponents("render").forEach(component=>{
+            component.castShadows=true;component.receiveShadows=true;
+          });
+          model.addComponent("anim",{activate:true});
+          if(idle)model.anim.assignAnimation("Idle",idle);
+          model.anim.assignAnimation("Walk",walk);
+          model.anim.baseLayer.play(idle?"Idle":"Walk");
+          person.entity.addChild(model);
+          person.model=model;person.anim=model.anim;
+          person.idleName=idle?"Idle":"Walk";person.walkName="Walk";
+          person.entity.enabled=true;
         });
-        model.addComponent("anim",{activate:true});
-        if(idle)model.anim.assignAnimation("Idle",idle);
-        model.anim.assignAnimation("Walk",walk);
-        model.anim.baseLayer.play(idle?"Idle":"Walk");
-        person.entity.addChild(model);
-        person.model=model;person.anim=model.anim;
-        person.idleName=idle?"Idle":"Walk";person.walkName="Walk";
+        console.info("KENNIX human character loaded:",spec.label);
       });
-      console.info("KENNIX rigged human pedestrian crowd ready:",pedestrians.length);
     });
     for(let i=0;i<18;i++){
       const p=sampleCircuit(track,track.length*(i+.35)/18);
@@ -906,8 +914,10 @@ export function createCircuitVisuals(pc, app, track) {
       const person=new pc.Entity("City pedestrian");
       root.addChild(person);
       person.setPosition(p.x+Math.cos(p.tangent)*side*offset,0,p.z-Math.sin(p.tangent)*side*offset);
+      person.enabled=false;
       pedestrians.push({entity:person,homeX:person.getPosition().x,homeZ:person.getPosition().z,
-        runX:0,runZ:0,phase:i*.8,downUntil:0,model:null,anim:null,moving:false});
+        runX:0,runZ:0,phase:i*.8,downUntil:0,model:null,anim:null,
+        idleName:"Idle",walkName:"Walk",moving:false});
     }
   }
   const rainMaterial=makeMaterial(pc,[.62,.72,.82],.05,70);
