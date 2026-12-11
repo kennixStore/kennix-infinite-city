@@ -241,3 +241,40 @@ test("AI driver profiles remain distinct and retain their personalities", () => 
   );
   assert.ok(race.cars.slice(1).every(car => Number.isFinite(car.aiTargetLane)));
 });
+
+
+test("AI traffic control lifts and brakes behind a slower car in the same lane", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const race = createRace({ track });
+  race.phase = "racing";
+  race.countdown = 0;
+  const follower = race.cars.find(car => car.id === "ai-1");
+  const leader = race.cars.find(car => car.id === "ai-2");
+  follower.progress = 100;
+  follower.lane = 0;
+  follower.speed = 38;
+  follower.aiThrottle = 1;
+  leader.progress = 112;
+  leader.lane = 0;
+  leader.speed = 12;
+  for (let i = 0; i < 30; i++) stepRace(race, 0.05, {});
+  assert.ok(follower.speed < 38, "follower should reduce speed for slower traffic");
+  assert.ok(follower.aiBrake > 0 || follower.aiThrottle < 0.3,
+    "follower should brake or lift throttle while closing");
+});
+
+test("AI opponents do not exceed circuit lane boundaries during sustained racing", () => {
+  for (const definition of DEFAULT_CIRCUITS) {
+    const track = buildCircuit(definition);
+    const race = createRace({ track });
+    race.phase = "racing";
+    race.countdown = 0;
+    for (let frame = 0; frame < 900; frame++) {
+      stepRace(race, 0.05, { throttle: 0.85, steer: Math.sin(frame * 0.025) * 0.35 });
+      for (const car of race.cars.slice(1)) {
+        assert.ok(Number.isFinite(car.lane));
+        assert.ok(Math.abs(car.lane) <= track.width * 0.5 - 1.9 + 1e-6);
+      }
+    }
+  }
+});
