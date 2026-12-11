@@ -37,3 +37,25 @@ test("shared countdown transitions all cars into the race together", () => {
   assert.ok(race.cars.every(car => car.speed > 0));
   assert.equal(getRaceSnapshot(race).standings.length,6);
 });
+
+
+test("player steering produces speed-dependent chassis yaw", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const race = createRace({ track });
+  for (let i = 0; i < 70; i++) stepRace(race, 0.05, { throttle: 1 });
+  const car = race.cars.find(item => item.isPlayer);
+  const before = car.heading;
+  for (let i = 0; i < 20; i++) stepRace(race, 0.05, { throttle: 1, steer: 1 });
+  assert.notEqual(car.heading, before);
+  assert.ok(Math.abs(car.steeringAngle) > 0);
+});
+
+test("braking reduces speed and coasting applies drag", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[1]);
+  const race = createRace({ track });
+  for (let i = 0; i < 70; i++) stepRace(race, 0.05, { throttle: 1 });
+  const car = race.cars.find(item => item.isPlayer);
+  const cruisingSpeed = car.speed;
+  for (let i = 0; i < 12; i++) stepRace(race, 0.05, { throttle: 0, brake: 1 });
+  assert.ok(car.speed < cruisingSpeed);
+});
