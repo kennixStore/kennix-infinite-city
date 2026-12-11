@@ -209,7 +209,7 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
       if (payload.type === "description" && payload.description) {
         const description = payload.description;
         const readyForOffer = !state.makingOffer &&
-          (pc.signalingState === "stable" || pc.signalingState === "have-local-offer");
+          pc.signalingState === "stable";
         const offerCollision = description.type === "offer" && !readyForOffer;
         state.ignoreOffer = !state.polite && offerCollision;
         if (state.ignoreOffer) return;
