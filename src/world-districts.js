@@ -72,11 +72,10 @@ export function createWorldDistrictSection({ pc, app, section, onTreeCollider = 
       const unregister = onStaticCollider({ minX: section.x + 120, maxX: section.x + 370, minZ: section.z - 380, maxZ: section.z + 380, kind: "water" });
       if (typeof unregister === "function") unregisterStatic.push(unregister);
     }
-    const mountain = material(pc, [0.19, 0.25, 0.23], 1);
-    disposableMaterials.push(mountain);
     const dockWood = material(pc, [0.28, 0.18, 0.11], 0.9);
     const boathouseWall = material(pc, [0.43, 0.38, 0.29], 0.94);
-    disposableMaterials.push(dockWood, boathouseWall);
+    const mountain = material(pc, [0.19, 0.25, 0.23], 1);
+    disposableMaterials.push(dockWood, boathouseWall, mountain);
     const boathouse = new pc.Entity("Lakeside boathouse");
     root.addChild(boathouse);
     boathouse.setLocalPosition(72, 0, -145);
