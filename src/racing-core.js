@@ -287,7 +287,24 @@ function updateCar(car, race, dt, playerInput) {
     const curveDemand = clamp(Math.max(Math.abs(headingError), upcomingBend * 0.72), 0, 1.25);
     const targetSpeed = clamp(55 - curveDemand * 34, 17, 55) *
       style.pace * style.caution;
-    const speedError = targetSpeed - car.speed;
+    // Maintain a safe following gap when a rival occupies the same lane.
+    // The cap scales with closing speed so the AI lifts early instead of
+    // repeatedly braking at the bumper of a slower car.
+    let trafficSpeedLimit = Infinity;
+    for (const other of race.cars) {
+      if (other === car || other.completed || other.destroyed) continue;
+      let gap = other.progress - car.progress;
+      if (gap > track.length * 0.5) gap -= track.length;
+      if (gap < -track.length * 0.5) gap += track.length;
+      const sameLane = Math.abs(other.lane - car.lane) < 2.35;
+      if (gap > 0 && gap < 24 && sameLane) {
+        const safeGap = Math.max(0, gap - 5.5);
+        const followingLimit = Math.max(0, other.speed + safeGap * 1.15);
+        trafficSpeedLimit = Math.min(trafficSpeedLimit, followingLimit);
+      }
+    }
+    const controlledTargetSpeed = Math.min(targetSpeed, trafficSpeedLimit);
+    const speedError = controlledTargetSpeed - car.speed;
     const desiredThrottle = clamp(speedError * 0.22, 0, 1);
     const desiredBrake = clamp(-speedError * 0.12, 0, 0.88) * style.braking;
     car.aiThrottle = lerp(car.aiThrottle || 0, desiredThrottle, clamp(dt * 3.5, 0, 1));
@@ -301,35 +318,38 @@ function updateCar(car, race, dt, playerInput) {
     if (car.aiDecisionTimer <= 0) {
       car.aiDecisionTimer = 0.45 + (car.id.charCodeAt(car.id.length - 1) % 4) * 0.12;
       const preferredSign = car.id.charCodeAt(car.id.length - 1) % 2 ? 1 : -1;
-      const blockers = race.cars.filter(other => other !== car && !other.completed).map(other => {
+      const blockers = race.cars.filter(other => other !== car && !other.completed && !other.destroyed).map(other => {
         let gap = other.progress - car.progress;
         if (gap > track.length * 0.5) gap -= track.length;
         if (gap < -track.length * 0.5) gap += track.length;
         return { other, gap };
-      }).filter(item => item.gap > 0.5 && item.gap < 30 &&
-        Math.abs(item.other.lane - car.lane) < 3.1);
+      }).filter(item => item.gap > 0.5 && item.gap < 32 &&
+        Math.abs(item.other.lane - car.lane) < 3.2);
       const shouldPass = blockers.length > 0 && style.overtake >= 0.55;
       const baseLane = preferredSign * Math.min(2.0, track.width * 0.16);
       const candidates = shouldPass
-        ? [preferredSign * 3.35, -preferredSign * 3.35, baseLane]
+        ? [preferredSign * 3.35, -preferredSign * 3.35, baseLane, 0]
         : [baseLane, 0, -baseLane];
       const laneLimit = Math.max(1.5, track.width * 0.5 - 2.0);
       let bestLane = clamp(baseLane, -laneLimit, laneLimit);
       let bestCost = Infinity;
       for (const candidate of candidates) {
         const lane = clamp(candidate, -laneLimit, laneLimit);
-        let cost = Math.abs(lane - baseLane) * 0.42;
-        if (shouldPass && lane * preferredSign < 0) cost += 1.1;
-        for (const item of race.cars) {
-          const other = item;
-          if (other === car || other.completed) continue;
+        // Keep the current line unless a new lane is materially safer.
+        let cost = Math.abs(lane - baseLane) * 0.34 +
+          Math.abs(lane - car.lane) * 0.16;
+        if (shouldPass && lane * preferredSign < 0) cost += 0.8;
+        for (const other of race.cars) {
+          if (other === car || other.completed || other.destroyed) continue;
           let gap = other.progress - car.progress;
           if (gap > track.length * 0.5) gap -= track.length;
           if (gap < -track.length * 0.5) gap += track.length;
           const longitudinal = Math.abs(gap);
           const lateral = Math.abs(other.lane - lane);
-          if (longitudinal < 17 && lateral < 3.0) {
-            cost += (17 - longitudinal) * (3.0 - lateral) * 0.22;
+          if (longitudinal < 22 && lateral < 3.6) {
+            const proximity = (22 - longitudinal) * (3.6 - lateral);
+            const closing = gap > 0 ? Math.max(0, car.speed - other.speed) : Math.max(0, other.speed - car.speed);
+            cost += proximity * (0.18 + Math.min(0.16, closing * 0.012));
           }
         }
         if (cost < bestCost) { bestCost = cost; bestLane = lane; }
