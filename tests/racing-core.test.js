@@ -227,7 +227,9 @@ test("AI passing decisions keep cars inside track limits and change lanes smooth
     stepRace(race, 0.05, { throttle: 0.75, steer: frame < 80 ? 0.2 : 0 });
     race.cars.slice(1).forEach(car => {
       assert.ok(Math.abs(car.lane) <= track.width * 0.5 - 1.9 + 1e-6);
-      assert.ok(Math.abs(car.lane - previous.get(car.id)) < 0.5);
+      assert.ok(Math.abs(car.lane - previous.get(car.id)) < 0.25,
+        "AI lane changes should accelerate and settle naturally, not snap sideways");
+      assert.ok(Number.isFinite(car.aiLaneVelocity));
       previous.set(car.id, car.lane);
     });
   }
@@ -306,4 +308,24 @@ test("AI recognises player attacks from behind and door-to-door pressure", () =>
   const alongside = assessPlayerPressure(defender, player, track.length);
   assert.equal(alongside.sideBySide, true);
   assert.equal(alongside.attackingFromBehind, false);
+});
+
+test("AI lane changes use damped lateral acceleration and settle at the target", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const race = createRace({ track });
+  race.phase = "racing";
+  race.countdown = 0;
+  const car = race.cars[1];
+  car.lane = 0;
+  car.aiTargetLane = 3.2;
+  let largestStep = 0;
+  for (let frame = 0; frame < 180; frame++) {
+    stepRace(race, 0.05, {});
+    const step = Math.abs(car.lane - (car._testPreviousLane ?? 0));
+    largestStep = Math.max(largestStep, step);
+    car._testPreviousLane = car.lane;
+    assert.ok(Number.isFinite(car.aiLaneVelocity));
+  }
+  assert.ok(largestStep < 0.2, "lane motion should not look like a sideways shove");
+  assert.ok(Math.abs(car.lane - car.aiTargetLane) < 0.2);
 });
