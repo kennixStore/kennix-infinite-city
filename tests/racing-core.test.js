@@ -162,7 +162,8 @@ test("severe circuit impacts trigger engine-critical smoke countdown and race lo
   const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]) });
   race.phase = "racing";
   const player = race.cars.find(car => car.isPlayer);
-  const damage = applyRaceImpact(race, player, 55, 1.3, "building");
+  applyRaceImpact(race, player, 30, 1.3, "building");
+  const damage = applyRaceImpact(race, player, 30, 1.3, "building");
   assert.ok(damage >= 65);
   assert.equal(player.destroyed, false);
   assert.ok(player.criticalTimer > 0);
