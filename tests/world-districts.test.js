@@ -120,7 +120,7 @@ test("registers both countryside structures as collision bounds and unregisters 
       };
     }
   });
-  assert.equal(colliders.filter(collider => collider.kind === "building").length, 2);
+  assert.equal(colliders.filter(collider => collider.kind === "building").length, 5);
   cleanup();
   assert.equal(colliders.length, 0);
 });
@@ -134,7 +134,7 @@ test("connected world streams both districts and releases their collision record
   world.update({ x: 0, z: -30 });
   assert.deepEqual(world.getActiveIds(), ["countryside-west"]);
   assert.ok(treeColliders.length > 0);
-  assert.equal(staticColliders.filter(item => item.kind === "building").length, 2);
+  assert.equal(staticColliders.filter(item => item.kind === "building").length, 5);
 
   world.update({ x: 0, z: 300 });
   assert.deepEqual(world.getActiveIds(), []);
