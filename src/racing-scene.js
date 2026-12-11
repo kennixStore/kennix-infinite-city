@@ -113,13 +113,44 @@ function attachRealVehicle(resource, parent, name) {
     !/\//.test(node.name || "")
   );
   const frontWheels = wheels.filter(node => /front/i.test(node.name || ""));
-  // Preserve each imported wheel assembly's authored orientation. Replacing
-  // all three Euler angles every frame can flatten exporter-specific pivots.
+  // Preserve each imported wheel assembly's authored orientation.
   const wheelRestAngles = new Map(wheels.map(wheel => ({
     wheel,
     angles: wheel.getLocalEulerAngles().clone()
   })).map(item => [item.wheel, item.angles]));
-  return { model, wheels, frontWheels, wheelRestAngles };
+  const steeringWheel = model.findByName("steering");
+  if (steeringWheel) {
+    const cockpitTrim=makeMaterial(pc,[.035,.043,.05],.18,42);
+    const cockpitLeather=makeMaterial(pc,[.065,.07,.078],.08,30);
+    const cockpitMetal=makeMaterial(pc,[.34,.39,.43],.82,72);
+    const cockpitScreen=makeMaterial(pc,[.012,.09,.12],.22,18);
+    cockpitScreen.emissive=new pc.Color(.02,.16,.2);cockpitScreen.update();
+    const localPart=(name,position,scale,material,type="box",parent=model)=>{
+      const part=new pc.Entity(name);
+      part.addComponent("render",{type,material});
+      part.setLocalPosition(position.x,position.y,position.z);
+      part.setLocalScale(scale.x,scale.y,scale.z);
+      parent.addChild(part);
+      return part;
+    };
+    localPart("Race cockpit dashboard",{x:0,y:.61,z:.72},{x:1.58,y:.18,z:.42},cockpitTrim);
+    localPart("Race cockpit dashboard upper",{x:0,y:.72,z:.69},{x:1.58,y:.055,z:.42},cockpitLeather);
+    localPart("Race digital instrument panel",{x:.38,y:.79,z:.64},{x:.34,y:.16,z:.025},cockpitScreen);
+    localPart("Race centre display",{x:-.08,y:.79,z:.75},{x:.4,y:.22,z:.025},cockpitScreen);
+    localPart("Race centre console",{x:0,y:.43,z:.27},{x:.42,y:.16,z:.78},cockpitTrim);
+    localPart("Race gear selector",{x:.03,y:.55,z:.32},{x:.09,y:.18,z:.09},cockpitMetal,"cylinder");
+    localPart("Race rear view mirror",{x:0,y:1.06,z:1.02},{x:.28,y:.07,z:.07},cockpitTrim);
+    const handRig=new pc.Entity("Race driver hands");
+    steeringWheel.addChild(handRig);
+    for(const side of [-1,1]){
+      const arm=localPart("Driver forearm",{x:side*.205,y:-.105,z:.055},{x:.075,y:.24,z:.075},cockpitLeather,"cylinder",handRig);
+      arm.setLocalEulerAngles(0,0,side*32);
+      localPart("Driver palm",{x:side*.145,y:.035,z:.025},{x:.095,y:.08,z:.075},cockpitLeather,"sphere",handRig);
+      localPart("Driver thumb",{x:side*.09,y:-.005,z:-.005},{x:.05,y:.065,z:.06},cockpitLeather,"sphere",handRig);
+    }
+  }
+  const steeringRestAngles=steeringWheel?.getLocalEulerAngles?.().clone()||null;
+  return { model, wheels, frontWheels, wheelRestAngles, steeringWheel, steeringRestAngles };
 }
 
 export function createCircuitVisuals(pc, app, track) {
@@ -1009,6 +1040,8 @@ export function createCircuitVehicles(pc, app, track, race) {
       visual.wheels = attached.wheels;
       visual.frontWheels = attached.frontWheels;
       visual.wheelRestAngles = attached.wheelRestAngles;
+      visual.steeringWheel = attached.steeringWheel;
+      visual.steeringRestAngles = attached.steeringRestAngles;
       console.info("KENNIX realistic race vehicle loaded:", spec.name);
     });
   });
@@ -1032,6 +1065,13 @@ export function updateCircuitVehicles(visuals, race, dt) {
     // Wheel spin is distance/speed based, so it remains frame-rate independent.
     visual.wheelSpin = (visual.wheelSpin || 0) + car.speed * dt * 34;
     const steerDegrees = clamp(car.steering || 0, -.48, .48) * 180 / Math.PI;
+    if(visual.steeringWheel&&visual.steeringRestAngles){
+      visual.steeringWheel.setLocalEulerAngles(
+        visual.steeringRestAngles.x,
+        visual.steeringRestAngles.y,
+        visual.steeringRestAngles.z-steerDegrees*2.1
+      );
+    }
     visual.wheels.forEach(wheel => {
       const isFront = visual.frontWheels.includes(wheel);
       const rest = visual.wheelRestAngles?.get(wheel);
