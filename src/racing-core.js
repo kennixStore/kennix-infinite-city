@@ -140,6 +140,8 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       lane,
       progress: gridProgress,
       lap: 0,
+      hasStartedLap: false,
+      distanceTravelled: 0,
       completed: false,
       finishTime: null,
       speed: 0,
@@ -239,16 +241,27 @@ export function stepRace(race, dt, playerInput = {}) {
   race.raceTime += delta;
   for (const car of race.cars) {
     if (car.completed) continue;
-    const previous = car.progress;
+    const previous = wrap(car.progress, race.track.length);
     updateCar(car, race, delta, car.isPlayer ? playerInput : null);
-    // Count a lap only when progress crosses the start/finish seam forwards.
+    let progressDelta = car.progress - previous;
+    if (progressDelta < -race.track.length / 2) progressDelta += race.track.length;
+    if (progressDelta > race.track.length / 2) progressDelta -= race.track.length;
+    car.distanceTravelled += Math.max(0, progressDelta);
+    // The first start/finish crossing starts lap one; subsequent crossings
+    // complete laps. This avoids counting the grid roll-up as a completed lap.
     if (previous > race.track.length * 0.82 && car.progress < race.track.length * 0.18) {
-      car.lap += 1;
-      race.events.push({ type: "lap", carId: car.id, lap: car.lap, time: race.raceTime });
-      if (car.lap >= race.laps) {
-        car.completed = true;
-        car.finishTime = race.raceTime;
-        car.speed = 0;
+      if (!car.hasStartedLap) {
+        car.hasStartedLap = true;
+        car.lap = 1;
+        race.events.push({ type: "lap-start", carId: car.id, lap: car.lap, time: race.raceTime });
+      } else {
+        car.lap += 1;
+        race.events.push({ type: "lap", carId: car.id, lap: car.lap, time: race.raceTime });
+        if (car.lap > race.laps) {
+          car.completed = true;
+          car.finishTime = race.raceTime;
+          car.speed = 0;
+        }
       }
     }
   }
@@ -256,8 +269,7 @@ export function stepRace(race, dt, playerInput = {}) {
     if (a.completed && b.completed) return a.finishTime - b.finishTime;
     if (a.completed) return -1;
     if (b.completed) return 1;
-    return (b.lap * race.track.length + b.progress) -
-           (a.lap * race.track.length + a.progress);
+    return b.distanceTravelled - a.distanceTravelled;
   });
   if (race.cars.every(car => car.completed)) {
     race.phase = "finished";
@@ -277,7 +289,7 @@ export function getRaceSnapshot(race) {
     lapLimit: race.laps,
     track: { id: race.track.id, name: race.track.name, district: race.track.district },
     standings: race.cars.map((car,index) => ({
-      position: index+1, id: car.id, name: car.name, lap: Math.min(car.lap+1,race.laps),
+      position: index+1, id: car.id, name: car.name, lap: Math.min(car.lap || 1,race.laps),
       speedKph: Math.round(car.speed*3.6), completed: car.completed,
       finishTime: car.finishTime
     })),
