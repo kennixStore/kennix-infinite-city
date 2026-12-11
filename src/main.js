@@ -4857,6 +4857,73 @@ function loadParkedVehicleModels(){
     });
   }
 }
+function loadCityPropAsset(name,url,placements){
+  // Load each authored prop once, then instance the same mesh/material set.
+  // This keeps the mobile scene's download and memory footprint controlled.
+  app.assets.loadFromUrl(url,"container",(error,asset)=>{
+    if(error||!asset?.resource){
+      console.warn("KENNIX city prop unavailable; keeping scene fallback:",name,error);
+      return;
+    }
+    for(const spot of placements){
+      const model=asset.resource.instantiateRenderEntity();
+      model.name=name;
+      app.root.addChild(model);
+      model.setPosition(spot.x,spot.y||0,spot.z);
+      model.setEulerAngles(spot.pitch||0,spot.rotation||0,spot.roll||0);
+      const scale=spot.scale||1;
+      model.setLocalScale(scale,scale,scale);
+      model.findComponents("render").forEach(component=>{
+        component.castShadows=true;
+        component.receiveShadows=true;
+        component.meshInstances.forEach(instance=>{
+          instance.castShadow=true;
+          instance.receiveShadow=true;
+        });
+      });
+    }
+    console.info("Loaded authored city prop:",name,placements.length);
+  });
+}
+function loadCityStreetFurniture(){
+  // CC0 street furniture from tevy.dev, mobile LODs wherever supplied.
+  // The props are deliberately kept on sidewalks, plazas and waterfront paths.
+  loadCityPropAsset("CC0 concrete shrub planter",
+    "https://tevy.dev/models/concrete-planter/v1/lod2.glb",[
+      {x:66,y:0,z:-150,rotation:0,scale:.9},
+      {x:114,y:0,z:-150,rotation:180,scale:.9},
+      {x:66,y:0,z:-99,rotation:0,scale:.9},
+      {x:114,y:0,z:-99,rotation:180,scale:.9},
+      {x:42,y:0,z:-217,rotation:90,scale:.82},
+      {x:68,y:0,z:-217,rotation:90,scale:.82}
+    ]);
+  loadCityPropAsset("CC0 weathered wooden park bench",
+    "https://tevy.dev/models/park-bench/v1/lod2.glb",[
+      {x:90,y:0,z:-151,rotation:0,scale:1},
+      {x:90,y:0,z:-98,rotation:180,scale:1},
+      {x:28,y:0,z:-216,rotation:90,scale:1},
+      {x:82,y:0,z:-216,rotation:90,scale:1}
+    ]);
+  loadCityPropAsset("CC0 street recycling bin",
+    "https://tevy.dev/models/street-recycling-bin/v1/lod0.glb",[
+      {x:14.2,y:0,z:-178,rotation:0},
+      {x:-14.2,y:0,z:-58,rotation:180},
+      {x:14.2,y:0,z:62,rotation:0},
+      {x:-14.2,y:0,z:182,rotation:180},
+      {x:60,y:0,z:-126,rotation:90},
+      {x:120,y:0,z:-126,rotation:-90}
+    ]);
+  loadCityPropAsset("CC0 street drainage grate",
+    "https://tevy.dev/models/street-gully-grate/v1/lod0.glb",[
+      {x:8.5,y:.015,z:-180,rotation:0},
+      {x:-8.5,y:.015,z:-120,rotation:90},
+      {x:8.5,y:.015,z:-60,rotation:0},
+      {x:-8.5,y:.015,z:0,rotation:90},
+      {x:8.5,y:.015,z:60,rotation:0},
+      {x:-8.5,y:.015,z:120,rotation:90},
+      {x:8.5,y:.015,z:180,rotation:0}
+    ]);
+}
 function loadCityStreetLampModels(){
   // Detailed authored CC0 lamps replace temporary poles only after the GLB loads.
   // The separate light entities remain active for actual night-time illumination.
@@ -4889,7 +4956,9 @@ function loadCityNature(){
   const species=[
     {name:"African Baobab",url:"https://tevy.dev/models/baobab-tree/v1/lod2.glb",scale:.62},
     {name:"Mature Plane Tree",url:"https://tevy.dev/models/plane-tree/v1/lod2.glb",scale:.43},
-    {name:"Red Mangrove",url:"https://tevy.dev/models/mangrove-tree/v1/lod2.glb",scale:.78}
+    {name:"Red Mangrove",url:"https://tevy.dev/models/mangrove-tree/v1/lod2.glb",scale:.78},
+    {name:"Cherry Blossom",url:"https://tevy.dev/models/cherry-blossom-tree/v1/lod2.glb",scale:.58},
+    {name:"Olive Tree",url:"https://tevy.dev/models/olive-tree/v1/lod2.glb",scale:.62}
   ];
   const resources=new Map();
   streetTreeSlots.forEach(slot=>{
@@ -5007,6 +5076,7 @@ activateVehicleModel();
 loadImportedVehicleModels();
 loadCityNature();
 loadCityStreetLampModels();
+loadCityStreetFurniture();
 loadCityArchitecture();
 loadParkedVehicleModels();
 loadMovingTrafficModels();
