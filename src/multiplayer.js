@@ -80,6 +80,7 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
   let lastChatSent = 0;
   return {
     room,
+    channel,
     async sendSnapshot(snapshot) {
       const now = Date.now();
       if (now - lastSent < 100) return; // 10 updates/second maximum
