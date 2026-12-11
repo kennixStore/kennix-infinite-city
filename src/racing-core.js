@@ -178,7 +178,11 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       damage: 0,
       criticalTimer: 0,
       destroyed: false,
-      lastImpactSpeed: 0
+      lastImpactSpeed: 0,
+      aiTargetLane: lane,
+      aiDecisionTimer: 0,
+      aiThrottle: 0,
+      aiBrake: 0
     };
   });
   return {
@@ -266,21 +270,73 @@ function updateCar(car, race, dt, playerInput) {
     brake = clamp(playerInput?.brake ?? 0, 0, 1);
     steeringCommand = clamp(playerInput?.steer ?? 0, -1, 1);
   } else {
-    const cornerDemand = Math.abs(headingError);
-    const targetSpeed = (43 - cornerDemand * 31) * style.pace * style.caution;
-    throttle = car.speed < targetSpeed ? 1 : 0.12;
-    brake = car.speed > targetSpeed + 2
-      ? clamp((car.speed - targetSpeed) / 18, 0, 0.9) * style.braking
-      : 0;
-    const nearby = race.cars.some(other => other !== car &&
-      Math.abs(other.progress - car.progress) < 10 &&
-      Math.abs(other.lane - car.lane) < 2.4);
-    if (nearby && style.overtake > 0.7) {
-      car.lane = lerp(car.lane, car.lane > 0 ? -3.2 : 3.2, dt * 0.45);
-    } else {
-      const preferredLane = car.id.charCodeAt(car.id.length - 1) % 2 ? 1 : -1;
-      car.lane = lerp(car.lane, preferredLane * 1.7, dt * 0.2);
+    // AI looks through several upcoming track samples instead of reacting only
+    // to the bend immediately in front of its bumper.
+    const lookDistances = [lookAhead, lookAhead + 12, lookAhead + 25, lookAhead + 40];
+    let upcomingBend = 0;
+    let previousTangent = car.heading;
+    for (const distance of lookDistances) {
+      const point = sampleCircuit(track, car.progress + distance);
+      const angle = Math.atan2(
+        Math.sin(point.tangent - previousTangent),
+        Math.cos(point.tangent - previousTangent)
+      );
+      upcomingBend = Math.max(upcomingBend, Math.abs(angle));
+      previousTangent = point.tangent;
     }
+    const curveDemand = clamp(Math.max(Math.abs(headingError), upcomingBend * 0.72), 0, 1.25);
+    const targetSpeed = clamp(55 - curveDemand * 34, 17, 55) *
+      style.pace * style.caution;
+    const speedError = targetSpeed - car.speed;
+    const desiredThrottle = clamp(speedError * 0.22, 0, 1);
+    const desiredBrake = clamp(-speedError * 0.12, 0, 0.88) * style.braking;
+    car.aiThrottle = lerp(car.aiThrottle || 0, desiredThrottle, clamp(dt * 3.5, 0, 1));
+    car.aiBrake = lerp(car.aiBrake || 0, desiredBrake, clamp(dt * 4.5, 0, 1));
+    throttle = car.aiThrottle;
+    brake = car.aiBrake;
+
+    // Re-evaluate passing choices at a modest cadence. A lane is rejected
+    // when another car is close alongside, ahead or behind in that corridor.
+    car.aiDecisionTimer = Math.max(0, (car.aiDecisionTimer || 0) - dt);
+    if (car.aiDecisionTimer <= 0) {
+      car.aiDecisionTimer = 0.45 + (car.id.charCodeAt(car.id.length - 1) % 4) * 0.12;
+      const preferredSign = car.id.charCodeAt(car.id.length - 1) % 2 ? 1 : -1;
+      const blockers = race.cars.filter(other => other !== car && !other.completed).map(other => {
+        let gap = other.progress - car.progress;
+        if (gap > track.length * 0.5) gap -= track.length;
+        if (gap < -track.length * 0.5) gap += track.length;
+        return { other, gap };
+      }).filter(item => item.gap > 0.5 && item.gap < 30 &&
+        Math.abs(item.other.lane - car.lane) < 3.1);
+      const shouldPass = blockers.length > 0 && style.overtake >= 0.55;
+      const baseLane = preferredSign * Math.min(2.0, track.width * 0.16);
+      const candidates = shouldPass
+        ? [preferredSign * 3.35, -preferredSign * 3.35, baseLane]
+        : [baseLane, 0, -baseLane];
+      const laneLimit = Math.max(1.5, track.width * 0.5 - 2.0);
+      let bestLane = clamp(baseLane, -laneLimit, laneLimit);
+      let bestCost = Infinity;
+      for (const candidate of candidates) {
+        const lane = clamp(candidate, -laneLimit, laneLimit);
+        let cost = Math.abs(lane - baseLane) * 0.42;
+        if (shouldPass && lane * preferredSign < 0) cost += 1.1;
+        for (const item of race.cars) {
+          const other = item;
+          if (other === car || other.completed) continue;
+          let gap = other.progress - car.progress;
+          if (gap > track.length * 0.5) gap -= track.length;
+          if (gap < -track.length * 0.5) gap += track.length;
+          const longitudinal = Math.abs(gap);
+          const lateral = Math.abs(other.lane - lane);
+          if (longitudinal < 17 && lateral < 3.0) {
+            cost += (17 - longitudinal) * (3.0 - lateral) * 0.22;
+          }
+        }
+        if (cost < bestCost) { bestCost = cost; bestLane = lane; }
+      }
+      car.aiTargetLane = bestLane;
+    }
+    car.lane = lerp(car.lane, car.aiTargetLane ?? 0, clamp(dt * (style.overtake > 0.7 ? 1.15 : 0.72), 0, 1));
   }
 
   // Speed-sensitive steering: the same stick movement produces less wheel
