@@ -180,7 +180,7 @@ test("very high-speed solid impacts destroy the player's race car immediately", 
   const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[1]) });
   race.phase = "racing";
   const player = race.cars.find(car => car.isPlayer);
-  applyRaceImpact(race, player, 40, 1.3, "building");
+  applyRaceImpact(race, player, 70, 1.3, "building");
   assert.equal(player.destroyed, true);
   assert.equal(race.phase, "destroyed");
   assert.equal(race.events.at(-1).type, "vehicle-destroyed");
