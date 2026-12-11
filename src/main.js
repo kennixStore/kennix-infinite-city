@@ -3287,12 +3287,24 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
   if(!entity){
    entity=new pc.Entity("Online driver vehicle");
    app.root.addChild(entity);
-   block("Online vehicle body",[0,.5,0],[1.9,.55,4],makeMat([.12,.28,.48],.65,.25),entity);
-   block("Online vehicle cabin",[0,.9,.1],[1.4,.55,1.8],mats.glass,entity);
+   const remoteSpec=vehicleCatalog.find(item=>item.id===snapshot.vehicle)||vehicleCatalog[0];
+   const remoteModel=vehicleModels[remoteSpec.id];
+   const visual=(remoteModel?.importedRoot||remoteModel?.root)?.clone();
+   if(visual){visual.enabled=true;entity.addChild(visual)}
+   else{
+    block("Online vehicle body",[0,.5,0],[1.9,.55,4],makeMat([.12,.28,.48],.65,.25),entity);
+    block("Online vehicle cabin",[0,.9,.1],[1.4,.55,1.8],mats.glass,entity);
+   }
+   entity.remoteInitialised=false;
    remoteDrivers.set(snapshot.userId,entity);
   }
-  entity.setPosition(snapshot.x,.08,snapshot.z);
-  entity.setEulerAngles(0,snapshot.heading,0);
+  entity.remoteTargetPosition=new pc.Vec3(snapshot.x,.08,snapshot.z);
+  entity.remoteTargetHeading=Number(snapshot.heading)||0;
+  if(!entity.remoteInitialised){
+   entity.setPosition(entity.remoteTargetPosition);
+   entity.setEulerAngles(0,entity.remoteTargetHeading,0);
+   entity.remoteInitialised=true;
+  }
  },chat=>{
   if(chat.userId===activePlayerSession?.user?.id)return;
   appendRoomChat(chat.displayName,chat.message);
@@ -3691,6 +3703,16 @@ app.on("update", dt => {
   // when Android resumes the game after a pause or tab suspension.
   dt=Math.min(Math.max(dt,0),0.05);
   const currentCarPosition=car.getPosition();
+  // Smooth network snapshots instead of teleporting remote cars at each packet.
+  for(const driver of remoteDrivers.values()){
+   if(!driver.remoteInitialised||!driver.remoteTargetPosition)continue;
+   const current=driver.getPosition();
+   current.lerp(current,driver.remoteTargetPosition,1-Math.exp(-dt*11));
+   driver.setPosition(current);
+   const angles=driver.getEulerAngles();
+   const delta=((driver.remoteTargetHeading-angles.y+540)%360)-180;
+   driver.setEulerAngles(angles.x,angles.y+delta*(1-Math.exp(-dt*10)),angles.z);
+  }
   for(const tree of destructibleTreeColliders){
     if(tree.broken){
       tree.age+=dt;tree.angularVelocity=Math.max(0,tree.angularVelocity-155*dt);
