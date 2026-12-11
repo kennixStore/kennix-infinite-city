@@ -302,9 +302,20 @@ export function createCircuitVisuals(pc, app, track) {
       const tree=new pc.Entity("Countryside tree");
       root.addChild(tree);
       box(pc,tree,"Tree trunk",{x:0,y:1.35,z:0},{x:.34,y:2.7,z:.34},soil);
-      const crown=new pc.Entity("Tree crown");
+      const crown=new pc.Entity("Main tree canopy");
       crown.addComponent("render",{type:"sphere",material:foliage});
-      crown.setLocalPosition(0,3.6,0);crown.setLocalScale(3.2+(i%3)*.35,3.5+(i%4)*.25,3.2+(i%2)*.4);tree.addChild(crown);
+      crown.setLocalPosition(0,3.65,0);
+      crown.setLocalScale(2.65+(i%3)*.42,3.2+(i%4)*.3,2.7+(i%2)*.38);
+      tree.addChild(crown);
+      // Offset canopy lobes create a less geometric, layered tree silhouette.
+      for(let lobe=0;lobe<3;lobe++){
+        const cluster=new pc.Entity("Tree foliage cluster");
+        cluster.addComponent("render",{type:"sphere",material:foliage});
+        const angle=lobe*Math.PI*2/3+(i%5)*.12;
+        cluster.setLocalPosition(Math.cos(angle)*1.25,3.15+(lobe%2)*.72,Math.sin(angle)*1.2);
+        cluster.setLocalScale(1.65,1.75,1.6);
+        tree.addChild(cluster);
+      }
       tree.setPosition(p.x+30+(i%4)*8,0,p.z+26);
     }
   } else {
@@ -359,6 +370,22 @@ export function createCircuitVisuals(pc, app, track) {
         upper.setLocalScale(2.05,2.3,2.0);
         root.addChild(upper);
       }
+    }
+  }
+  // Roadside reflectors and guardrails add readable scale and safety detail.
+  if(track.district!=="Downtown"){
+    for(let i=0;i<points.length;i+=7){
+      const a=points[i],b=points[(i+1)%points.length];
+      const angle=Math.atan2(b.x-a.x,b.z-a.z);
+      const side=i%14===0?-1:1;
+      const offset=track.width*.5+2.5;
+      const x=a.x+Math.cos(angle)*side*offset;
+      const z=a.z-Math.sin(angle)*side*offset;
+      box(pc,root,"Roadside guardrail post",{x,y:.62,z},{x:.13,y:1.24,z:.13},edge);
+      const rail=box(pc,root,"Roadside metal guardrail",{x,y:1.02,z},{x:.18,y:.22,z:Math.max(2,Math.hypot(b.x-a.x,b.z-a.z)*5.8)},poleMaterial);
+      rail.setEulerAngles(0,angle*180/Math.PI,0);
+      const reflector=box(pc,root,"Guardrail reflector",{x:x+side*.12,y:1.18,z},{x:.06,y:.16,z:.22},line);
+      reflector.setEulerAngles(0,angle*180/Math.PI,0);
     }
   }
   // Start/finish gantry and grid markings.
