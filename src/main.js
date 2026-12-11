@@ -3043,7 +3043,7 @@ accountButton.textContent="ACCOUNT / KX";
 utilityBar.appendChild(accountButton);
 const onlinePanel=document.createElement("section");
 onlinePanel.className="game-overlay hidden";
-onlinePanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX ONLINE</div><h1>DRIVER ACCOUNT</h1><p id="online-status">Create an account or sign in.</p><div id="account-form"><label class="online-label">DRIVER NAME<input id="account-name" maxlength="24"></label><label class="online-label">EMAIL<input id="account-email" type="email"></label><label class="online-label">PASSWORD<input id="account-password" type="password" minlength="8"></label><div class="panel-actions"><button id="account-create" class="primary-action">CREATE ACCOUNT</button><button id="account-login">SIGN IN</button><button id="account-reset">RESET PASSWORD</button></div></div><div id="account-tools" hidden><label class="online-label">DRIVER NAME<input id="profile-name" maxlength="24"></label><button id="profile-save">UPDATE DRIVER NAME</button><label class="online-label">NEW PASSWORD<input id="new-password" type="password" minlength="8"></label><button id="password-update">UPDATE PASSWORD</button><h2 id="kx-balance">KX —</h2><button id="wallet-refresh">REFRESH WALLET</button><label class="online-label">RECIPIENT USER ID<input id="transfer-recipient"></label><label class="online-label">AMOUNT<input id="transfer-amount" type="number" min="1" max="100000"></label><button id="transfer-kx">TRANSFER KX</button><button id="cloud-save">SAVE TO CLOUD</button><button id="cloud-load">LOAD CLOUD SAVE</button><label class="online-label">PRIVATE ROOM CODE<input id="room-code" maxlength="32" value="nova-city"></label><button id="room-join">JOIN ONLINE CITY</button><button id="room-leave">LEAVE ONLINE CITY</button><button id="account-logout">SIGN OUT</button></div><small id="online-note">Requires the Supabase migration and hosting environment variables. Never share your password.</small><button id="online-close">CLOSE</button></div>';
+onlinePanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX ONLINE</div><h1>DRIVER ACCOUNT</h1><p id="online-status">Create an account or sign in.</p><div id="account-form"><label class="online-label">DRIVER NAME<input id="account-name" maxlength="24"></label><label class="online-label">EMAIL<input id="account-email" type="email"></label><label class="online-label">PASSWORD<input id="account-password" type="password" minlength="8"></label><div class="panel-actions"><button id="account-create" class="primary-action">CREATE ACCOUNT</button><button id="account-login">SIGN IN</button><button id="account-reset">RESET PASSWORD</button></div></div><div id="account-tools" hidden><label class="online-label">DRIVER NAME<input id="profile-name" maxlength="24"></label><button id="profile-save">UPDATE DRIVER NAME</button><label class="online-label">NEW PASSWORD<input id="new-password" type="password" minlength="8"></label><button id="password-update">UPDATE PASSWORD</button><h2 id="kx-balance">KX —</h2><button id="wallet-refresh">REFRESH WALLET</button><label class="online-label">RECIPIENT USER ID<input id="transfer-recipient"></label><label class="online-label">AMOUNT<input id="transfer-amount" type="number" min="1" max="100000"></label><button id="transfer-kx">TRANSFER KX</button><button id="cloud-save">SAVE TO CLOUD</button><button id="cloud-load">LOAD CLOUD SAVE</button><label class="online-label">PRIVATE ROOM CODE<input id="room-code" maxlength="32" value="nova-city"></label><button id="room-join">JOIN ONLINE CITY</button><button id="room-leave">LEAVE ONLINE CITY</button><section class="room-chat" aria-label="Room chat"><h2>ROOM CHAT</h2><div id="room-chat-log" class="room-chat-log" aria-live="polite"><p>Join a room to chat with other drivers.</p></div><form id="room-chat-form"><input id="room-chat-input" maxlength="180" autocomplete="off" placeholder="Message your room..." aria-label="Chat message"><button type="submit" id="room-chat-send">SEND</button></form></section><button id="account-logout">SIGN OUT</button></div><small id="online-note">Requires the Supabase migration and hosting environment variables. Never share your password.</small><button id="online-close">CLOSE</button></div>';
 document.querySelector("#game-stage").appendChild(onlinePanel);
 const onlineStatus=onlinePanel.querySelector("#online-status");
 const accountForm=onlinePanel.querySelector("#account-form");
@@ -3104,10 +3104,38 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
   }
   entity.setPosition(snapshot.x,.08,snapshot.z);
   entity.setEulerAngles(0,snapshot.heading,0);
+ },chat=>{
+  if(chat.userId===activePlayerSession?.user?.id)return;
+  appendRoomChat(chat.displayName,chat.message);
  });
  onlineStatus.textContent="Connected to room "+cityRoom.room.toUpperCase()+". Keep this screen open or close it to drive online.";
 }));
 onlinePanel.querySelector("#room-leave").addEventListener("click",e=>runOnline(e.currentTarget,leaveOnlineRoom));
+const roomChatLog=onlinePanel.querySelector("#room-chat-log");
+function appendRoomChat(name,message){
+ const line=document.createElement("p");
+ const who=document.createElement("strong");
+ who.textContent=String(name||"Driver").slice(0,24)+": ";
+ line.append(who,document.createTextNode(String(message||"").slice(0,180)));
+ roomChatLog.appendChild(line);
+ while(roomChatLog.children.length>60)roomChatLog.firstElementChild.remove();
+ roomChatLog.scrollTop=roomChatLog.scrollHeight;
+}
+onlinePanel.querySelector("#room-chat-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const input=onlinePanel.querySelector("#room-chat-input");
+ const message=input.value.trim();
+ if(!message)return;
+ if(!cityRoom){onlineStatus.textContent="Join an online room before chatting.";return}
+ const send=onlinePanel.querySelector("#room-chat-send");
+ send.disabled=true;
+ try{
+  await cityRoom.sendChat(message);
+  appendRoomChat(activePlayerSession?.user?.user_metadata?.display_name||"You",message);
+  input.value="";
+ }catch(error){onlineStatus.textContent=error.message}
+ finally{send.disabled=false;input.focus()}
+});
 
 onlinePanel.querySelector("#online-close").addEventListener("click",()=>{onlinePanel.classList.add("hidden");if(gameOverlay.classList.contains("hidden"))gamePaused=false});
 
