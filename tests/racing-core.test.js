@@ -33,6 +33,22 @@ test("race grid contains player and five distinct AI profiles", () => {
   assert.equal(race.phase, "grid");
 });
 
+test("six-car starting grid is paired in three rows with player in sixth", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const race = createRace({ track });
+  const player = race.cars.find(car => car.isPlayer);
+  assert.equal(player.gridSlot, 6);
+  assert.equal(player.gridRow, 3);
+  assert.ok(player.progress < race.cars[1].progress);
+  assert.equal(new Set(race.cars.map(car => car.gridSlot)).size, 6);
+  for (let row = 1; row <= 3; row++) {
+    const pair = race.cars.filter(car => car.gridRow === row);
+    assert.equal(pair.length, 2);
+    assert.ok(pair[0].lane * pair[1].lane < 0);
+    assert.ok(Math.abs(pair[0].lane), 0);
+  }
+});
+
 test("only supported race lengths are accepted", () => {
   const track = buildCircuit(DEFAULT_CIRCUITS[1]);
   for (const laps of [3, 5, 10]) assert.equal(createRace({track,laps}).laps, laps);
