@@ -2,6 +2,8 @@ import * as pc from "playcanvas";
 import "./style.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
+import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot } from "./racing-core.js";
+import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, destroyCircuitScene } from "./racing-scene.js";
 
 const canvas = document.querySelector("#application");
 
@@ -2589,6 +2591,77 @@ function refreshGarage(){
 }
 function showGarage(title="INFINITE CITY",copy="Choose your ride, then enter the city."){gamePaused=true;gameOverlay.classList.remove("hidden");panelTitle.textContent=title;panelCopy.textContent=copy;refreshGarage()}
 function hideGarage(){gameOverlay.classList.add("hidden");gamePaused=false}
+
+// Dedicated circuit-racing mode: temporarily suspends the city scene while
+// keeping its camera and UI alive. The original free-drive world is restored
+// when the player exits the circuit.
+const raceSetup=document.createElement("div");
+raceSetup.className="race-setup-panel";
+raceSetup.innerHTML=`<label>CIRCUIT <select id="circuit-choice">${DEFAULT_CIRCUITS.map(track=>`<option value="${track.id}">${track.name} — ${track.district}</option>`).join("")}</select></label><label>LAPS <select id="circuit-laps"><option>3</option><option>5</option><option>10</option></select></label>`;
+gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
+const raceHud=document.createElement("section");
+raceHud.className="circuit-race-hud";
+raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</strong><span id="circuit-clock">00:00.0</span></div><div class="race-hud-countdown" id="circuit-countdown">3</div><div class="race-hud-bottom"><span id="circuit-position">P1 / 6</span><span id="circuit-lap">LAP 1 / 3</span><span id="circuit-speed">000 KM/H</span></div><div class="race-hud-standings" id="circuit-standings"></div>';
+document.querySelector("#game-stage").appendChild(raceHud);
+const raceResultPanel=document.createElement("section");
+raceResultPanel.className="game-overlay hidden";
+raceResultPanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX MOTORSPORT</div><h1>CIRCUIT RESULTS</h1><div id="circuit-results"></div><div class="panel-actions"><button id="circuit-retry" class="primary-action">RACE AGAIN</button><button id="circuit-exit">RETURN TO NOVA CITY</button></div></div>';
+document.querySelector("#game-stage").appendChild(raceResultPanel);
+let circuitRace=null,circuitVisuals=null,circuitScene=null,circuitSceneHidden=[],circuitRaceHudClock=0;
+const circuitNameLabel=raceHud.querySelector("#circuit-name");
+const circuitClockLabel=raceHud.querySelector("#circuit-clock");
+const circuitCountdownLabel=raceHud.querySelector("#circuit-countdown");
+const circuitPositionLabel=raceHud.querySelector("#circuit-position");
+const circuitLapLabel=raceHud.querySelector("#circuit-lap");
+const circuitSpeedLabel=raceHud.querySelector("#circuit-speed");
+const circuitStandingsLabel=raceHud.querySelector("#circuit-standings");
+function clearCircuitRace(){
+ if(circuitScene)destroyCircuitScene(circuitScene);
+ if(circuitVisuals?.parent&&!circuitVisuals.parent._destroyed)circuitVisuals.parent.destroy();
+ circuitScene=null;circuitVisuals=null;circuitRace=null;
+ for(const entity of circuitSceneHidden)if(entity&&!entity._destroyed)entity.enabled=true;
+ circuitSceneHidden=[];
+ raceHud.classList.remove("visible");
+ raceResultPanel.classList.add("hidden");
+ raceActive=false;
+}
+function startCircuitRace(){
+ const definition=DEFAULT_CIRCUITS.find(item=>item.id===raceSetup.querySelector("#circuit-choice").value)||DEFAULT_CIRCUITS[0];
+ const track=buildCircuit(definition,6);
+ const laps=Number(raceSetup.querySelector("#circuit-laps").value)||3;
+ clearCircuitRace();
+ circuitSceneHidden=[...app.root.children].filter(entity=>entity!==camera);
+ circuitSceneHidden.forEach(entity=>entity.enabled=false);
+ circuitScene=createCircuitVisuals(pc,app,track);
+ circuitRace=createRace({track,laps,playerName:"YOU",aiCount:5});
+ circuitVisuals=createCircuitVehicles(pc,app,track,circuitRace);
+ circuitNameLabel.textContent=track.name.toUpperCase();
+ circuitRaceHudClock=0;
+ raceHud.classList.add("visible");
+ raceResultPanel.classList.add("hidden");
+ raceActive=true;
+ hideGarage();
+}
+function renderCircuitRaceHud(){
+ if(!circuitRace)return;
+ const snapshot=getRaceSnapshot(circuitRace);
+ const player=snapshot.standings.find(car=>car.id==="player");
+ const elapsed=snapshot.elapsed;
+ const minutes=Math.floor(elapsed/60),seconds=(elapsed%60).toFixed(1).padStart(4,"0");
+ circuitClockLabel.textContent=String(minutes).padStart(2,"0")+":"+seconds;
+ circuitCountdownLabel.textContent=snapshot.phase==="grid"?String(snapshot.countdown):snapshot.phase==="racing"?"GO!":"FINISH";
+ circuitPositionLabel.textContent="P"+(player?.position||6)+" / 6";
+ circuitLapLabel.textContent="LAP "+Math.min(snapshot.lapLimit,(player?.lap||1))+" / "+snapshot.lapLimit;
+ circuitSpeedLabel.textContent=(player?.speedKph||0)+" KM/H";
+ circuitStandingsLabel.innerHTML=snapshot.standings.map(car=>'<span class="'+(car.id==="player"?"is-player":"")+'">'+car.position+". "+car.name+'</span>').join("");
+ if(snapshot.phase==="finished"){
+  raceActive=false;
+  const resultRows=snapshot.results.map(result=>'<p><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":"—")+'</span></p>').join("");
+  raceResultPanel.querySelector("#circuit-results").innerHTML=resultRows;
+  raceResultPanel.classList.remove("hidden");
+  circuitCountdownLabel.textContent="FINISHED";
+ }
+}
 garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]");if(!b||b.disabled)return;selectedVehicle=vehicleCatalog.find(v=>v.id===b.dataset.vehicle)||vehicleCatalog[0];setPlayerPaint(selectedVehicle.paint);refreshGarage()});
 gameOverlay.querySelector(".paint-list").addEventListener("click",e=>{const b=e.target.closest("[data-paint]");if(!b)return;setPlayerPaint(garagePaints[Number(b.dataset.paint)].rgb);gameOverlay.querySelectorAll(".paint-swatch").forEach(x=>x.classList.toggle("selected",x===b))});
 const orientationPrompt=document.createElement("div");
@@ -2605,7 +2678,9 @@ async function requestLandscapeMode(){
  updateOrientationPrompt();
 }
 gameOverlay.querySelector("#start-drive").addEventListener("click",()=>{requestLandscapeMode();raceActive=false;raceGates.forEach(g=>g.enabled=false);hideGarage()});
-gameOverlay.querySelector("#start-race").addEventListener("click",()=>{requestLandscapeMode();raceActive=true;raceCheckpoint=0;raceStart=0;raceCountdownEnd=performance.now()+3200;raceGates.forEach((g,i)=>g.enabled=i===0);const q=car.getPosition();q.x=0;q.z=19;car.setPosition(q);car.setEulerAngles(0,0,0);heading=0;steeringAngle=0;speed=0;lateralSpeed=0;resetRaceOpponents();hideGarage()});
+gameOverlay.querySelector("#start-race").addEventListener("click",()=>{requestLandscapeMode();startCircuitRace()});
+raceResultPanel.querySelector("#circuit-retry").addEventListener("click",startCircuitRace);
+raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();showGarage("INFINITE CITY","Choose your ride, then enter the city.")});
 gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage()});
 
 const fuelLabel=document.createElement("div");fuelLabel.className="fuel-status";fuelLabel.textContent="FUEL 100%";document.querySelector("#game-stage").appendChild(fuelLabel);
@@ -3177,6 +3252,24 @@ app.on("update", dt => {
     }
   }
   if(gamePaused)return;
+  if(circuitRace&&raceActive){
+    const steer=(isDown("a","arrowleft","left")?-1:0)+(isDown("d","arrowright","right")?1:0);
+    const throttle=isDown("w","arrowup","gas")?1:0;
+    const brake=isDown("s","arrowdown","brake")?1:0;
+    stepRace(circuitRace,dt,{throttle,brake,steer});
+    updateCircuitVehicles(circuitVisuals,circuitRace,dt);
+    const playerCar=circuitRace.cars.find(item=>item.isPlayer);
+    if(playerCar){
+      const cameraPos=new pc.Vec3(playerCar.x-Math.sin(playerCar.heading)*12,7,playerCar.z+Math.cos(playerCar.heading)*12);
+      const currentCamera=camera.getPosition();
+      currentCamera.lerp(currentCamera,cameraPos,1-Math.exp(-4.5*dt));
+      camera.setPosition(currentCamera);
+      camera.lookAt(playerCar.x,1.0,playerCar.z);
+    }
+    circuitRaceHudClock+=dt;
+    if(circuitRaceHudClock>.08){circuitRaceHudClock=0;renderCircuitRaceHud()}
+    return;
+  }
   const posForStation=car.getPosition();
   const station=fuelStations.find(item=>Math.hypot(posForStation.x-item.x,posForStation.z-item.z)<15);
   refuelButton.hidden=!station;
