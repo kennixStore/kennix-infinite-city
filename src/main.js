@@ -5,7 +5,7 @@ import "./style.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
 import { startRoomVoice } from "./voice-chat.js";
-import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot } from "./racing-core.js";
+import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, gripLimitedYawRate } from "./racing-core.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 
 // Register Meshopt before loading compressed GLB character assets.
@@ -3775,24 +3775,28 @@ app.on("update", dt => {
   // Road-wheel angle controls yaw around the wheelbase; normal turns do not
   // translate the car sideways like a pushed object.
   const steerInput = steeringMode==="wheel" ? wheelSteeringInput : (right ? 1 : 0) - (left ? 1 : 0);
-  const speedRatio = clamp(Math.abs(speed) / 30, 0, 1);
-  const maxSteer = 30 * (1 - .58 * speedRatio);
-  const targetSteering = steerInput * maxSteer;
-  steeringAngle += (targetSteering - steeringAngle) * (1-Math.exp(-dt*9));
-  const gripFactor = handbrakeActive ? .82 : selectedVehicle.grip*(1-damage*.0018);
+  const speedRatio = clamp(Math.abs(speed) / Math.max(1,selectedVehicle.maxSpeed), 0, 1);
+  const prePhysicsPosition=car.getPosition();
+  const onMainAvenue=Math.abs(prePhysicsPosition.x)<7.8;
+  const onCrossStreet=playerCrossRoads.some(road=>Math.abs(prePhysicsPosition.z-road.z)<7.8&&Math.abs(prePhysicsPosition.x)<road.halfWidth);
+  const onSideAvenue=[-120,-60,60,120].some(x=>Math.abs(prePhysicsPosition.x-x)<7.8);
+  const onRoadSurface=onMainAvenue||onCrossStreet||onSideAvenue;
+  const surfaceGrip=onRoadSurface?9.2:5.4;
+  const tyreGrip=surfaceGrip*selectedVehicle.grip*(1-damage*.0018);
+  const maxSteer=32*(1-.66*speedRatio);
+  const targetSteering=steerInput*maxSteer;
+  steeringAngle+=(targetSteering-steeringAngle)*(1-Math.exp(-dt*(handbrakeActive?7.2:9.5)));
   const wheelAngleRadians=steeringAngle*Math.PI/180;
   const wheelbase=2.75;
-  const yawRate=(speed/wheelbase)*Math.tan(wheelAngleRadians)*180/Math.PI;
-  // Signed speed automatically reverses steering response while reversing.
-  heading += yawRate * gripFactor * dt;
-
-  // Rear slip is reserved for handbrake turns; ordinary cornering follows
-  // the direction the front tyres are pointing.
-  if(handbrakeActive && Math.abs(speed)>5){
-    lateralSpeed += steerInput * speedRatio * .9 * Math.sign(speed || 1) * dt;
-  }else{
-    lateralSpeed *= Math.exp(-12*selectedVehicle.grip*dt);
-  }
+  const availableLateralGrip=tyreGrip*(handbrakeActive?.66:1);
+  const yawRate=gripLimitedYawRate(Math.abs(speed),wheelAngleRadians,wheelbase,availableLateralGrip);
+  const directionSign=Math.sign(speed||1);
+  heading+=yawRate*180/Math.PI*directionSign*dt;
+  const targetLateralSpeed=yawRate*Math.abs(speed)*(handbrakeActive?.34:.075)*directionSign;
+  const lateralResponse=handbrakeActive?2.7:(onRoadSurface?7.8:2.8);
+  lateralSpeed+=(targetLateralSpeed-lateralSpeed)*(1-Math.exp(-lateralResponse*dt));
+  const lateralLimit=handbrakeActive?Math.max(2.5,Math.abs(speed)*.42):Math.max(1.2,Math.abs(speed)*.16);
+  lateralSpeed=clamp(lateralSpeed,-lateralLimit,lateralLimit);
 
   const radians = heading * Math.PI / 180;
   const forwardX = Math.sin(radians);
@@ -3867,10 +3871,7 @@ app.on("update", dt => {
   if(canMoveX)p.x=boundedX;
   if(canMoveZ)p.z=boundedZ;
   if(!canMoveX||!canMoveZ){speed*=.22;lateralSpeed*=.18;}
-  const onMainAvenue=Math.abs(p.x)<7.8;
-  const onCrossStreet=playerCrossRoads.some(road=>Math.abs(p.z-road.z)<7.8&&Math.abs(p.x)<road.halfWidth);
-  const onSideAvenue=[-120,-60,60,120].some(x=>Math.abs(p.x-x)<7.8);
-  if(!(onMainAvenue||onCrossStreet||onSideAvenue)){
+  if(!onRoadSurface){
     speed*=Math.exp(-1.7*dt);
     lateralSpeed*=Math.exp(-3.2*dt);
   }
