@@ -361,7 +361,7 @@ export function createCircuitVisuals(pc, app, track) {
 
   // Downtown lane dividers, approach arrows and keep-clear hatching
   // supplement the circuit's racing kerbs with city-road markings.
-  if(track.district==="Downtown"){
+  if(track.district==="Modern City"){
     const lanePaint=makeMaterial(pc,[.84,.83,.75],0,20);
     const arrowPaint=makeMaterial(pc,[.91,.89,.81],0,22);
     const hatchPaint=makeMaterial(pc,[.88,.78,.53],0,18);
