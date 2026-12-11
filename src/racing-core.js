@@ -149,6 +149,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
       x: pose.x + Math.cos(pose.tangent) * lane,
       z: pose.z - Math.sin(pose.tangent) * lane,
       lateralVelocity: 0,
+      steering: 0,
       collisionCooldown: 0,
       offTrack: false,
       lastGateSide: -1
@@ -210,6 +211,7 @@ function updateCar(car, race, dt, playerInput) {
     else car.lane = lerp(car.lane, (car.id.charCodeAt(car.id.length-1)%2 ? 1 : -1)*1.7, dt*0.2);
   }
 
+  car.steering = clamp(headingError * 1.15, -0.45, 0.45);
   const maxSpeed = 58;
   const acceleration = throttle * 22 - brake * 39 - (car.speed > 0 ? 1.9 : 0);
   car.speed = clamp(car.speed + acceleration * dt, 0, maxSpeed);
