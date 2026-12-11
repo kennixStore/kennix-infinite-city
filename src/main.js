@@ -774,7 +774,9 @@ function buildDistrictBuilding(row,col,x,z,w,h,depth){
 for(let row=0;row<6;row++){
  for(let col=0;col<6;col++){
   const x=-180+col*60+30, z=-210+35+row*70;
-  if(photorealisticBuildingReplacements.has(String(x)+","+String(z))) continue;
+  // Always build the detailed local fallback first. Imported architecture
+  // replaces it only after a successful GLB load; offline/CORS failures must
+  // never leave empty plots in the skyline.
   if(Math.abs(x)<22) continue;
   const h=30+((row*7+col*11)%7)*6;
   const w=22+((row+col)%3)*5;
@@ -782,7 +784,34 @@ for(let row=0;row<6;row++){
  }
 }
 // District landmarks give the first city map recognisable destinations.
-const waterMat=makeMat([0.035,0.19,0.28],.35,.28);
+const waterMat=makeMat([0.035,0.22,0.30],.18,.18);
+waterMat.clearCoat=.62;
+waterMat.clearCoatGloss=.94;
+waterMat.specular=new pc.Color(.72,.88,1);
+// Fine multi-scale wave normals make the harbour catch sky/HDR highlights.
+function createHarbourWaveNormal(){
+ const size=256,canvas=document.createElement("canvas");canvas.width=size;canvas.height=size;
+ const ctx=canvas.getContext("2d"),img=ctx.createImageData(size,size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/size*Math.PI*2,v=y/size*Math.PI*2;
+  const hx=Math.sin(u*3+Math.sin(v*2)*.8)*.105+Math.sin(v*5-u*1.7)*-.031+Math.cos(u*7+v*3)*-.063;
+  const hy=Math.cos(u*3+Math.sin(v*2)*.8)*Math.cos(v*2)*-.056+Math.cos(v*5-u*1.7)*.11+Math.cos(u*7+v*3)*-.027;
+  const nx=-hx,ny=-hy,nz=1,len=Math.hypot(nx,ny,nz),o=(y*size+x)*4;
+  img.data[o]=Math.round((nx/len*.5+.5)*255);
+  img.data[o+1]=Math.round((ny/len*.5+.5)*255);
+  img.data[o+2]=Math.round((nz/len*.5+.5)*255);
+  img.data[o+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ const texture=new pc.Texture(app.graphicsDevice,{width:size,height:size,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
+ texture.name="KENNIX harbour fine wave normals";
+ texture.addressU=pc.ADDRESS_REPEAT;texture.addressV=pc.ADDRESS_REPEAT;texture.setSource(canvas);
+ return texture;
+}
+waterMat.normalMap=createHarbourWaveNormal();
+waterMat.normalMapTiling=new pc.Vec2(3,2);
+waterMat.bumpiness=.3;
+waterMat.update();
 const dockWood=makeMat([0.27,0.19,0.12]);
 
 // Waterfront: water basin, pier, mooring posts and container stacks.
@@ -1913,8 +1942,9 @@ app.assets.loadFromUrl(cityEnvironmentUrl,"texture",(error,asset)=>{
   const atlas=pc.EnvLighting.generateAtlas(lighting,{});
   lighting.destroy();
   app.scene.envAtlas=atlas;
-  app.scene.skyboxIntensity=.9;
-  console.info("Loaded CC0 Johannesburg city HDR reflections from Poly Haven.");
+  app.scene.skyboxIntensity=1.05;
+  // The animated sky dome handles changing time-of-day colour.
+  console.info("Loaded Johannesburg city HDR reflections from Poly Haven.");
  }catch(environmentError){
   console.warn("KENNIX HDR environment conversion failed; keeping local lighting.",environmentError);
  }
