@@ -44,6 +44,17 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
     pc.onicecandidate = event => {
       if (event.candidate) send({ to: peerId, type: "candidate", candidate: event.candidate.toJSON() }).catch(() => {});
     };
+    pc.onnegotiationneeded = async () => {
+      if (stopped || pc.signalingState !== "stable") return;
+      try {
+        const offer = await pc.createOffer();
+        if (stopped || pc.signalingState !== "stable") return;
+        await pc.setLocalDescription(offer);
+        await send({ to: peerId, type: "offer", description: pc.localDescription });
+      } catch (error) {
+        say("Could not negotiate voice with a driver: " + error.message);
+      }
+    };
     pc.ontrack = event => {
       if (!state.audio) {
         state.audio = document.createElement("audio");
@@ -105,15 +116,10 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
       }
     }
     for (const id of wanted) {
-      if (peers.has(id) || userId.localeCompare(id) > 0) continue;
-      const state = makePeer(id);
-      try {
-        const offer = await state.pc.createOffer();
-        await state.pc.setLocalDescription(offer);
-        await send({ to: id, type: "offer", description: state.pc.localDescription });
-      } catch (error) {
-        say("Could not start voice with a driver: " + error.message);
-      }
+      if (peers.has(id)) continue;
+      // A stable lexical initiator prevents both peers offering simultaneously.
+      // The offer is created by onnegotiationneeded after local tracks are attached.
+      makePeer(id);
     }
   }
 
@@ -123,12 +129,14 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
     const state = makePeer(peerId);
     try {
       if (payload.type === "offer" && payload.description) {
+        if (userId.localeCompare(peerId) < 0) return;
+        if (state.pc.signalingState !== "stable") await state.pc.setLocalDescription({ type: "rollback" });
         await state.pc.setRemoteDescription(payload.description);
         await flushCandidates(state);
         const answer = await state.pc.createAnswer();
         await state.pc.setLocalDescription(answer);
         await send({ to: peerId, type: "answer", description: state.pc.localDescription });
-      } else if (payload.type === "answer" && payload.description && !state.pc.remoteDescription) {
+      } else if (payload.type === "answer" && payload.description && state.pc.signalingState === "have-local-offer") {
         await state.pc.setRemoteDescription(payload.description);
         await flushCandidates(state);
       } else if (payload.type === "candidate" && payload.candidate) {
