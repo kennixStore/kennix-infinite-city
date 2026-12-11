@@ -262,7 +262,8 @@ export function createCircuitVisuals(pc, app, track) {
       console.warn("KENNIX road colour map unavailable; using generated asphalt grain.",error);
       return;
     }
-    tuneTextureSampling(asset.resource);\n    road.diffuseMap=asset.resource;
+    tuneTextureSampling(asset.resource);
+    road.diffuseMap=asset.resource;
     road.diffuseMapTiling=new pc.Vec2(2.4,18);
     road.update();
   });
@@ -271,7 +272,8 @@ export function createCircuitVisuals(pc, app, track) {
       console.warn("KENNIX road normal map unavailable; keeping generated asphalt grain.",error);
       return;
     }
-    tuneTextureSampling(asset.resource);\n    road.normalMap=asset.resource;
+    tuneTextureSampling(asset.resource);
+    road.normalMap=asset.resource;
     road.normalMapTiling=new pc.Vec2(2.4,18);
     road.bumpiness=.42;
     road.update();
@@ -284,7 +286,8 @@ export function createCircuitVisuals(pc, app, track) {
       console.warn("KENNIX concrete colour map unavailable.",error);
       return;
     }
-    tuneTextureSampling(asset.resource);\n    concrete.diffuseMap=asset.resource;
+    tuneTextureSampling(asset.resource);
+    concrete.diffuseMap=asset.resource;
     concrete.diffuseMapTiling=new pc.Vec2(2.2,3.5);
     facade.diffuseMap=asset.resource;
     facade.diffuseMapTiling=new pc.Vec2(1.6,3.2);
@@ -296,7 +299,8 @@ export function createCircuitVisuals(pc, app, track) {
       console.warn("KENNIX concrete normal map unavailable.",error);
       return;
     }
-    tuneTextureSampling(asset.resource);\n    concrete.normalMap=asset.resource;
+    tuneTextureSampling(asset.resource);
+    concrete.normalMap=asset.resource;
     concrete.normalMapTiling=new pc.Vec2(2.2,3.5);
     concrete.bumpiness=.28;
     facade.normalMap=asset.resource;
