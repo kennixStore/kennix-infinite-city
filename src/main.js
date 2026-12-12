@@ -1235,9 +1235,10 @@ novaLandmarkRoots.set("-150,35",buildNovaLandmark("NOVA EXCHANGE",-150,35,22,19,
 // The detailed procedural meshes remain as offline fallbacks until each GLB loads.
 const authoredBuildingAssets = [
   { key: "office-tower", url: "https://tevy.dev/models/office-tower/v2/lod1.glb", dimensions: [46.6,70.9,29.3] },
+  { key: "mixed-tenant-block", url: "https://tevy.dev/models/mixed-tenant-block/v1/lod1.glb", dimensions: [12.28,25.45,11.62] },
   { key: "pencil-building", url: "https://tevy.dev/models/pencil-building/v1/lod1.glb", dimensions: [8.24,36.45,13.81] },
-  { key: "harbour-office", url: "https://tevy.dev/models/harbour-office/v1/lod1.glb", dimensions: [18.85,23.72,12.3] },
-  { key: "concrete-frame-build", url: "https://tevy.dev/models/concrete-frame-build/v1/lod1.glb", dimensions: [28.89,21.46,19.93] },
+  { key: "apartment-block", url: "https://tevy.dev/models/apartment-block/v2/lod1.glb", dimensions: [30.24,22.32,17.3] },
+  { key: "public-housing-slab", url: "https://tevy.dev/models/public-housing-slab/v1/lod1.glb", dimensions: [54.26,16.45,12.45] },
   { key: "workshop-building", url: "https://tevy.dev/models/workshop-building/v2/lod1.glb", dimensions: [16.95,7.98,14.6] }
 ];
 function loadAuthoredDistrictBuildings(){
