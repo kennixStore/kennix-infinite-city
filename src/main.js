@@ -3775,6 +3775,8 @@ function setMissionMarker(x,z){
  missionMarker.setPosition(x,.1,z);
 }
 function startStoryMission(index){
+ if(!Number.isInteger(index)||index<0||index>=storyMissions.length)throw new RangeError("Invalid story mission index");
+ campaignButton.style.display="none";
  clearCircuitRace();raceActive=false;raceGates.forEach(gate=>gate.enabled=false);
  activeCityMode="story";missionIndex=index;missionElapsed=0;missionComplete=false;retryMissionButton.hidden=true;missionEscapeTimer=0;policeCloseTimer=0;policeLostTimer=0;policeSpeed=0;
  const mission=storyMissions[index];wantedLevel=mission.wanted;
@@ -3791,17 +3793,22 @@ retryMissionButton.hidden=true;
 gameOverlay.querySelector(".panel-actions").appendChild(retryMissionButton);
 retryMissionButton.addEventListener("click",()=>{if(missionIndex>=0)startStoryMission(missionIndex)});
 function failStoryMission(reason){
- missionComplete=true;wantedLevel=0;policeRoot.enabled=false;policeSpeed=0;
+ missionComplete=true;
+ campaignButton.textContent="CAMPAIGN MENU";campaignButton.style.display="inline-flex";wantedLevel=0;policeRoot.enabled=false;policeSpeed=0;
  if(missionMarker){missionMarker.destroy();missionMarker=null}
  retryMissionButton.hidden=false;
  showGarage("MISSION FAILED",reason+" You can retry this mission or return to the city.");
 }
 function completeStoryMission(){
- const mission=storyMissions[missionIndex];missionComplete=true;
+ const mission=storyMissions[missionIndex];if(!mission||missionComplete)return;missionComplete=true;
+ campaignButton.textContent="CONTINUE CAMPAIGN";campaignButton.style.display="inline-flex";
  if(missionMarker){missionMarker.destroy();missionMarker=null}
  wantedLevel=0;policeRoot.enabled=false;
  showGarage("MISSION COMPLETE",mission.title+" completed. Your campaign progress is saved on this device.");
- try{localStorage.setItem("kxic-story-progress",String(Math.max(Number(localStorage.getItem("kxic-story-progress")||0),missionIndex+1)));playerXP+=500+missionIndex*250;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);localStorage.setItem("kxic-xp",String(playerXP));}catch{}
+ const nextProgress=Math.max(Number(localStorage.getItem("kxic-story-progress")||0),missionIndex+1);
+ try{localStorage.setItem("kxic-story-progress",String(nextProgress))}catch(error){console.warn("Story progress could not be saved locally:",error)}
+ playerXP+=500+missionIndex*250;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);
+ try{localStorage.setItem("kxic-xp",String(playerXP))}catch(error){console.warn("Player XP could not be saved locally:",error)}
  playerProfileStore.stats.storyMissions=(playerProfileStore.stats.storyMissions||0)+1;
  persistPlayerProfile();refreshPlayerAchievements();updateVehicleUnlocks();
  if(backendConfigured)getPlayerSession().then(session=>{if(session?.user)return savePlayerProgress(cloudProgress())}).catch(error=>console.warn("Cloud auto-save:",error.message));
@@ -3810,9 +3817,10 @@ const campaignButton=document.createElement("button");campaignButton.className="
 gameOverlay.querySelector(".panel-actions").appendChild(campaignButton);
 campaignButton.style.display="none";
 campaignButton.addEventListener("click",()=>{
- const saved=Number(localStorage.getItem("kxic-story-progress")||0);
- const next=Math.min(saved,storyMissions.length-1);
- startStoryMission(next);
+ gameOverlay.classList.add("hidden");
+ mainMenu.classList.remove("hidden");
+ document.body.classList.add("kx-menu-active");
+ renderStoryCampaignHub();
 });
 const wantedLabel=document.createElement("div");wantedLabel.className="wanted-label";wantedLabel.textContent="";document.querySelector("#game-stage").appendChild(wantedLabel);
 const missionTitleLabel=document.createElement("div");missionTitleLabel.className="mission-title-label";document.querySelector("#game-stage").appendChild(missionTitleLabel);
