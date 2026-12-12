@@ -4594,9 +4594,10 @@ app.on("update", dt => {
   const onRoadSurface=onMainAvenue||onCrossStreet||onSideAvenue;
   const surfaceGrip=onRoadSurface?9.2:5.4;
   const tyreGrip=surfaceGrip*tunedVehicle.grip*(1-damage*.0018);
-  const maxSteer=32*(1-.66*speedRatio);
+  const handlingFactor=clamp(tunedVehicle.handling,.65,1.55);
+  const maxSteer=32*(1-.66*speedRatio)*handlingFactor;
   const targetSteering=steerInput*maxSteer;
-  steeringAngle+=(targetSteering-steeringAngle)*(1-Math.exp(-dt*(handbrakeActive?7.2:9.5)));
+  steeringAngle+=(targetSteering-steeringAngle)*(1-Math.exp(-dt*(handbrakeActive?7.2:9.5)*handlingFactor));
   const wheelAngleRadians=steeringAngle*Math.PI/180;
   const wheelbase=2.75;
   // Lateral load transfer slightly reduces grip at the heavily loaded axle.
