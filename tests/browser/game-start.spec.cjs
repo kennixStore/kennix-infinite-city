@@ -37,7 +37,7 @@ test("all first-district authored building assets are reachable GLB files", asyn
   }));
   console.log("KENNIX_ARCHITECTURE_ASSET_CHECK", JSON.stringify(results));
   for (const result of results) {
-    expect(result.error || [200, 206].includes(result.status), JSON.stringify(result)).toBeFalsy();
+    expect(result.error || [200, 206].includes(result.status), JSON.stringify(result)).toBeTruthy();
     expect(result.magic, JSON.stringify(result)).toBe("glTF");
   }
 });
