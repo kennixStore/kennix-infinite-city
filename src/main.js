@@ -15,6 +15,7 @@ import { createVisualQualityProfile, shouldRenderVisualAsset, shouldCastVisualAs
 import { FIRST_DISTRICT_ARCHITECTURE, fitArchitectureScale } from "./architecture-assets.js";
 import { buildRaceResultsViewModel } from "./race-results.js";
 import { evaluateCareerProgress } from "./career-progression.js";
+import { AUDIO_MIX_DEFAULTS, normalizeAudioMix, parseAudioMix } from "./audio-mixer.js";
 
 // Register mesh and texture decoders before any external GLB starts loading.
 meshoptInitialize({ decoder: MeshoptDecoder });
@@ -3099,7 +3100,7 @@ function previewSelectedEngine(){
  harmonic.frequency.setValueAtTime(base*2.02,now);harmonic.frequency.exponentialRampToValueAtTime(base*6.1,now+.48);harmonic.frequency.exponentialRampToValueAtTime(base*2.5,now+1.28);
  filter.frequency.setValueAtTime(340,now);filter.frequency.exponentialRampToValueAtTime(1650,now+.48);filter.frequency.exponentialRampToValueAtTime(470,now+1.3);
  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.055,now+.12);gain.gain.setTargetAtTime(.0001,now+1.05,.12);
- osc.connect(filter);harmonic.connect(filter);filter.connect(gain);gain.connect(masterGain||audioContext.destination);
+ osc.connect(filter);harmonic.connect(filter);filter.connect(gain);gain.connect(engineBus||masterGain||audioContext.destination);
  osc.start(now);harmonic.start(now);osc.stop(now+1.65);harmonic.stop(now+1.65);
 }
 function applyVehicleDamage(model,amount=damage){
@@ -3748,7 +3749,24 @@ let miniMapElapsed = 0;
 const miniMapRefreshInterval = mobileDevice ? 0.18 : 0.12;
 
 
-let audioContext=null,masterGain=null,engineOscillator=null,engineGain=null,engineFilter=null,engineHarmonic=null,engineHarmonicGain=null,tireSquealOsc=null,tireSquealGain=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
+let audioContext=null,masterGain=null,engineBus=null,musicBus=null,effectsBus=null,ambienceBus=null,engineOscillator=null,engineGain=null,engineFilter=null,engineHarmonic=null,engineHarmonicGain=null,tireSquealOsc=null,tireSquealGain=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
+let audioMix=AUDIO_MIX_DEFAULTS;
+try{audioMix=parseAudioMix(localStorage.getItem("kxic-audio-mix"))}catch{audioMix=AUDIO_MIX_DEFAULTS}
+function persistAudioMix(){try{localStorage.setItem("kxic-audio-mix",JSON.stringify(audioMix))}catch{}}
+function applyAudioMix(){
+ if(!audioContext)return;
+ const now=audioContext.currentTime;
+ if(masterGain)masterGain.gain.setTargetAtTime(audioEnabled?1.8*audioMix.master:0,now,.06);
+ for(const [bus,key] of [[musicBus,"music"],[engineBus,"engine"],[effectsBus,"effects"],[ambienceBus,"ambience"]]){
+  if(bus)bus.gain.setTargetAtTime(audioMix[key],now,.06);
+ }
+}
+function updateAudioMix(channel,value){
+ audioMix=normalizeAudioMix({...audioMix,[channel]:value});
+ persistAudioMix();applyAudioMix();
+ const readout=mainMenu.querySelector('[data-audio-value="'+channel+'"]');
+ if(readout)readout.textContent=Math.round(audioMix[channel]*100)+"%";
+}
 let cityAmbienceOsc=null,cityAmbienceGain=null,menuMusicA=null,menuMusicB=null,menuMusicGain=null;
 let musicTimer=null,musicStep=0,musicBar=0;
 let impactNoiseBuffer=null;
@@ -3765,18 +3783,18 @@ function playImpactSound(intensity=1){
  gain.gain.setValueAtTime(.0001,audioContext.currentTime);
  gain.gain.exponentialRampToValueAtTime(.045+clamp(intensity,0,1)*.13,audioContext.currentTime+.008);
  gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+duration);
- source.connect(filter);filter.connect(gain);gain.connect(masterGain||audioContext.destination);
+ source.connect(filter);filter.connect(gain);gain.connect(effectsBus||masterGain||audioContext.destination);
  source.start();source.stop(audioContext.currentTime+duration+.02);
 }
 let simulatedGear=1,gearShiftFlash=0;
-function playMusicVoice(frequency,duration=.42,wave="triangle",volume=.018,attack=.035){
+function playMusicVoice(frequency,duration=.42,wave="triangle",volume=.018,attack=.035,bus=musicBus){
   if(!audioContext||!audioEnabled||!masterGain)return;
   const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain(),filter=audioContext.createBiquadFilter();
   osc.type=wave;osc.frequency.setValueAtTime(frequency,now);
   filter.type="lowpass";filter.frequency.value=wave==="sawtooth"?1250:2400;
   gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(volume,now+attack);
   gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-  osc.connect(filter);filter.connect(gain);gain.connect(masterGain);
+  osc.connect(filter);filter.connect(gain);gain.connect(bus||masterGain);
   osc.start(now);osc.stop(now+duration+.025);
 }
 function startCinematicMusic(){
@@ -3805,8 +3823,8 @@ function startCinematicMusic(){
 function stopCinematicMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
 function playUiTap(){
   if(!audioContext||!audioEnabled)return;
-  playMusicVoice(660,.075,"sine",.026,.004);
-  playMusicVoice(880,.055,"triangle",.012,.012);
+  playMusicVoice(660,.075,"sine",.026,.004,effectsBus);
+  playMusicVoice(880,.055,"triangle",.012,.012,effectsBus);
 }
 function startMenuSoundscape(){
   if(!audioContext||!audioEnabled)return;
@@ -3814,11 +3832,11 @@ function startMenuSoundscape(){
    cityAmbienceOsc=audioContext.createOscillator();cityAmbienceOsc.type="triangle";cityAmbienceOsc.frequency.value=58;
    const low=audioContext.createBiquadFilter();low.type="lowpass";low.frequency.value=115;
    cityAmbienceGain=audioContext.createGain();cityAmbienceGain.gain.value=0;
-   cityAmbienceOsc.connect(low);low.connect(cityAmbienceGain);cityAmbienceGain.connect(masterGain||audioContext.destination);cityAmbienceOsc.start();
+   cityAmbienceOsc.connect(low);low.connect(cityAmbienceGain);cityAmbienceGain.connect(ambienceBus||masterGain||audioContext.destination);cityAmbienceOsc.start();
    menuMusicA=audioContext.createOscillator();menuMusicA.type="sine";menuMusicA.frequency.value=110;
    menuMusicB=audioContext.createOscillator();menuMusicB.type="sine";menuMusicB.frequency.value=164.81;
    menuMusicGain=audioContext.createGain();menuMusicGain.gain.value=0;
-   menuMusicA.connect(menuMusicGain);menuMusicB.connect(menuMusicGain);menuMusicGain.connect(masterGain||audioContext.destination);
+   menuMusicA.connect(menuMusicGain);menuMusicB.connect(menuMusicGain);menuMusicGain.connect(musicBus||masterGain||audioContext.destination);
    menuMusicA.start();menuMusicB.start();
   }
   const now=audioContext.currentTime;
@@ -3840,37 +3858,40 @@ function playAudioCue(frequency=90,duration=.8,wave="sawtooth",volume=.09){
  osc.frequency.exponentialRampToValueAtTime(Math.max(24,frequency*.58),audioContext.currentTime+duration);
  gain.gain.setValueAtTime(volume,audioContext.currentTime);
  gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+duration);
- osc.connect(gain);gain.connect(masterGain||audioContext.destination);osc.start();osc.stop(audioContext.currentTime+duration+.03);
+ osc.connect(gain);gain.connect(effectsBus||masterGain||audioContext.destination);osc.start();osc.stop(audioContext.currentTime+duration+.03);
 }
 function initialiseVehicleAudio(){
  const AudioEngine=window.AudioContext||window.webkitAudioContext;
  if(!AudioEngine)throw new Error("This browser does not support game audio.");
  if(!audioContext){
   audioContext=new AudioEngine();
-  masterGain=audioContext.createGain();masterGain.gain.value=1.8;masterGain.connect(audioContext.destination);
+  masterGain=audioContext.createGain();masterGain.gain.value=1.8*audioMix.master;masterGain.connect(audioContext.destination);
+  const makeBus=level=>{const bus=audioContext.createGain();bus.gain.value=level;bus.connect(masterGain);return bus};
+  musicBus=makeBus(audioMix.music);engineBus=makeBus(audioMix.engine);effectsBus=makeBus(audioMix.effects);ambienceBus=makeBus(audioMix.ambience);
   engineOscillator=audioContext.createOscillator();engineOscillator.type="sawtooth";
   engineFilter=audioContext.createBiquadFilter();engineFilter.type="lowpass";engineFilter.frequency.value=520;
   engineGain=audioContext.createGain();engineGain.gain.value=0;
-  engineOscillator.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(masterGain||audioContext.destination);engineOscillator.start();
+  engineOscillator.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(engineBus||masterGain||audioContext.destination);engineOscillator.start();
   // A quieter octave layer adds engine body without relying on downloaded audio.
   engineHarmonic=audioContext.createOscillator();engineHarmonic.type="triangle";engineHarmonic.frequency.value=116;
   engineHarmonicGain=audioContext.createGain();engineHarmonicGain.gain.value=0;
-  engineHarmonic.connect(engineHarmonicGain);engineHarmonicGain.connect(masterGain||audioContext.destination);engineHarmonic.start();
+  engineHarmonic.connect(engineHarmonicGain);engineHarmonicGain.connect(engineBus||masterGain||audioContext.destination);engineHarmonic.start();
   // Tyre squeal is a filtered tone whose level follows lateral slip/handbrake.
   tireSquealOsc=audioContext.createOscillator();tireSquealOsc.type="sawtooth";tireSquealOsc.frequency.value=920;
   const squealFilter=audioContext.createBiquadFilter();squealFilter.type="bandpass";squealFilter.frequency.value=1450;squealFilter.Q.value=2.2;
   tireSquealGain=audioContext.createGain();tireSquealGain.gain.value=0;
-  tireSquealOsc.connect(squealFilter);squealFilter.connect(tireSquealGain);tireSquealGain.connect(masterGain||audioContext.destination);tireSquealOsc.start();
+  tireSquealOsc.connect(squealFilter);squealFilter.connect(tireSquealGain);tireSquealGain.connect(effectsBus||masterGain||audioContext.destination);tireSquealOsc.start();
   hornOscillator=audioContext.createOscillator();hornOscillator.type="square";
   hornGain=audioContext.createGain();hornGain.gain.value=0;
-  hornOscillator.connect(hornGain);hornGain.connect(masterGain||audioContext.destination);hornOscillator.frequency.value=440;hornOscillator.start();
+  hornOscillator.connect(hornGain);hornGain.connect(effectsBus||masterGain||audioContext.destination);hornOscillator.frequency.value=440;hornOscillator.start();
   nitroOscillator=audioContext.createOscillator();nitroOscillator.type="sawtooth";
   nitroGain=audioContext.createGain();nitroGain.gain.value=0;
   const nitroFilter=audioContext.createBiquadFilter();nitroFilter.type="lowpass";nitroFilter.frequency.value=680;
-  nitroOscillator.connect(nitroFilter);nitroFilter.connect(nitroGain);nitroGain.connect(masterGain||audioContext.destination);nitroOscillator.start();
+  nitroOscillator.connect(nitroFilter);nitroFilter.connect(nitroGain);nitroGain.connect(effectsBus||masterGain||audioContext.destination);nitroOscillator.start();
  }
  if(audioContext.state==="suspended")audioContext.resume();
  audioEnabled=true;
+ applyAudioMix();
  utilityBar.querySelector("#audio-toggle").textContent="SOUND: ON";
  startMenuSoundscape();
 }
@@ -3880,7 +3901,7 @@ function setHorn(active){
 }
 utilityBar.querySelector("#audio-toggle").addEventListener("click",()=>{
  try{
-  if(audioEnabled){audioEnabled=false;engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(engineHarmonicGain)engineHarmonicGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(tireSquealGain)tireSquealGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);setHorn(false);stopMenuSoundscape();utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF"}
+  if(audioEnabled){audioEnabled=false;applyAudioMix();stopMenuSoundscape();utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF"}
   else initialiseVehicleAudio();
  }catch(error){onlineStatus.textContent=error.message}
 });
@@ -4350,6 +4371,11 @@ function showMainMenu(){
   mainMenu.querySelector("#kx-menu-caption").textContent="THE STREETS ARE YOURS.";
   mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore the city at your pace</small><b aria-hidden="true">›</b></button><button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button><button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button><button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button><button data-menu="profile"><strong>PLAYER PROFILE</strong><small>Your level, records and achievements</small><b aria-hidden="true">›</b></button>';
 }
+mainMenu.addEventListener("input",event=>{
+ const slider=event.target.closest("[data-audio-channel]");
+ if(!slider)return;
+ updateAudioMix(slider.dataset.audioChannel,Number(slider.value)/100);
+});
 mainMenu.addEventListener("click",event=>{
   const modeButton=event.target.closest("[data-mode]");
   if(modeButton){
@@ -4390,6 +4416,8 @@ mainMenu.addEventListener("click",event=>{
    try{localStorage.setItem("kxic-player-name",name)}catch{}
    renderPlayerProfile();return;
   }
+  const resetAudio=event.target.closest("[data-audio-reset]");
+  if(resetAudio){audioMix={...AUDIO_MIX_DEFAULTS};persistAudioMix();applyAudioMix();mainMenu.querySelectorAll("[data-audio-channel]").forEach(input=>{input.value=Math.round(audioMix[input.dataset.audioChannel]*100);const readout=mainMenu.querySelector('[data-audio-value="'+input.dataset.audioChannel+'"]');if(readout)readout.textContent=input.value+"%"});return}
   const button=event.target.closest("[data-menu]");if(!button)return;
   const action=button.dataset.menu;
   const actions=mainMenu.querySelector("#kx-menu-actions");
@@ -4401,14 +4429,18 @@ mainMenu.addEventListener("click",event=>{
    const back=document.createElement("button");back.id="return-main-menu";back.className="secondary-action";back.textContent="MAIN MENU";
    gameOverlay.querySelector(".panel-actions").appendChild(back);
    back.addEventListener("click",()=>{back.remove();showMainMenu()},{once:true});
+  }else if(action==="audio-mixer"){
+   mainMenu.querySelector("#kx-menu-caption").textContent="PERSONALISE YOUR SOUND";
+   const slider=(key,label,description)=>'<label class="audio-mix-row"><span><strong>'+label+'</strong><small>'+description+'</small></span><input type="range" min="0" max="100" step="1" value="'+Math.round(audioMix[key]*100)+'" data-audio-channel="'+key+'" aria-label="'+label+' volume"><b data-audio-value="'+key+'">'+Math.round(audioMix[key]*100)+'%</b></label>';
+   actions.innerHTML='<section class="audio-mixer-panel"><div class="audio-mixer-intro"><strong>KENNIX AUDIO MIXER</strong><small>Adjust each sound group independently. Your settings are saved on this device.</small></div>'+slider("master","MASTER VOLUME","Overall game sound")+slider("music","MUSIC","Original KENNIX soundtrack")+slider("engine","ENGINE","Engine revs and acceleration")+slider("effects","SOUND EFFECTS","Tyres, horn, nitro, impacts and UI")+slider("ambience","CITY AMBIENCE","Background city atmosphere")+'<button class="audio-mix-reset" type="button" data-audio-reset>RESET MIX</button></section><button class="menu-setting menu-back" data-menu="settings"><strong>BACK TO SETTINGS</strong><small>Return to game settings</small><b>‹</b></button>';
   }else if(action==="settings"){
    const quality=localStorage.getItem("kxic-quality")||initialGraphicsQuality;
    mainMenu.querySelector("#kx-menu-caption").textContent="GAME SETTINGS";
-   actions.innerHTML='<button class="menu-setting" data-menu="sound"><strong>SOUND</strong><small>'+(audioEnabled?"Audio enabled":"Audio muted")+'</small><b>'+(audioEnabled?"ON":"OFF")+'</b></button><button class="menu-setting" data-menu="camera"><strong>CAMERA</strong><small>Driving view</small><b>'+cameraModeLabel(cameraMode)+'</b></button><button class="menu-setting" data-menu="steering"><strong>STEERING</strong><small>Touch control style</small><b>'+steeringMode.toUpperCase()+'</b></button><button class="menu-setting" data-menu="quality"><strong>GRAPHICS</strong><small>Visual performance</small><b>'+quality.toUpperCase()+'</b></button><button class="menu-setting menu-back" data-menu="back"><strong>BACK TO MENU</strong><small>Return to the city screen</small><b>‹</b></button>';
+   actions.innerHTML='<button class="menu-setting" data-menu="sound"><strong>SOUND</strong><small>'+(audioEnabled?"Audio enabled":"Audio muted")+'</small><b>'+(audioEnabled?"ON":"OFF")+'</b></button><button class="menu-setting" data-menu="audio-mixer"><strong>AUDIO MIXER</strong><small>Master, music, engine and effects</small><b>›</b></button><button class="menu-setting" data-menu="camera"><strong>CAMERA</strong><small>Driving view</small><b>'+cameraModeLabel(cameraMode)+'</b></button><button class="menu-setting" data-menu="steering"><strong>STEERING</strong><small>Touch control style</small><b>'+steeringMode.toUpperCase()+'</b></button><button class="menu-setting" data-menu="quality"><strong>GRAPHICS</strong><small>Visual performance</small><b>'+quality.toUpperCase()+'</b></button><button class="menu-setting menu-back" data-menu="back"><strong>BACK TO MENU</strong><small>Return to the city screen</small><b>‹</b></button>';
   }else if(action==="sound"){
    try{
     if(!audioEnabled)initialiseVehicleAudio();
-    else{audioEnabled=false;stopMenuSoundscape();if(engineGain)engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF";}
+    else{audioEnabled=false;applyAudioMix();stopMenuSoundscape();utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF";}
    }catch(error){mainMenu.querySelector("#kx-menu-caption").textContent=error.message||"Audio unavailable";}
    actions.innerHTML='<button class="menu-setting" data-menu="sound"><strong>SOUND</strong><small>'+(audioEnabled?"Audio enabled":"Audio muted")+'</small><b>'+(audioEnabled?"ON":"OFF")+'</b></button><button class="menu-setting" data-menu="camera"><strong>CAMERA</strong><small>Driving view</small><b>'+cameraModeLabel(cameraMode)+'</b></button><button class="menu-setting" data-menu="steering"><strong>STEERING</strong><small>Touch control style</small><b>'+steeringMode.toUpperCase()+'</b></button><button class="menu-setting" data-menu="quality"><strong>GRAPHICS</strong><small>Visual performance</small><b>'+(localStorage.getItem("kxic-quality")||"balanced").toUpperCase()+'</b></button><button class="menu-setting menu-back" data-menu="back"><strong>BACK TO MENU</strong><small>Return to the city screen</small><b>‹</b></button>';
   }else if(action==="camera"){
@@ -4424,6 +4456,7 @@ mainMenu.addEventListener("click",event=>{
    localStorage.setItem("kxic-quality",next);
    applyGraphicsQuality(next);
    actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
+  }else if(action==="settings"){const quality=localStorage.getItem("kxic-quality")||initialGraphicsQuality;mainMenu.querySelector("#kx-menu-caption").textContent="GAME SETTINGS";actions.innerHTML='<button class="menu-setting" data-menu="sound"><strong>SOUND</strong><small>'+(audioEnabled?"Audio enabled":"Audio muted")+'</small><b>'+(audioEnabled?"ON":"OFF")+'</b></button><button class="menu-setting" data-menu="audio-mixer"><strong>AUDIO MIXER</strong><small>Master, music, engine and effects</small><b>›</b></button><button class="menu-setting" data-menu="camera"><strong>CAMERA</strong><small>Driving view</small><b>'+cameraModeLabel(cameraMode)+'</b></button><button class="menu-setting" data-menu="steering"><strong>STEERING</strong><small>Touch control style</small><b>'+steeringMode.toUpperCase()+'</b></button><button class="menu-setting" data-menu="quality"><strong>GRAPHICS</strong><small>Visual performance</small><b>'+quality.toUpperCase()+'</b></button><button class="menu-setting menu-back" data-menu="back"><strong>BACK TO MENU</strong><small>Return to the city screen</small><b>‹</b></button>';}
   }else if(action==="back"){showMainMenu()}
   else if(action==="explore"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");gameOverlay.querySelector("#start-drive").click()}
   else if(action==="race"){renderGameModeHub()}
