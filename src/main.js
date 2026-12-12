@@ -68,21 +68,41 @@ const app = new pc.Application(canvas, {
   touch: new pc.TouchDevice(canvas)
 });
 
-// Size the WebGL canvas to the actual game stage, not the browser's
-// outer window. This avoids half-screen rendering after device rotation.
+// Keep the PlayCanvas drawing buffer matched to the *settled* visible
+// viewport. Android browsers often animate the address/navigation bars and
+// report intermediate dimensions for a short time after rotating.
 const gameStage = document.querySelector("#game-stage");
 app.setCanvasFillMode(pc.FILLMODE_NONE);
 app.setCanvasResolution(pc.RESOLUTION_AUTO);
 app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, mobileDevice ? mobilePixelRatioCap : desktopPixelRatioCap);
+let canvasResizeFrame=0,canvasResizeTimer=0,lastCanvasSize="";
+function syncGameViewport(){
+  const vv=window.visualViewport;
+  const width=Math.max(1,Math.round(vv?.width||window.innerWidth||gameStage.clientWidth));
+  const height=Math.max(1,Math.round(vv?.height||window.innerHeight||gameStage.clientHeight));
+  document.documentElement.style.setProperty("--game-viewport-width",width+"px");
+  document.documentElement.style.setProperty("--game-viewport-height",height+"px");
+  const rect=gameStage.getBoundingClientRect();
+  const stageWidth=Math.max(1,Math.round(rect.width||width));
+  const stageHeight=Math.max(1,Math.round(rect.height||height));
+  const size=stageWidth+"x"+stageHeight;
+  if(size!==lastCanvasSize){
+    lastCanvasSize=size;
+    app.resizeCanvas(stageWidth,stageHeight);
+  }
+}
 function resizeGameCanvas(){
-  const width=Math.max(1,Math.floor(gameStage.getBoundingClientRect().width));
-  const height=Math.max(1,Math.floor(gameStage.getBoundingClientRect().height));
-  app.resizeCanvas(width,height);
+  cancelAnimationFrame(canvasResizeFrame);
+  canvasResizeFrame=requestAnimationFrame(()=>requestAnimationFrame(syncGameViewport));
+  clearTimeout(canvasResizeTimer);
+  canvasResizeTimer=setTimeout(()=>requestAnimationFrame(syncGameViewport),260);
 }
 const gameStageObserver=new ResizeObserver(resizeGameCanvas);
 gameStageObserver.observe(gameStage);
 window.addEventListener("resize",resizeGameCanvas,{passive:true});
-window.addEventListener("orientationchange",()=>setTimeout(resizeGameCanvas,180),{passive:true});
+window.addEventListener("orientationchange",()=>{resizeGameCanvas();setTimeout(resizeGameCanvas,180);setTimeout(resizeGameCanvas,650)},{passive:true});
+window.visualViewport?.addEventListener("resize",resizeGameCanvas,{passive:true});
+window.addEventListener("fullscreenchange",resizeGameCanvas,{passive:true});
 requestAnimationFrame(resizeGameCanvas);
 app.scene.ambientLight = new pc.Color(0.58, 0.62, 0.68);
 // PlayCanvas 2.x stores fog parameters in a read-only FogParams object.
@@ -3209,10 +3229,13 @@ updateOrientationPrompt();
 async function requestLandscapeMode(){
  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(error){console.info("Fullscreen request was not available:",error)}
  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(error){console.info("Landscape lock was not permitted by this browser:",error)}
+ resizeGameCanvas();
+ setTimeout(resizeGameCanvas,220);
+ setTimeout(resizeGameCanvas,700);
  updateOrientationPrompt();
 }
-gameOverlay.querySelector("#start-drive").addEventListener("click",()=>{requestLandscapeMode();raceActive=false;raceGates.forEach(g=>g.enabled=false);hideGarage()});
-gameOverlay.querySelector("#start-race").addEventListener("click",()=>{requestLandscapeMode();startCircuitRace()});
+gameOverlay.querySelector("#start-drive").addEventListener("click",async()=>{await requestLandscapeMode();raceActive=false;raceGates.forEach(g=>g.enabled=false);hideGarage();resizeGameCanvas()});
+gameOverlay.querySelector("#start-race").addEventListener("click",async()=>{await requestLandscapeMode();startCircuitRace();resizeGameCanvas()});
 raceResultPanel.querySelector("#circuit-retry").addEventListener("click",startCircuitRace);
 raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();showGarage("INFINITE CITY","Choose your ride, then enter the city.")});
 gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage()});
