@@ -3060,6 +3060,7 @@ function showGarage(title="INFINITE CITY",copy="Choose your ride, then enter the
 function showRaceSetup(){
  showGarage("RACE SETUP","Choose a circuit and race length. Your grid has six cars: you versus five AI drivers.");
  gameOverlay.classList.add("race-setup-mode");
+ raceSetup.hidden=false;raceMenuReturn.hidden=false;
  gameOverlay.querySelector("#start-drive").hidden=true;
  gameOverlay.querySelector("#repair-car").hidden=true;
  gameOverlay.querySelector("#start-race").textContent="START RACE";
@@ -3074,6 +3075,10 @@ const raceSetup=document.createElement("div");
 raceSetup.className="race-setup-panel";
 raceSetup.innerHTML=`<label>CIRCUIT <select id="circuit-choice">${DEFAULT_CIRCUITS.map(track=>`<option value="${track.id}">${track.name} — ${track.district}</option>`).join("")}</select></label><label>LAPS <select id="circuit-laps"><option>3</option><option>5</option><option>10</option></select></label>`;
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
+const raceMenuReturn=document.createElement("button");
+raceMenuReturn.id="race-menu-return";raceMenuReturn.className="secondary-action";raceMenuReturn.textContent="MAIN MENU";raceMenuReturn.hidden=true;
+gameOverlay.querySelector(".panel-actions").appendChild(raceMenuReturn);
+raceMenuReturn.addEventListener("click",()=>{gameOverlay.classList.remove("race-setup-mode");raceSetup.hidden=true;raceMenuReturn.hidden=true;showMainMenu()});
 const raceHud=document.createElement("section");
 raceHud.className="circuit-race-hud";
 raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</strong><span id="circuit-clock">00:00.0</span></div><div class="race-hud-countdown" id="circuit-countdown">3</div><div class="race-damage-warning" id="race-damage-warning" aria-live="assertive"></div><div class="race-hud-bottom"><span id="circuit-position">P1 / 6</span><span id="circuit-lap">LAP 1 / 3</span><span id="circuit-speed">000 KM/H</span></div><div class="race-hud-progress"><i id="circuit-progress-fill"></i></div><div class="race-hud-callout" id="circuit-callout" aria-live="polite"></div><div class="race-hud-standings" id="circuit-standings"></div>';
@@ -3845,6 +3850,7 @@ document.body.appendChild(mainMenu);
 function showMainMenu(){
   exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
   document.body.classList.add("kx-menu-active");
+  gameOverlay.classList.remove("race-setup-mode");raceSetup.hidden=true;raceMenuReturn.hidden=true;
   mainMenu.classList.remove("hidden");
   mainMenu.querySelector("#kx-menu-caption").textContent="THE STREETS ARE YOURS.";
   mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore the city at your pace</small><b aria-hidden="true">›</b></button><button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button><button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button><button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button>';
@@ -3862,13 +3868,13 @@ mainMenu.addEventListener("click",event=>{
   }else if(action==="settings"){
    const quality=localStorage.getItem("kxic-quality")||initialGraphicsQuality;
    mainMenu.querySelector("#kx-menu-caption").textContent="GAME SETTINGS";
-   actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+cameraModeLabel(cameraMode)+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+quality.toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
+   actions.innerHTML='<button class="menu-setting" data-menu="sound"><strong>SOUND</strong><small>'+(audioEnabled?"Audio enabled":"Audio muted")+'</small><b>'+(audioEnabled?"ON":"OFF")+'</b></button><button class="menu-setting" data-menu="camera"><strong>CAMERA</strong><small>Driving view</small><b>'+cameraModeLabel(cameraMode)+'</b></button><button class="menu-setting" data-menu="steering"><strong>STEERING</strong><small>Touch control style</small><b>'+steeringMode.toUpperCase()+'</b></button><button class="menu-setting" data-menu="quality"><strong>GRAPHICS</strong><small>Visual performance</small><b>'+quality.toUpperCase()+'</b></button><button class="menu-setting menu-back" data-menu="back"><strong>BACK TO MENU</strong><small>Return to the city screen</small><b>‹</b></button>';
   }else if(action==="sound"){
    try{
     if(!audioEnabled)initialiseVehicleAudio();
     else{audioEnabled=false;stopMenuSoundscape();if(engineGain)engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF";}
    }catch(error){mainMenu.querySelector("#kx-menu-caption").textContent=error.message||"Audio unavailable";}
-   actions.innerHTML='<button data-menu="sound">'+(audioEnabled?"SOUND: ON":"SOUND: OFF")+'</button><button data-menu="camera">CAMERA: '+cameraModeLabel(cameraMode)+'</button><button data-menu="steering">STEERING: '+steeringMode.toUpperCase()+'</button><button data-menu="quality">GRAPHICS: '+(localStorage.getItem("kxic-quality")||"balanced").toUpperCase()+'</button><button data-menu="back">BACK TO MENU</button>';
+   actions.innerHTML='<button class="menu-setting" data-menu="sound"><strong>SOUND</strong><small>'+(audioEnabled?"Audio enabled":"Audio muted")+'</small><b>'+(audioEnabled?"ON":"OFF")+'</b></button><button class="menu-setting" data-menu="camera"><strong>CAMERA</strong><small>Driving view</small><b>'+cameraModeLabel(cameraMode)+'</b></button><button class="menu-setting" data-menu="steering"><strong>STEERING</strong><small>Touch control style</small><b>'+steeringMode.toUpperCase()+'</b></button><button class="menu-setting" data-menu="quality"><strong>GRAPHICS</strong><small>Visual performance</small><b>'+(localStorage.getItem("kxic-quality")||"balanced").toUpperCase()+'</b></button><button class="menu-setting menu-back" data-menu="back"><strong>BACK TO MENU</strong><small>Return to the city screen</small><b>‹</b></button>';
   }else if(action==="camera"){
    cycleCameraMode();
    actions.querySelector('[data-menu="camera"]').textContent="CAMERA: "+cameraModeLabel(cameraMode);
