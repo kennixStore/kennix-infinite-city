@@ -4554,16 +4554,16 @@ app.on("update", dt => {
   // Signed-speed drivetrain: brake to zero before changing direction.
   if(forward&&fuel>0)fuel=Math.max(0,fuel-dt*(.018+Math.abs(speed)*.0009));
   if(Math.floor(fuel)!==lastFuelSaved){lastFuelSaved=Math.floor(fuel);try{localStorage.setItem("kxic-fuel",String(fuel))}catch{}}
-  const tunedVehicle=getVehiclePerformance(selectedVehicle);\n  const speedLimit=Math.max(18,selectedVehicle.maxSpeed*(1-damage/180)*(nitroActive?1.22:1));
+  const tunedVehicle=getVehiclePerformance(selectedVehicle);\n  const speedLimit=Math.max(18,tunedVehicle.maxSpeed*(1-damage/180)*(nitroActive?1.22:1));
   const engineCondition=1-damage*.0038;
-  const brakeRate=22*selectedVehicle.braking*(1-damage*.0025);
-  const reverseAcceleration=Math.max(3.2,selectedVehicle.acceleration*.38);
+  const brakeRate=22*tunedVehicle.braking*(1-damage*.0025);
+  const reverseAcceleration=Math.max(3.2,tunedVehicle.acceleration*.38);
   if(forward&&fuel>0){
     if(speed < -0.35) speed=Math.min(0,speed+brakeRate*dt);
     else {
       const speedFraction=clamp(Math.max(0,speed)/speedLimit,0,1);
       const accelerationFade=1-.58*speedFraction*speedFraction;
-      speed=Math.min(speedLimit,speed+selectedVehicle.acceleration*engineCondition*accelerationFade*(nitroActive?1.65:1)*dt);
+      speed=Math.min(speedLimit,speed+tunedVehicle.acceleration*engineCondition*accelerationFade*(nitroActive?1.65:1)*dt);
     }
   }else if(reverse){
     if(speed > 0.35) speed=Math.max(0,speed-brakeRate*dt);
@@ -4581,14 +4581,14 @@ app.on("update", dt => {
   // Road-wheel angle controls yaw around the wheelbase; normal turns do not
   // translate the car sideways like a pushed object.
   const steerInput = steeringMode==="wheel" ? wheelSteeringInput : (right ? 1 : 0) - (left ? 1 : 0);
-  const speedRatio = clamp(Math.abs(speed) / Math.max(1,selectedVehicle.maxSpeed), 0, 1);
+  const speedRatio = clamp(Math.abs(speed) / Math.max(1,tunedVehicle.maxSpeed), 0, 1);
   const prePhysicsPosition=car.getPosition();
   const onMainAvenue=Math.abs(prePhysicsPosition.x)<7.8;
   const onCrossStreet=playerCrossRoads.some(road=>Math.abs(prePhysicsPosition.z-road.z)<7.8&&Math.abs(prePhysicsPosition.x)<road.halfWidth);
   const onSideAvenue=[-120,-60,60,120].some(x=>Math.abs(prePhysicsPosition.x-x)<7.8);
   const onRoadSurface=onMainAvenue||onCrossStreet||onSideAvenue;
   const surfaceGrip=onRoadSurface?9.2:5.4;
-  const tyreGrip=surfaceGrip*selectedVehicle.grip*(1-damage*.0018);
+  const tyreGrip=surfaceGrip*tunedVehicle.grip*(1-damage*.0018);
   const maxSteer=32*(1-.66*speedRatio);
   const targetSteering=steerInput*maxSteer;
   steeringAngle+=(targetSteering-steeringAngle)*(1-Math.exp(-dt*(handbrakeActive?7.2:9.5)));
