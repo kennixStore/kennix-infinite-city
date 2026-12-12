@@ -185,7 +185,7 @@ export function sampleCircuit(track, progress) {
   };
 }
 
-export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, playerPerformance = null } = {}) {
+export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, playerPerformance = null, aiDifficulty = 1 } = {}) {
   if (!track?.length) throw new Error("A built circuit is required.");
   if (![1, 3, 5, 10].includes(laps)) throw new Error("Race length must be 1, 3, 5 or 10 laps.");
   if (![0, 5].includes(aiCount)) throw new Error("Choose either a solo time trial or a six-car circuit grid.");
@@ -245,7 +245,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, p
   // vehicle list agree: pole position first, player in slot six.
   cars.sort((a, b) => a.gridSlot - b.gridSlot);
   return {
-    track, laps, cars, playerPerformance: playerPerformance ? { ...playerPerformance } : null, phase: "grid", countdown: 3, elapsed: 0,
+    track, laps, cars, playerPerformance: playerPerformance ? { ...playerPerformance } : null, aiDifficulty: clamp(aiDifficulty, .75, 1.2), phase: "grid", countdown: 3, elapsed: 0,
     raceTime: 0, results: null, events: []
   };
 }
@@ -345,7 +345,7 @@ function updateCar(car, race, dt, playerInput) {
     }
     const curveDemand = clamp(Math.max(Math.abs(headingError), upcomingBend * 0.72), 0, 1.25);
     let targetSpeed = clamp(55 - curveDemand * 34, 17, 55) *
-      style.pace * style.caution;
+      style.pace * style.caution * (race.aiDifficulty ?? 1);
     const player = race.cars.find(other => other.isPlayer && !other.destroyed && !other.completed);
     const playerPressure = assessPlayerPressure(car, player, track.length);
     // A defensive driver resists a clean pass by holding pace, while every
