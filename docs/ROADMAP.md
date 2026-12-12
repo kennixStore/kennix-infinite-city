@@ -61,7 +61,7 @@ This is a first implementation pass, not a claim that the complete photorealisti
 - [ ] Capture and inspect the full first-district browser scene, correcting model orientation, ground contact and visual mismatches.
 - [ ] Complete the real Android phone smoke test and tune asset density/performance.
 
-Major 12 is in progress. The source now prepares all 36 building placements and fits successful GLB imports automatically; it does not yet prove every remote model URL is reachable or that the finished district looks correct on a physical phone.
+The automated desktop and Android-sized Chromium workflows pass. All nine complete GLB files were parsed and checked for glTF 2.0 headers, declared file lengths, JSON chunks, meshes and nodes. This verifies the downloaded building files, not their final rendered appearance or performance on a physical Android phone. Major 12 remains in progress until those visual/device checks are completed.
 
 ## Still required
 - [ ] Apply migration in Supabase and configure build environment variables.
