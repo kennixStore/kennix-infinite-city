@@ -3797,6 +3797,8 @@ function completeStoryMission(){
  wantedLevel=0;policeRoot.enabled=false;
  showGarage("MISSION COMPLETE",mission.title+" completed. Your campaign progress is saved on this device.");
  try{localStorage.setItem("kxic-story-progress",String(Math.max(Number(localStorage.getItem("kxic-story-progress")||0),missionIndex+1)));playerXP+=500+missionIndex*250;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);localStorage.setItem("kxic-xp",String(playerXP));}catch{}
+ playerProfileStore.stats.storyMissions=(playerProfileStore.stats.storyMissions||0)+1;
+ persistPlayerProfile();refreshPlayerAchievements();updateVehicleUnlocks();
  if(backendConfigured)getPlayerSession().then(session=>{if(session?.user)return savePlayerProgress(cloudProgress())}).catch(error=>console.warn("Cloud auto-save:",error.message));
 }
 const campaignButton=document.createElement("button");campaignButton.className="secondary-action";campaignButton.textContent="STORY CAMPAIGN";
@@ -3855,14 +3857,15 @@ const playerProfileStore=(()=>{
  const idKey="kxic-player-id";
  let id=localStorage.getItem(idKey);
  if(!id){id="KX-"+Math.random().toString(36).slice(2,6).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase();try{localStorage.setItem(idKey,id)}catch{}}
- let stats={races:0,wins:0,podiums:0,losses:0,bestCircuit:0};
+ let stats={races:0,wins:0,podiums:0,losses:0,bestCircuit:0,sprintRaces:0,sprintWins:0,storyMissions:0};
  try{stats={...stats,...JSON.parse(localStorage.getItem("kxic-player-stats")||"{}")}}catch{}
  let achievements=[];try{achievements=JSON.parse(localStorage.getItem("kxic-achievements")||"[]")}catch{}
- return {id,name:localStorage.getItem("kxic-player-name")||"Street Racer",stats,achievements};
+ return {id,name:localStorage.getItem("kxic-player-name")||"Street Racer",avatar:localStorage.getItem("kxic-player-avatar")||"ace",favouriteVehicle:localStorage.getItem("kxic-favourite-vehicle")||"",stats,achievements};
 })();
 let profileRecordedCircuit=false;
 function persistPlayerProfile(){try{localStorage.setItem("kxic-player-stats",JSON.stringify(playerProfileStore.stats));localStorage.setItem("kxic-achievements",JSON.stringify(playerProfileStore.achievements))}catch{}}
 function profileEscape(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]))}
+function getPlayerRankName(level){return level>=30?"LEGEND":level>=20?"ELITE":level>=10?"PRO DRIVER":level>=5?"RISING DRIVER":"ROOKIE"}
 function refreshPlayerAchievements(){
  const st=playerProfileStore.stats,owned=vehicleCatalog.filter(v=>v.owned).length;
  const checks=[
@@ -3873,7 +3876,13 @@ function refreshPlayerAchievements(){
   ["road-traveller","ROAD TRAVELLER","Drive 25 kilometres",drivenDistance>=25000],
   ["collector","CAR COLLECTOR","Own five vehicles",owned>=5],
   ["racer-level-5","RISING DRIVER","Reach player level 5",playerLevel>=5],
-  ["veteran","CIRCUIT VETERAN","Complete ten circuit races",st.races>=10]
+  ["veteran","CIRCUIT VETERAN","Complete ten circuit races",st.races>=10],
+  ["street-sprinter","STREET SPRINTER","Complete your first street sprint",st.sprintRaces>=1],
+  ["sprint-winner","SPRINT WINNER","Win a street sprint",st.sprintWins>=1],
+  ["story-driver","STORY DRIVER","Complete a story mission",st.storyMissions>=1],
+  ["five-victories","FIVE VICTORIES","Win five races",st.wins>=5],
+  ["level-ten","ELITE DRIVER","Reach player level 10",playerLevel>=10],
+  ["distance-50","LONG HAUL","Drive 50 kilometres",drivenDistance>=50000]
  ];
  const unlocked=checks.filter(item=>item[3]).map(item=>item[0]);
  playerProfileStore.achievements=[...new Set([...playerProfileStore.achievements,...unlocked])];
@@ -3904,13 +3913,18 @@ function renderPlayerProfile(){
  const progress=Math.max(0,Math.min(100,((playerXP-previous)/(next-previous))*100));
  const initials=playerProfileStore.name.trim().split(/\s+/).slice(0,2).map(part=>part[0]?.toUpperCase()||"").join("")||"SR";
  const best=st.bestCircuit?st.bestCircuit.toFixed(2)+"s":"—";
+ const favourite=vehicleCatalog.find(v=>v.id===playerProfileStore.favouriteVehicle)||selectedVehicle;
+ const avatarOptions=[["ace","ACE"],["drift","DRIFT"],["rally","RALLY"],["street","STREET"]];
+ const avatar=avatarOptions.find(item=>item[0]===playerProfileStore.avatar)||avatarOptions[0];
  const achievementRows=achievements.map(item=>'<article class="profile-achievement '+(item.unlocked?"unlocked":"locked")+'"><span>'+(item.unlocked?"★":"◇")+'</span><div><strong>'+item.title+'</strong><small>'+item.description+'</small></div><b>'+(item.unlocked?"UNLOCKED":"LOCKED")+'</b></article>').join("");
  const html='<section class="kx-player-profile">'+
- '<div class="profile-identity"><div class="profile-avatar">'+profileEscape(initials)+'</div><div class="profile-identity-copy"><small>DRIVER PROFILE</small><strong>'+profileEscape(playerProfileStore.name)+'</strong><span>LEVEL '+playerLevel+' DRIVER</span></div></div>'+
+ '<div class="profile-identity"><div class="profile-avatar avatar-'+avatar[0]+'"><span>'+avatar[1]+'</span></div><div class="profile-identity-copy"><small>DRIVER PROFILE • '+profileEscape(playerProfileStore.id)+'</small><strong>'+profileEscape(playerProfileStore.name)+'</strong><span>'+getPlayerRankName(playerLevel)+' • LEVEL '+playerLevel+'</span></div></div>'+
+ '<div class="profile-avatar-picker"><label>DRIVER EMBLEM</label>'+avatarOptions.map(item=>'<button data-profile-avatar="'+item[0]+'" class="'+(avatar[0]===item[0]?"selected":"")+'">'+item[1]+'</button>').join("")+'</div>'+
  '<div class="profile-name-edit"><label for="profile-player-name">PLAYER NAME</label><input id="profile-player-name" maxlength="20" value="'+profileEscape(playerProfileStore.name)+'" autocomplete="nickname"><button data-profile-save>SAVE</button></div>'+
  '<div class="profile-level"><div><strong>LEVEL '+playerLevel+'</strong><span>'+playerXP.toLocaleString()+' / '+next.toLocaleString()+' XP</span></div><i><b style="width:'+progress.toFixed(1)+'%"></b></i><small>'+(next-playerXP).toLocaleString()+' XP TO NEXT LEVEL</small></div>'+
  '<div class="profile-stat-grid"><div><strong>'+(st.races||0)+'</strong><small>RACES</small></div><div><strong>'+(st.wins||0)+'</strong><small>WINS</small></div><div><strong>'+(st.podiums||0)+'</strong><small>PODIUMS</small></div><div><strong>'+(st.losses||0)+'</strong><small>LOSSES</small></div><div><strong>'+(drivenDistance/1000).toFixed(1)+' km</strong><small>DISTANCE</small></div><div><strong>'+best+'</strong><small>BEST CIRCUIT</small></div></div>'+
- '<div class="profile-favourite"><span>FAVOURITE RIDE</span><strong>'+profileEscape(selectedVehicle.name||selectedVehicle.id)+'</strong><small>'+vehicleCatalog.filter(v=>v.owned).length+' VEHICLES OWNED</small></div>'+
+ '<div class="profile-favourite"><span>FAVOURITE RIDE</span><strong>'+profileEscape(favourite.name||favourite.id)+'</strong><small>'+vehicleCatalog.filter(v=>v.owned).length+' VEHICLES OWNED</small><button data-profile-favourite>SET CURRENT CAR AS FAVOURITE</button></div>'+
+ '<div class="profile-mode-records"><div><strong>'+(st.sprintRaces||0)+'</strong><small>STREET SPRINTS</small></div><div><strong>'+(st.sprintWins||0)+'</strong><small>SPRINT WINS</small></div><div><strong>'+(st.storyMissions||0)+'</strong><small>STORY MISSIONS</small></div></div>'+
  '<div class="profile-achievements-heading"><strong>ACHIEVEMENTS</strong><span>'+playerProfileStore.achievements.length+' / '+achievements.length+' UNLOCKED</span></div>'+
  '<div class="profile-achievements-list">'+achievementRows+'</div><button class="profile-back" data-menu="back">BACK TO MAIN MENU</button></section>';
  mainMenu.querySelector("#kx-menu-caption").textContent="PLAYER ID • "+playerProfileStore.id;
@@ -3927,6 +3941,18 @@ function showMainMenu(){
   mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore the city at your pace</small><b aria-hidden="true">›</b></button><button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button><button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button><button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button><button data-menu="profile"><strong>PLAYER PROFILE</strong><small>Your level, records and achievements</small><b aria-hidden="true">›</b></button>';
 }
 mainMenu.addEventListener("click",event=>{
+  const avatarButton=event.target.closest("[data-profile-avatar]");
+  if(avatarButton){
+   playerProfileStore.avatar=avatarButton.dataset.profileAvatar;
+   try{localStorage.setItem("kxic-player-avatar",playerProfileStore.avatar)}catch{}
+   renderPlayerProfile();return;
+  }
+  const favouriteButton=event.target.closest("[data-profile-favourite]");
+  if(favouriteButton){
+   playerProfileStore.favouriteVehicle=selectedVehicle.id;
+   try{localStorage.setItem("kxic-favourite-vehicle",selectedVehicle.id)}catch{}
+   renderPlayerProfile();return;
+  }
   const saveProfile=event.target.closest("[data-profile-save]");
   if(saveProfile){
    const field=mainMenu.querySelector("#profile-player-name");
@@ -4894,7 +4920,12 @@ app.on("update", dt => {
       const reward=rank===1?500:rank===2?350:250;
       playerXP+=reward;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);
       try{localStorage.setItem("kxic-xp",String(playerXP))}catch{}
-      updateVehicleUnlocks();
+      const profileStats=playerProfileStore.stats;
+      profileStats.races=(profileStats.races||0)+1;profileStats.sprintRaces=(profileStats.sprintRaces||0)+1;
+      if(rank===1){profileStats.wins=(profileStats.wins||0)+1;profileStats.sprintWins=(profileStats.sprintWins||0)+1;profileStats.podiums=(profileStats.podiums||0)+1}
+      else if(rank<=3){profileStats.podiums=(profileStats.podiums||0)+1}
+      else profileStats.losses=(profileStats.losses||0)+1;
+      persistPlayerProfile();refreshPlayerAchievements();updateVehicleUnlocks();
       if(!bestRace||elapsed<bestRace){bestRace=elapsed;localStorage.setItem("kxic-best-race",String(bestRace))}
       showGarage("SPRINT COMPLETE",`POSITION ${rank}/3 • ${elapsed.toFixed(2)}s • +${reward} XP • ${playerXP} XP total`);
      }
