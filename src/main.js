@@ -3323,7 +3323,7 @@ function startCircuitRace(mode=selectedCircuitMode){
  circuitSceneHidden=[...app.root.children].filter(entity=>entity!==camera);
  circuitSceneHidden.forEach(entity=>entity.enabled=false);
  circuitScene=createCircuitVisuals(pc,app,track);
- circuitRace=createRace({track,laps,playerName:"YOU",aiCount:mode==="time-trial"?0:5});
+ const tunedCircuitStats=getVehiclePerformance(selectedVehicle);\n const playerPerformance={maxSpeed:tunedCircuitStats.maxSpeed/selectedVehicle.maxSpeed,acceleration:tunedCircuitStats.acceleration/selectedVehicle.acceleration,braking:tunedCircuitStats.braking/selectedVehicle.braking,handling:tunedCircuitStats.handling/selectedVehicle.handling,grip:tunedCircuitStats.grip/selectedVehicle.grip};\n circuitRace=createRace({track,laps,playerName:"YOU",aiCount:mode==="time-trial"?0:5,playerPerformance});
  circuitVisuals=createCircuitVehicles(pc,app,track,circuitRace);
  createRaceDamageEffects();raceProcessedEvents.clear();
  raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");
