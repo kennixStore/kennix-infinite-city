@@ -3009,6 +3009,7 @@ function previewSelectedEngine(){
  osc.connect(filter);harmonic.connect(filter);filter.connect(gain);gain.connect(masterGain||audioContext.destination);
  osc.start(now);harmonic.start(now);osc.stop(now+1.65);harmonic.stop(now+1.65);
 }
+function applyVehicleDamage(model,amount=damage){
  const parts=model.damageParts;
  if(!parts)return;
  parts.scratchParts.forEach(part=>part.enabled=amount>=15);
