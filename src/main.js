@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "meshoptimizer";
 import "./style.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
+import { buildRoomRoster, createRoomInviteMessage } from "./multiplayer-social.js";
 import { startRoomVoice } from "./voice-chat.js";
 import { createConnectedWorld } from "./world-districts.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, gripLimitedYawRate } from "./racing-core.js";
@@ -3891,7 +3892,7 @@ accountButton.textContent="ACCOUNT / KX";
 utilityBar.appendChild(accountButton);
 const onlinePanel=document.createElement("section");
 onlinePanel.className="game-overlay hidden";
-onlinePanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX ONLINE</div><h1>DRIVER ACCOUNT</h1><p id="online-status">Create an account or sign in.</p><div id="account-form"><label class="online-label">DRIVER NAME<input id="account-name" maxlength="24"></label><label class="online-label">EMAIL<input id="account-email" type="email"></label><label class="online-label">PASSWORD<input id="account-password" type="password" minlength="8"></label><div class="panel-actions"><button id="account-create" class="primary-action">CREATE ACCOUNT</button><button id="account-login">SIGN IN</button><button id="account-reset">RESET PASSWORD</button></div></div><div id="account-tools" hidden><label class="online-label">DRIVER NAME<input id="profile-name" maxlength="24"></label><button id="profile-save">UPDATE DRIVER NAME</button><label class="online-label">NEW PASSWORD<input id="new-password" type="password" minlength="8"></label><button id="password-update">UPDATE PASSWORD</button><h2 id="kx-balance">KX —</h2><button id="wallet-refresh">REFRESH WALLET</button><label class="online-label">RECIPIENT USER ID<input id="transfer-recipient"></label><label class="online-label">AMOUNT<input id="transfer-amount" type="number" min="1" max="100000"></label><button id="transfer-kx">TRANSFER KX</button><button id="cloud-save">SAVE TO CLOUD</button><button id="cloud-load">LOAD CLOUD SAVE</button><label class="online-label">PRIVATE ROOM CODE<input id="room-code" maxlength="32" value="nova-city"></label><button id="room-join">JOIN ONLINE CITY</button><button id="room-leave">LEAVE ONLINE CITY</button><section class="room-voice" aria-label="Voice chat"><h2>LIVE VOICE</h2><p id="voice-status">Join a room, then enable your microphone.</p><div><button type="button" id="voice-enable">ENABLE VOICE</button><button type="button" id="voice-mute" disabled>MIC MUTE</button><button type="button" id="voice-speaker" disabled>SPEAKER ON</button><button type="button" id="voice-stop" disabled>STOP VOICE</button></div></section><section class="room-chat" aria-label="Room chat"><h2>ROOM CHAT</h2><div id="room-chat-log" class="room-chat-log" aria-live="polite"><p>Join a room to chat with other drivers.</p></div><form id="room-chat-form"><input id="room-chat-input" maxlength="180" autocomplete="off" placeholder="Message your room..." aria-label="Chat message"><button type="submit" id="room-chat-send">SEND</button></form></section><button id="account-logout">SIGN OUT</button></div><small id="online-note">Requires the Supabase migration and hosting environment variables. Never share your password.</small><button id="online-close">CLOSE</button></div>';
+onlinePanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX ONLINE</div><h1>DRIVER ACCOUNT</h1><p id="online-status">Create an account or sign in.</p><div id="account-form"><label class="online-label">DRIVER NAME<input id="account-name" maxlength="24"></label><label class="online-label">EMAIL<input id="account-email" type="email"></label><label class="online-label">PASSWORD<input id="account-password" type="password" minlength="8"></label><div class="panel-actions"><button id="account-create" class="primary-action">CREATE ACCOUNT</button><button id="account-login">SIGN IN</button><button id="account-reset">RESET PASSWORD</button></div></div><div id="account-tools" hidden><label class="online-label">DRIVER NAME<input id="profile-name" maxlength="24"></label><button id="profile-save">UPDATE DRIVER NAME</button><label class="online-label">NEW PASSWORD<input id="new-password" type="password" minlength="8"></label><button id="password-update">UPDATE PASSWORD</button><h2 id="kx-balance">KX —</h2><button id="wallet-refresh">REFRESH WALLET</button><label class="online-label">RECIPIENT USER ID<input id="transfer-recipient"></label><label class="online-label">AMOUNT<input id="transfer-amount" type="number" min="1" max="100000"></label><button id="transfer-kx">TRANSFER KX</button><button id="cloud-save">SAVE TO CLOUD</button><button id="cloud-load">LOAD CLOUD SAVE</button><label class="online-label">PRIVATE ROOM CODE<input id="room-code" maxlength="32" value="nova-city"></label><button id="room-join">JOIN ONLINE CITY</button><button id="room-leave">LEAVE ONLINE CITY</button><section class="room-roster" aria-label="Online room drivers"><div class="room-roster-heading"><h2>DRIVERS IN ROOM</h2><span id="room-roster-count">0 ONLINE</span></div><div id="room-roster-list" aria-live="polite"><p>Join a room to see its drivers.</p></div><button type="button" id="room-invite">INVITE FRIENDS</button></section><section class="room-voice" aria-label="Voice chat"><h2>LIVE VOICE</h2><p id="voice-status">Join a room, then enable your microphone.</p><div><button type="button" id="voice-enable">ENABLE VOICE</button><button type="button" id="voice-mute" disabled>MIC MUTE</button><button type="button" id="voice-speaker" disabled>SPEAKER ON</button><button type="button" id="voice-stop" disabled>STOP VOICE</button></div></section><section class="room-chat" aria-label="Room chat"><h2>ROOM CHAT</h2><div id="room-chat-log" class="room-chat-log" aria-live="polite"><p>Join a room to chat with other drivers.</p></div><form id="room-chat-form"><input id="room-chat-input" maxlength="180" autocomplete="off" placeholder="Message your room..." aria-label="Chat message"><button type="submit" id="room-chat-send">SEND</button></form></section><button id="account-logout">SIGN OUT</button></div><small id="online-note">Requires the Supabase migration and hosting environment variables. Never share your password.</small><button id="online-close">CLOSE</button></div>';
 document.querySelector("#game-stage").appendChild(onlinePanel);
 const onlineStatus=onlinePanel.querySelector("#online-status");
 const accountForm=onlinePanel.querySelector("#account-form");
@@ -3943,7 +3944,19 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
  activePlayerSession=await getPlayerSession();
  cityRoom=await joinCityRoom(code,players=>{
   const ownId=activePlayerSession?.user?.id;
-  const present=new Set(players.filter(x=>x.userId&&x.userId!==ownId).map(x=>x.userId));
+  const roster=buildRoomRoster(players,ownId);
+  const rosterList=onlinePanel.querySelector("#room-roster-list");
+  onlinePanel.querySelector("#room-roster-count").textContent=roster.length+" ONLINE";
+  rosterList.replaceChildren();
+  if(!roster.length){const empty=document.createElement("p");empty.textContent="You're the first driver here. Invite a friend.";rosterList.appendChild(empty)}
+  for(const driver of roster){
+   const row=document.createElement("div");row.className="room-roster-driver";
+   const dot=document.createElement("i");dot.setAttribute("aria-hidden","true");
+   const name=document.createElement("strong");name.textContent=driver.displayName+(driver.isYou?" (YOU)":"");
+   const vehicle=document.createElement("small");vehicle.textContent=driver.vehicle.replace(/-/g," ").toUpperCase();
+   row.append(dot,name,vehicle);rosterList.appendChild(row);
+  }
+  const present=new Set(roster.filter(x=>!x.isYou).map(x=>x.userId));
   onlinePeerIds.clear();present.forEach(id=>onlinePeerIds.add(id));
   for(const [id,entity] of remoteDrivers){if(!present.has(id)){entity.destroy();remoteDrivers.delete(id)}}
   onlineStatus.textContent="Online room "+code.toUpperCase()+" • "+present.size+" other driver(s) present.";
@@ -3987,6 +4000,15 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
  onlineStatus.textContent="Connected to room "+cityRoom.room.toUpperCase()+". Keep this screen open or close it to drive online.";
 }));
 onlinePanel.querySelector("#room-leave").addEventListener("click",e=>runOnline(e.currentTarget,leaveOnlineRoom));
+
+onlinePanel.querySelector("#room-invite").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{
+ if(!cityRoom)throw new Error("Join an online room before inviting friends.");
+ const message=createRoomInviteMessage(cityRoom.room,window.location.href);
+ if(navigator.share){await navigator.share({title:"Join my KENNIX room",text:message});onlineStatus.textContent="Room invitation shared."}
+ else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);onlineStatus.textContent="Room invitation copied. Send it to your friends."}
+ else{window.prompt("Copy this KENNIX room invitation:",message)}
+}));
+
 const voiceStatus=onlinePanel.querySelector("#voice-status");
 let speakerMuted=false;
 onlinePanel.querySelector("#voice-enable").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{
