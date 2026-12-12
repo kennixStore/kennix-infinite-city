@@ -1470,11 +1470,6 @@ function registerStreamedVisualAsset(entity) {
   });
 }
 
-// Register the complete first-district building and landmark roots so the
-// device-aware visibility and shadow budgets cover the actual city architecture.
-for (const building of cityBuildingPlaceholders.values()) registerStreamedVisualAsset(building);
-for (const landmark of novaLandmarkRoots.values()) registerStreamedVisualAsset(landmark);
-
 app.on("update", dt => {
   visualStreamingElapsed += dt;
   if (visualStreamingElapsed < 0.25 || streamedVisualAssets.length === 0) return;
@@ -5671,69 +5666,52 @@ function loadCityNature(){
   });
 }
 function loadCityArchitecture(){
-  // CC0 1.0 models from tevy.dev. Pinned versions and mobile LODs.
-  loadCityArchitectureAsset("CC0 stone facade module",
-    "https://tevy.dev/models/facade-stone-module/v2/lod1.glb",
-    [
-      {x:-27.2,z:-175,rotation:90},{x:27.2,z:-175,rotation:-90},
-      {x:-27.2,z:-105,rotation:90},{x:27.2,z:-105,rotation:-90},
-      {x:-27.2,z:105,rotation:90},{x:27.2,z:105,rotation:-90}
+  // CC0 1.0 authored buildings replace every first-district tower shell.
+  // Coordinates match the 6x6 building plot grid; signature landmarks are
+  // loaded separately below and are intentionally not duplicated here.
+  loadCityArchitectureAsset("CC0 six-storey apartment block",
+    "https://tevy.dev/models/apartment-block/v2/lod1.glb",[
+      {x:-150,z:-175},{x:-90,z:-175},{x:-30,z:-175},{x:30,z:-175},{x:90,z:-175},{x:150,z:-175},
+      {x:-150,z:-105},{x:30,z:-105},{x:90,z:-105},{x:150,z:-105},
+      {x:-150,z:-35},{x:-90,z:-35},{x:-30,z:-35},{x:30,z:-35},{x:90,z:-35},{x:150,z:-35},
+      {x:-90,z:35},{x:-30,z:35},{x:30,z:35},{x:90,z:35},{x:150,z:35},
+      {x:-150,z:105},{x:-90,z:105},{x:-30,z:105},{x:90,z:105},{x:150,z:105},
+      {x:-150,z:175},{x:-90,z:175},{x:-30,z:175},{x:30,z:175},{x:90,z:175},{x:150,z:175}
     ]);
-  loadCityArchitectureAsset("CC0 detailed six-storey apartment block",
-    "https://tevy.dev/models/apartment-block/v2/lod1.glb",
-    [
-      {x:-90,z:-175},{x:90,z:-175},{x:-90,z:175},{x:90,z:175},
-      // Six authored apartment facades replace the plain roadside shells
-      // in the first playable boulevard, close enough to be clearly visible.
-      {x:-20,z:-48,scale:.55,rotation:180},{x:20,z:-48,scale:.55},
-      {x:-20,z:-10,scale:.55,rotation:180},{x:20,z:-10,scale:.55},
-      {x:-20,z:28,scale:.55,rotation:180},{x:20,z:28,scale:.55}
+  // Additional complete buildings are layered into selected blocks as
+  // differentiated commercial frontage, school, market and industrial uses.
+  loadCityArchitectureAsset("CC0 supermarket and retail building",
+    "https://tevy.dev/models/supermarket-shell/v2/lod1.glb",[
+      {x:-90,z:-105,rotation:0},{x:150,z:-105,rotation:180}
     ]);
-  loadCityArchitectureAsset("CC0 supermarket building",
-    "https://tevy.dev/models/supermarket-shell/v2/lod1.glb",
-    [{x:-90,z:-105,rotation:0}]);
-  // Smaller commercial buildings help break up the repeated tower silhouettes.
   loadCityArchitectureAsset("CC0 three-storey corner shop block",
-    "https://tevy.dev/models/corner-shop-block/v2/lod1.glb",
-    [{x:150,z:-175,rotation:0},{x:150,z:105,rotation:180}]);
-  loadCityArchitectureAsset("CC0 glass office facade module",
-    "https://tevy.dev/models/facade-office-module/v1/lod1.glb",
-    [
-      {x:150,z:-105,rotation:90},{x:150,z:-105,y:16,rotation:90},
-      {x:150,z:-105,y:32,rotation:90}
+    "https://tevy.dev/models/corner-shop-block/v2/lod1.glb",[
+      {x:90,z:-175,rotation:0},{x:150,z:175,rotation:180},
+      {x:-90,z:175,rotation:90},{x:90,z:105,rotation:-90}
     ]);
-  loadCityArchitectureAsset("CC0 neighbourhood grocery shop",
-    "https://tevy.dev/models/village-shop/v2/lod1.glb",
-    [{x:-150,z:105,rotation:0}]);
-  // Ground-level commercial frontage: replace an empty roadside block with
-  // a detailed, authored shop facade rather than another procedural box.
-  // CC0 1.0, pinned v2; the module is 12 m wide and 6 m tall.
-  loadCityArchitectureAsset("CC0 detailed downtown storefront",
-    "https://tevy.dev/models/storefront-module/v2/lod1.glb",
-    [{x:150,z:-35,rotation:0},{x:150,z:35,rotation:180}]);
-  // Industrial Edge: replace an additional generic workshop-sized plot with
-  // a complete authored repair garage. CC0 1.0, pinned v2, mobile LOD1.
-  loadCityArchitectureAsset("CC0 industrial car repair workshop",
-    "https://tevy.dev/models/workshop-building/v2/lod1.glb",
-    [{x:-94,z:215,rotation:0}]);
-  // Ground-level street commerce: detailed CC0 food carts and low plastic stools
-  // add believable market activity without replacing the Nigerian stall layout.
-  loadCityArchitectureAsset("CC0 street food stall cart",
-    "https://tevy.dev/models/street-food-stall-cart/v1/lod1.glb",
-    [{x:72,z:-113,rotation:90},{x:108,z:-113,rotation:-90}]);
-  loadCityArchitectureAsset("CC0 low plastic market stools",
-    "https://tevy.dev/models/low-plastic-stool/v1/lod1.glb",
-    [{x:74,z:-110,rotation:0},{x:76,z:-110,rotation:0},{x:104,z:-110,rotation:0},{x:106,z:-110,rotation:0}]);
-  // Replace three procedural tower shells with complete authored city buildings.
   loadCityArchitectureAsset("CC0 mixed-use urban tenant building",
-    "https://tevy.dev/models/mixed-tenant-block/v1/lod1.glb",
-    [{x:-30,z:-105,rotation:0}]);
+    "https://tevy.dev/models/mixed-tenant-block/v1/lod1.glb",[
+      {x:-30,z:-175,rotation:0},{x:30,z:-35,rotation:180},
+      {x:150,z:35,rotation:90}
+    ]);
   loadCityArchitectureAsset("CC0 narrow multi-storey city building",
-    "https://tevy.dev/models/pencil-building/v1/lod1.glb",
-    [{x:30,z:105,rotation:0}]);
-  loadCityArchitectureAsset("CC0 school building",
-    "https://tevy.dev/models/school-building/v1/lod1.glb",
-    [{x:-150,z:35,rotation:90}]);
+    "https://tevy.dev/models/pencil-building/v1/lod1.glb",[
+      {x:-150,z:-35,rotation:0},{x:90,z:-35,rotation:180},
+      {x:-30,z:175,rotation:90}
+    ]);
+  loadCityArchitectureAsset("CC0 neighbourhood grocery shops",
+    "https://tevy.dev/models/village-shop/v2/lod1.glb",[
+      {x:30,z:-175,rotation:0},{x:-150,z:175,rotation:180}
+    ]);
+  loadCityArchitectureAsset("CC0 industrial repair workshop",
+    "https://tevy.dev/models/workshop-building/v2/lod1.glb",[
+      {x:150,z:-35,rotation:0},{x:150,z:105,rotation:180}
+    ]);
+  loadCityArchitectureAsset("CC0 detailed stone facade modules",
+    "https://tevy.dev/models/facade-stone-module/v2/lod1.glb",[
+      {x:-90,z:35,rotation:90,scale:1.25},
+      {x:90,z:35,rotation:-90,scale:1.25}
+    ]);
 }
 
 app.start();
