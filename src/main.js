@@ -2716,6 +2716,37 @@ function buildVehicleModel(vehicle){
  return {root,wheels:wheelList,paintParts,rimParts,brakeLamps,reverseLamps,exhaustFlames,steeringWheel,steeringHands,cockpitSpeedNeedle,indicators,bodyMat,damageParts};
 }
 for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
+const garageCustomOptions={kit:[{id:"factory",name:"Factory"},{id:"track",name:"Track Aero"}],spoiler:[{id:"none",name:"No Spoiler"},{id:"gt",name:"GT Wing"}],decal:[{id:"none",name:"No Decal"},{id:"dual",name:"Dual Racing Stripes"},{id:"gold",name:"Gold Accent"}]};
+const savedCustoms=(()=>{try{return JSON.parse(localStorage.getItem("kxic-garage-customs")||"{}")}catch{return {}}})();
+const garageCustoms={};
+for(const vehicle of vehicleCatalog){
+ const saved=savedCustoms[vehicle.id]||{};
+ garageCustoms[vehicle.id]={kit:["factory","track"].includes(saved.kit)?saved.kit:"factory",spoiler:["none","gt"].includes(saved.spoiler)?saved.spoiler:"none",decal:["none","dual","gold"].includes(saved.decal)?saved.decal:"none"};
+ const root=new pc.Entity("Custom cosmetic parts • "+vehicle.id);car.addChild(root);root.enabled=false;
+ const dark=makeMat([.018,.023,.03],.58,.28),carbon=makeMat([.035,.043,.052],.82,.22),gold=makeMat([.62,.42,.16],.86,.2);
+ const kitRoot=new pc.Entity("Selectable track aero kit");root.addChild(kitRoot);
+ block("Track front splitter",[0,.245,-2.43],[2.16,.075,.34],carbon,kitRoot);
+ block("Track rear diffuser",[0,.235,2.34],[1.72,.11,.32],dark,kitRoot);
+ for(const side of [-1,1])block("Track side skirt",[side*1.055,.27,0],[.12,.16,3.15],carbon,kitRoot);
+ const wingRoot=new pc.Entity("Selectable GT rear wing");root.addChild(wingRoot);
+ for(const side of [-1,1])block("GT wing support",[side*.57,.98,2.02],[.075,.48,.1],dark,wingRoot);
+ const wing=block("GT aerofoil",[0,1.23,2.03],[1.72,.09,.42],carbon,wingRoot);wing.setLocalEulerAngles(-5,0,0);
+ const decalRoot=new pc.Entity("Selectable body graphics");root.addChild(decalRoot);
+ for(const side of [-1,1])block("Dual racing stripe",[side*.19,.79,-1.42],[.075,.025,1.2],gold,decalRoot);
+ block("Gold hood accent",[0,.805,-1.42],[.045,.026,1.24],gold,decalRoot);
+ vehicleModels[vehicle.id].garageCosmetics={root,kitRoot,wingRoot,decalRoot};
+}
+function applyGarageCustoms(){
+ for(const vehicle of vehicleCatalog){
+  const parts=vehicleModels[vehicle.id]?.garageCosmetics;if(!parts)continue;
+  const selected=vehicle.id===selectedVehicle.id,choice=garageCustoms[vehicle.id];
+  parts.root.enabled=selected;parts.kitRoot.enabled=selected&&choice.kit==="track";
+  parts.wingRoot.enabled=selected&&choice.spoiler==="gt";parts.decalRoot.enabled=selected&&choice.decal!=="none";
+  parts.decalRoot.children.forEach((part,index)=>{part.enabled=choice.decal==="dual"?index<2:choice.decal==="gold"?index===2:false});
+ }
+}
+function saveGarageCustoms(){try{localStorage.setItem("kxic-garage-customs",JSON.stringify(garageCustoms))}catch(error){console.warn("Garage customisation could not be saved",error)}applyGarageCustoms()}
+
 
 // Bundled CC0 vehicle fleet. Load from this game's own origin so GitHub Pages
 // does not depend on third-party CORS, uptime, or a remote model hierarchy.
@@ -2989,7 +3020,8 @@ controls.innerHTML = `
   </div>`;
 document.querySelector("#game-stage").appendChild(controls);
 const gameOverlay=document.createElement("section");gameOverlay.className="game-overlay";
-gameOverlay.innerHTML=`<div class="game-panel"><div class="panel-kicker">KENNIX GAME STUDIOS / VEHICLE COLLECTION</div><h1 id="panel-title">INFINITE CITY</h1><p id="panel-copy">Choose your ride, then enter the city.</p><div class="garage-section-label">SELECT YOUR VEHICLE</div><div id="garage-list" class="garage-list"></div><div class="garage-section-label">BODY COLOUR</div><div class="paint-list">${garagePaints.map((p,i)=>`<button class="paint-swatch" data-paint="${i}" aria-label="${p.name}" title="${p.name}" style="--swatch:rgb(${p.rgb.map(v=>Math.round(v*255)).join(",")})"></button>`).join("")}</div><div class="garage-section-label">WHEEL FINISH</div><div class="rim-list">${garageRims.map(r=>`<button class="rim-option" data-rim="${r.id}"><i style="--rim:rgb(${r.rgb.map(v=>Math.round(v*255)).join(",")})"></i><span>${r.name}</span></button>`).join("")}</div><div class="panel-stats" id="vehicle-stats"></div><div class="panel-actions"><button id="start-drive" class="primary-action">DRIVE INTO THE CITY</button><button id="start-race" class="secondary-action">RACE MODE</button><button id="repair-car" class="secondary-action">REPAIR VEHICLE</button></div><small id="panel-note">Your selected paint and wheel finish are saved on this device.</small></div>`;
+const garageCustomStyle=document.createElement("style");garageCustomStyle.textContent=".garage-custom-row{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0 12px}.garage-custom-row button{border:1px solid rgba(208,178,119,.3);background:rgba(255,255,255,.045);color:#d7d9dc;border-radius:7px;padding:8px 10px;font:600 10px inherit;letter-spacing:.06em}.garage-custom-row button.selected{border-color:#c69b55;background:rgba(198,155,85,.2);color:#f4d69f}";document.head.appendChild(garageCustomStyle);
+gameOverlay.innerHTML=`<div class="game-panel"><div class="panel-kicker">KENNIX GAME STUDIOS / VEHICLE COLLECTION</div><h1 id="panel-title">INFINITE CITY</h1><p id="panel-copy">Choose your ride, then enter the city.</p><div class="garage-section-label">SELECT YOUR VEHICLE</div><div id="garage-list" class="garage-list"></div><div class="garage-section-label">BODY COLOUR</div><div class="paint-list">${garagePaints.map((p,i)=>`<button class="paint-swatch" data-paint="${i}" aria-label="${p.name}" title="${p.name}" style="--swatch:rgb(${p.rgb.map(v=>Math.round(v*255)).join(",")})"></button>`).join("")}</div><div class="garage-section-label">WHEEL FINISH</div><div class="rim-list">${garageRims.map(r=>`<button class="rim-option" data-rim="${r.id}"><i style="--rim:rgb(${r.rgb.map(v=>Math.round(v*255)).join(",")})"></i><span>${r.name}</span></button>`).join("")}</div><div class="garage-section-label">TRACK BODY KIT</div><div class="garage-custom-row"><button data-custom="kit" data-value="factory">FACTORY</button><button data-custom="kit" data-value="track">TRACK AERO</button></div><div class="garage-section-label">REAR SPOILER</div><div class="garage-custom-row"><button data-custom="spoiler" data-value="none">NONE</button><button data-custom="spoiler" data-value="gt">GT WING</button></div><div class="garage-section-label">BODY GRAPHICS</div><div class="garage-custom-row"><button data-custom="decal" data-value="none">NONE</button><button data-custom="decal" data-value="dual">DUAL STRIPES</button><button data-custom="decal" data-value="gold">GOLD ACCENT</button></div><div class="garage-custom-row"><button id="garage-sound-preview">PREVIEW ENGINE SOUND</button></div><div class="panel-stats" id="vehicle-stats"></div><div class="panel-actions"><button id="start-drive" class="primary-action">DRIVE INTO THE CITY</button><button id="start-race" class="secondary-action">RACE MODE</button><button id="repair-car" class="secondary-action">REPAIR VEHICLE</button></div><small id="panel-note">Your selected paint and wheel finish are saved on this device.</small></div>`;
 document.querySelector("#game-stage").appendChild(gameOverlay);
 const panelTitle=gameOverlay.querySelector("#panel-title"),panelCopy=gameOverlay.querySelector("#panel-copy"),garageList=gameOverlay.querySelector("#garage-list"),vehicleStats=gameOverlay.querySelector("#vehicle-stats"),panelNote=gameOverlay.querySelector("#panel-note");
 const garagePreview=document.createElement("div");
@@ -3043,7 +3075,7 @@ garagePreview.addEventListener("pointerdown",event=>{if(!showroomState)return;sh
 garagePreview.addEventListener("pointermove",event=>{if(showroomPointer===null||!showroomState)return;const dx=event.clientX-showroomPointer;showroomPointer=event.clientX;heading-=dx*.62;car.setEulerAngles(0,-heading,0)});
 for(const eventName of ["pointerup","pointercancel","lostpointercapture"])garagePreview.addEventListener(eventName,()=>{showroomPointer=null;garagePreview.classList.remove("dragging")});
 function refreshGarage(){
- activateVehicleModel();
+ activateVehicleModel();applyGarageCustoms();
  garageList.innerHTML=vehicleCatalog.map(v=>`<button class="vehicle-option ${v.id===selectedVehicle.id?"selected":""} ${v.owned?"":"locked"}" data-vehicle="${v.id}" ${v.owned?"":"disabled"}><strong>${v.name}</strong><span>${v.className}</span><small>${v.owned?"OWNED":`LOCKED • ${({muscle:500,suv:1500,hyper:3000}[v.id]||0)} XP`}</small></button>`).join("");
  gameOverlay.querySelectorAll(".paint-swatch").forEach((button,index)=>button.classList.toggle("selected",garagePaints[index].rgb.every((value,i)=>Math.abs(value-selectedPaint[i])<.015)));
  gameOverlay.querySelectorAll(".rim-option").forEach(button=>button.classList.toggle("selected",button.dataset.rim===selectedRim));
@@ -3051,6 +3083,8 @@ function refreshGarage(){
  garagePreview.querySelector("#garage-preview-class").textContent=selectedVehicle.className;
  vehicleStats.textContent=`TOP SPEED ${Math.round(selectedVehicle.maxSpeed*3.6)} KM/H • ACCELERATION ${selectedVehicle.acceleration.toFixed(1)} • HANDLING ${Math.round(selectedVehicle.handling*100)}%`;
  gameOverlay.querySelector("#repair-car").textContent=damage?`REPAIR VEHICLE • ${damage}% DAMAGE`:"VEHICLE IN GOOD CONDITION";
+ const currentCustom=garageCustoms[selectedVehicle.id];
+ gameOverlay.querySelectorAll("[data-custom]").forEach(button=>button.classList.toggle("selected",currentCustom[button.dataset.custom]===button.dataset.value));
 }
 function showGarage(title="INFINITE CITY",copy="Choose your ride, then enter the city."){
  gamePaused=true;gameOverlay.classList.remove("hidden");panelTitle.textContent=title;panelCopy.textContent=copy;
@@ -3236,6 +3270,11 @@ function renderCircuitRaceHud(){
 garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]");if(!b||b.disabled)return;selectedVehicle=vehicleCatalog.find(v=>v.id===b.dataset.vehicle)||vehicleCatalog[0];setPlayerPaint(selectedVehicle.paint);setRimFinish(selectedRim);refreshGarage()});
 gameOverlay.querySelector(".paint-list").addEventListener("click",e=>{const b=e.target.closest("[data-paint]");if(!b)return;setPlayerPaint(garagePaints[Number(b.dataset.paint)].rgb);gameOverlay.querySelectorAll(".paint-swatch").forEach(x=>x.classList.toggle("selected",x===b))});
 gameOverlay.querySelector(".rim-list").addEventListener("click",e=>{const b=e.target.closest("[data-rim]");if(!b)return;setRimFinish(b.dataset.rim);gameOverlay.querySelectorAll(".rim-option").forEach(x=>x.classList.toggle("selected",x===b))});
+gameOverlay.addEventListener("click",event=>{
+ const option=event.target.closest("[data-custom]");
+ if(option){const kind=option.dataset.custom,value=option.dataset.value;if(!garageCustomOptions[kind]?.some(item=>item.id===value))return;garageCustoms[selectedVehicle.id][kind]=value;saveGarageCustoms();gameOverlay.querySelectorAll("[data-custom]").forEach(button=>button.classList.toggle("selected",button.dataset.custom===kind&&button.dataset.value===value))}
+ if(event.target.closest("#garage-sound-preview")){try{initialiseVehicleAudio();playAudioCue(selectedVehicle.id==="hyper"?150:selectedVehicle.id==="muscle"?105:82,.95,"sawtooth",.12);setTimeout(()=>playAudioCue(selectedVehicle.id==="hyper"?205:132,.55,"triangle",.07),180)}catch(error){panelNote.textContent="Engine preview unavailable: "+error.message}}
+});
 const orientationPrompt=document.createElement("div");
 orientationPrompt.className="orientation-prompt";
 orientationPrompt.innerHTML='<div class="orientation-card"><span class="orientation-icon">↻</span><strong>TURN YOUR PHONE SIDEWAYS</strong><small>KENNIX: INFINITE CITY is designed for landscape play.</small></div>';
