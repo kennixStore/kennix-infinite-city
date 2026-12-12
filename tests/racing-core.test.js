@@ -395,3 +395,25 @@ test("solo time trial countdown starts without waiting for AI drivers", () => {
   assert.equal(race.cars.length, 1);
   assert.ok(race.cars[0].speed >= 0);
 });
+
+test("performance upgrades affect the circuit physics", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const stock = createRace({ track });
+  const tuned = createRace({ track, playerPerformance: {
+    maxSpeed: 1.25, acceleration: 1.3, braking: 1.4, handling: 1.25, grip: 1.2
+  }});
+  for (const race of [stock, tuned]) {
+    race.phase = "racing";
+    race.countdown = 0;
+  }
+  const stockCar = stock.cars.find(car => car.isPlayer);
+  const tunedCar = tuned.cars.find(car => car.isPlayer);
+  for (let i = 0; i < 40; i++) {
+    stepRace(stock, .05, { throttle: 1 });
+    stepRace(tuned, .05, { throttle: 1 });
+  }
+  assert.ok(tunedCar.speed > stockCar.speed);
+  const before = tunedCar.speed;
+  for (let i = 0; i < 8; i++) stepRace(tuned, .05, { throttle: 0, brake: 1 });
+  assert.ok(tunedCar.speed < before);
+});
