@@ -15,7 +15,7 @@ import { createVisualQualityProfile, shouldRenderVisualAsset, shouldCastVisualAs
 import { FIRST_DISTRICT_ARCHITECTURE, fitArchitectureScale } from "./architecture-assets.js";
 import { buildRaceResultsViewModel } from "./race-results.js";
 import { evaluateCareerProgress } from "./career-progression.js";
-import { AUDIO_MIX_DEFAULTS, normalizeAudioMix, parseAudioMix } from "./audio-mixer.js";
+import { AUDIO_MIX_DEFAULTS, getAudioOutputLevels, normalizeAudioMix, parseAudioMix } from "./audio-mixer.js";
 
 // Register mesh and texture decoders before any external GLB starts loading.
 meshoptInitialize({ decoder: MeshoptDecoder });
@@ -3756,11 +3756,13 @@ function persistAudioMix(){try{localStorage.setItem("kxic-audio-mix",JSON.string
 function applyAudioMix(){
  if(!audioContext)return;
  const now=audioContext.currentTime;
- if(masterGain)masterGain.gain.setTargetAtTime(audioEnabled?1.8*audioMix.master:0,now,.06);
+ const levels=getAudioOutputLevels(audioMix,audioEnabled,document.visibilityState!=="hidden");
+ if(masterGain)masterGain.gain.setTargetAtTime(levels.master,now,.08);
  for(const [bus,key] of [[musicBus,"music"],[engineBus,"engine"],[effectsBus,"effects"],[ambienceBus,"ambience"]]){
-  if(bus)bus.gain.setTargetAtTime(audioMix[key],now,.06);
+  if(bus)bus.gain.setTargetAtTime(levels[key],now,.06);
  }
 }
+document.addEventListener("visibilitychange",()=>applyAudioMix());
 function updateAudioMix(channel,value){
  audioMix=normalizeAudioMix({...audioMix,[channel]:value});
  persistAudioMix();applyAudioMix();
