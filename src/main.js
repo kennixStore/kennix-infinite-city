@@ -7,6 +7,7 @@ import { joinCityRoom } from "./multiplayer.js";
 import { startRoomVoice } from "./voice-chat.js";
 import { createConnectedWorld } from "./world-districts.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, gripLimitedYawRate } from "./racing-core.js";
+import { VEHICLE_UPGRADES, MAX_UPGRADE_LEVEL, sanitizeUpgradeLevels, upgradeCost, calculateUpgradedStats } from "./vehicle-upgrades.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 import { createMobileResolutionController } from "./mobile-performance.js";
 
@@ -2141,6 +2142,48 @@ let selectedRim=garageRims.some(item=>item.id===savedGarage.rim)?savedGarage.rim
 const garageLooks=(()=>{try{return JSON.parse(localStorage.getItem("kxic-garage-looks")||"{}")}catch{return {}}})();
 const interiorFinishes=[{id:"black",name:"Obsidian",rgb:[.035,.04,.048]},{id:"tan",name:"Saddle Tan",rgb:[.42,.22,.105]},{id:"red",name:"Burgundy",rgb:[.25,.025,.035]}];
 let selectedInterior=interiorFinishes.some(item=>item.id===garageLooks[selectedVehicle.id]?.interior)?garageLooks[selectedVehicle.id].interior:"black";
+const garageUpgradeStore=(()=>{try{return JSON.parse(localStorage.getItem("kxic-vehicle-upgrades")||"{}")}catch{return {}}})();
+const garageUpgradeLevels={};
+vehicleCatalog.forEach(vehicle=>garageUpgradeLevels[vehicle.id]=sanitizeUpgradeLevels(garageUpgradeStore[vehicle.id]));
+let garageCredits=Math.max(0,Math.floor(Number(localStorage.getItem("kxic-garage-credits")||0)));
+const creditXpBaseline=localStorage.getItem("kxic-garage-credit-xp");
+if(creditXpBaseline===null){try{localStorage.setItem("kxic-garage-credit-xp",String(playerXP))}catch{}}
+function saveVehicleUpgrades(){
+ try{localStorage.setItem("kxic-vehicle-upgrades",JSON.stringify(garageUpgradeLevels))}catch(error){console.warn("Vehicle upgrades could not be saved",error)}
+}
+function awardGarageCreditsFromXP(){
+ const previous=Math.max(0,Number(localStorage.getItem("kxic-garage-credit-xp")||playerXP));
+ const earned=Math.max(0,Math.floor(playerXP-previous));
+ if(earned>0){garageCredits+=Math.floor(earned*.35);try{localStorage.setItem("kxic-garage-credits",String(garageCredits))}catch{}}
+ try{localStorage.setItem("kxic-garage-credit-xp",String(Math.max(previous,playerXP)))}catch{}
+}
+function getVehiclePerformance(vehicle=selectedVehicle){
+ return calculateUpgradedStats(vehicle,garageUpgradeLevels[vehicle.id]||{});
+}
+function renderVehicleUpgrades(){
+ const stats=getVehiclePerformance();
+ const creditLabel=gameOverlay.querySelector("#garage-credit-balance");
+ if(creditLabel)creditLabel.textContent="GARAGE CREDITS • "+garageCredits.toLocaleString();
+ const list=gameOverlay.querySelector("#vehicle-upgrade-list");
+ if(!list)return;
+ list.innerHTML=Object.entries(VEHICLE_UPGRADES).map(([type,spec])=>{
+  const level=garageUpgradeLevels[selectedVehicle.id][type]||0;
+  const cost=upgradeCost(type,level);
+  const disabled=level>=MAX_UPGRADE_LEVEL||garageCredits<cost;
+  return '<div class="upgrade-card"><div><strong>'+spec.label+'</strong><small>LEVEL '+level+'/'+MAX_UPGRADE_LEVEL+'</small><p>'+spec.description+'</p></div><button data-upgrade="'+type+'" '+(disabled?'disabled':'')+'>'+(level>=MAX_UPGRADE_LEVEL?'MAX LEVEL':cost.toLocaleString()+' CR')+'</button></div>';
+ }).join("");
+ const tuned=gameOverlay.querySelector("#vehicle-upgrade-performance");
+ if(tuned)tuned.textContent="TUNED • "+Math.round(stats.maxSpeed*3.6)+" KM/H TOP SPEED • "+stats.acceleration.toFixed(1)+" ACCEL • "+Math.round(stats.handling*100)+"% HANDLING • "+stats.braking.toFixed(2)+" BRAKES";
+}
+function purchaseVehicleUpgrade(type){
+ const spec=VEHICLE_UPGRADES[type];if(!spec)return false;
+ const levels=garageUpgradeLevels[selectedVehicle.id],level=levels[type]||0,cost=upgradeCost(type,level);
+ if(level>=MAX_UPGRADE_LEVEL||garageCredits<cost)return false;
+ garageCredits-=cost;levels[type]=level+1;
+ try{localStorage.setItem("kxic-garage-credits",String(garageCredits))}catch{}
+ saveVehicleUpgrades();refreshGarage();return true;
+}
+
 function saveVehicleLook(){
  garageLooks[selectedVehicle.id]={...(garageLooks[selectedVehicle.id]||{}),paint:selectedPaint,rim:selectedRim,interior:selectedInterior};
  try{localStorage.setItem("kxic-garage-looks",JSON.stringify(garageLooks))}catch(error){console.warn("Vehicle appearance could not be saved",error)}
@@ -2153,6 +2196,7 @@ function updateVehicleUnlocks(){
   if(threshold&&playerXP>=threshold)vehicle.owned=true;
  });
  try{localStorage.setItem("kxic-unlocked",JSON.stringify(vehicleCatalog.filter(v=>v.owned).map(v=>v.id)))}catch{}
+ awardGarageCreditsFromXP();
 }
 
 const vehicleModels = {};
@@ -3074,7 +3118,7 @@ controls.innerHTML = `
 document.querySelector("#game-stage").appendChild(controls);
 const gameOverlay=document.createElement("section");gameOverlay.className="game-overlay";
 const garageCustomStyle=document.createElement("style");garageCustomStyle.textContent=".garage-custom-row{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0 12px}.garage-custom-row button{border:1px solid rgba(208,178,119,.3);background:rgba(255,255,255,.045);color:#d7d9dc;border-radius:7px;padding:8px 10px;font:600 10px inherit;letter-spacing:.06em}.garage-custom-row button.selected{border-color:#c69b55;background:rgba(198,155,85,.2);color:#f4d69f}";document.head.appendChild(garageCustomStyle);
-gameOverlay.innerHTML=`<div class="game-panel"><div class="panel-kicker">KENNIX GAME STUDIOS / VEHICLE COLLECTION</div><h1 id="panel-title">INFINITE CITY</h1><p id="panel-copy">Choose your ride, then enter the city.</p><div class="garage-section-label">SELECT YOUR VEHICLE</div><div id="garage-list" class="garage-list"></div><div class="garage-section-label">BODY COLOUR</div><div class="paint-list">${garagePaints.map((p,i)=>`<button class="paint-swatch" data-paint="${i}" aria-label="${p.name}" title="${p.name}" style="--swatch:rgb(${p.rgb.map(v=>Math.round(v*255)).join(",")})"></button>`).join("")}</div><div class="garage-section-label">WHEEL FINISH</div><div class="rim-list">${garageRims.map(r=>`<button class="rim-option" data-rim="${r.id}"><i style="--rim:rgb(${r.rgb.map(v=>Math.round(v*255)).join(",")})"></i><span>${r.name}</span></button>`).join("")}</div><div class="garage-section-label">TRACK BODY KIT</div><div class="garage-custom-row"><button data-custom="kit" data-value="factory">FACTORY</button><button data-custom="kit" data-value="track">TRACK AERO</button></div><div class="garage-section-label">REAR SPOILER</div><div class="garage-custom-row"><button data-custom="spoiler" data-value="none">NONE</button><button data-custom="spoiler" data-value="gt">GT WING</button></div><div class="garage-section-label">BODY GRAPHICS</div><div class="garage-custom-row"><button data-custom="decal" data-value="none">NONE</button><button data-custom="decal" data-value="dual">DUAL STRIPES</button><button data-custom="decal" data-value="gold">GOLD ACCENT</button></div><div class="garage-section-label">INTERIOR TRIM</div><div class="garage-custom-row"><button data-interior="black">OBSIDIAN</button><button data-interior="tan">SADDLE TAN</button><button data-interior="red">BURGUNDY</button></div><div class="garage-custom-row"><button id="garage-sound-preview">PREVIEW ENGINE SOUND</button></div><div class="panel-stats" id="vehicle-stats"></div><div class="panel-actions"><button id="start-drive" class="primary-action">DRIVE INTO THE CITY</button><button id="start-race" class="secondary-action">RACE MODE</button><button id="repair-car" class="secondary-action">REPAIR VEHICLE</button></div><small id="panel-note">Your selected paint and wheel finish are saved on this device.</small></div>`;
+gameOverlay.innerHTML=`<div class="game-panel"><div class="panel-kicker">KENNIX GAME STUDIOS / VEHICLE COLLECTION</div><h1 id="panel-title">INFINITE CITY</h1><p id="panel-copy">Choose your ride, then enter the city.</p><div class="garage-section-label">SELECT YOUR VEHICLE</div><div id="garage-list" class="garage-list"></div><div class="garage-section-label">BODY COLOUR</div><div class="paint-list">${garagePaints.map((p,i)=>`<button class="paint-swatch" data-paint="${i}" aria-label="${p.name}" title="${p.name}" style="--swatch:rgb(${p.rgb.map(v=>Math.round(v*255)).join(",")})"></button>`).join("")}</div><div class="garage-section-label">WHEEL FINISH</div><div class="rim-list">${garageRims.map(r=>`<button class="rim-option" data-rim="${r.id}"><i style="--rim:rgb(${r.rgb.map(v=>Math.round(v*255)).join(",")})"></i><span>${r.name}</span></button>`).join("")}</div><div class="garage-section-label">TRACK BODY KIT</div><div class="garage-custom-row"><button data-custom="kit" data-value="factory">FACTORY</button><button data-custom="kit" data-value="track">TRACK AERO</button></div><div class="garage-section-label">REAR SPOILER</div><div class="garage-custom-row"><button data-custom="spoiler" data-value="none">NONE</button><button data-custom="spoiler" data-value="gt">GT WING</button></div><div class="garage-section-label">BODY GRAPHICS</div><div class="garage-custom-row"><button data-custom="decal" data-value="none">NONE</button><button data-custom="decal" data-value="dual">DUAL STRIPES</button><button data-custom="decal" data-value="gold">GOLD ACCENT</button></div><div class="garage-section-label">INTERIOR TRIM</div><div class="garage-custom-row"><button data-interior="black">OBSIDIAN</button><button data-interior="tan">SADDLE TAN</button><button data-interior="red">BURGUNDY</button></div><div class="garage-custom-row"><button id="garage-sound-preview">PREVIEW ENGINE SOUND</button></div><div class="garage-section-label">PERFORMANCE UPGRADES</div><div id="garage-credit-balance" class="garage-credit-balance">GARAGE CREDITS • 0</div><div id="vehicle-upgrade-performance" class="garage-upgrade-performance"></div><div id="vehicle-upgrade-list" class="vehicle-upgrade-list"></div><div class="panel-stats" id="vehicle-stats"></div><div class="panel-actions"><button id="start-drive" class="primary-action">DRIVE INTO THE CITY</button><button id="start-race" class="secondary-action">RACE MODE</button><button id="repair-car" class="secondary-action">REPAIR VEHICLE</button></div><small id="panel-note">Your selected paint and wheel finish are saved on this device.</small></div>`;
 document.querySelector("#game-stage").appendChild(gameOverlay);
 const panelTitle=gameOverlay.querySelector("#panel-title"),panelCopy=gameOverlay.querySelector("#panel-copy"),garageList=gameOverlay.querySelector("#garage-list"),vehicleStats=gameOverlay.querySelector("#vehicle-stats"),panelNote=gameOverlay.querySelector("#panel-note");
 const garagePreview=document.createElement("div");
@@ -3134,7 +3178,7 @@ function refreshGarage(){
  gameOverlay.querySelectorAll(".rim-option").forEach(button=>button.classList.toggle("selected",button.dataset.rim===selectedRim));
  garagePreview.querySelector("#garage-preview-name").textContent=selectedVehicle.name;
  garagePreview.querySelector("#garage-preview-class").textContent=selectedVehicle.className;
- vehicleStats.textContent=`TOP SPEED ${Math.round(selectedVehicle.maxSpeed*3.6)} KM/H • ACCELERATION ${selectedVehicle.acceleration.toFixed(1)} • HANDLING ${Math.round(selectedVehicle.handling*100)}%`;
+ const tunedStats=getVehiclePerformance(selectedVehicle);\n vehicleStats.textContent=`TOP SPEED ${Math.round(tunedStats.maxSpeed*3.6)} KM/H • ACCELERATION ${tunedStats.acceleration.toFixed(1)} • HANDLING ${Math.round(tunedStats.handling*100)}%`;\n renderVehicleUpgrades();
  gameOverlay.querySelector("#repair-car").textContent=damage?`REPAIR VEHICLE • ${damage}% DAMAGE`:"VEHICLE IN GOOD CONDITION";
  const currentInterior=selectedInterior;
  gameOverlay.querySelectorAll("[data-interior]").forEach(button=>button.classList.toggle("selected",button.dataset.interior===currentInterior));
@@ -3331,7 +3375,7 @@ garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]
 gameOverlay.querySelector(".paint-list").addEventListener("click",e=>{const b=e.target.closest("[data-paint]");if(!b)return;setPlayerPaint(garagePaints[Number(b.dataset.paint)].rgb);gameOverlay.querySelectorAll(".paint-swatch").forEach(x=>x.classList.toggle("selected",x===b))});
 gameOverlay.querySelector(".rim-list").addEventListener("click",e=>{const b=e.target.closest("[data-rim]");if(!b)return;setRimFinish(b.dataset.rim);gameOverlay.querySelectorAll(".rim-option").forEach(x=>x.classList.toggle("selected",x===b))});
 gameOverlay.addEventListener("click",event=>{
- const interior=event.target.closest("[data-interior]");
+ const upgrade=event.target.closest("[data-upgrade]");\n if(upgrade){if(!purchaseVehicleUpgrade(upgrade.dataset.upgrade))panelNote.textContent="Not enough Garage Credits or upgrade already at maximum.";return}\n const interior=event.target.closest("[data-interior]");
  if(interior){setInteriorFinish(interior.dataset.interior);gameOverlay.querySelectorAll("[data-interior]").forEach(button=>button.classList.toggle("selected",button===interior))}
  const option=event.target.closest("[data-custom]");
  if(option){const kind=option.dataset.custom,value=option.dataset.value;if(!garageCustomOptions[kind]?.some(item=>item.id===value))return;garageCustoms[selectedVehicle.id][kind]=value;saveGarageCustoms();gameOverlay.querySelectorAll("[data-custom]").forEach(button=>button.classList.toggle("selected",button.dataset.custom===kind&&button.dataset.value===value))}
@@ -4510,7 +4554,7 @@ app.on("update", dt => {
   // Signed-speed drivetrain: brake to zero before changing direction.
   if(forward&&fuel>0)fuel=Math.max(0,fuel-dt*(.018+Math.abs(speed)*.0009));
   if(Math.floor(fuel)!==lastFuelSaved){lastFuelSaved=Math.floor(fuel);try{localStorage.setItem("kxic-fuel",String(fuel))}catch{}}
-  const speedLimit=Math.max(18,selectedVehicle.maxSpeed*(1-damage/180)*(nitroActive?1.22:1));
+  const tunedVehicle=getVehiclePerformance(selectedVehicle);\n  const speedLimit=Math.max(18,selectedVehicle.maxSpeed*(1-damage/180)*(nitroActive?1.22:1));
   const engineCondition=1-damage*.0038;
   const brakeRate=22*selectedVehicle.braking*(1-damage*.0025);
   const reverseAcceleration=Math.max(3.2,selectedVehicle.acceleration*.38);
