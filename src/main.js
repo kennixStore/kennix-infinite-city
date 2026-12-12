@@ -3347,7 +3347,7 @@ function startCircuitRace(mode=selectedCircuitMode){
  const tunedCircuitStats=getVehiclePerformance(selectedVehicle);
  const playerPerformance={maxSpeed:tunedCircuitStats.maxSpeed/selectedVehicle.maxSpeed,acceleration:tunedCircuitStats.acceleration/selectedVehicle.acceleration,braking:tunedCircuitStats.braking/selectedVehicle.braking,handling:tunedCircuitStats.handling/selectedVehicle.handling,grip:tunedCircuitStats.grip/selectedVehicle.grip};
  circuitRace=createRace({track,laps,playerName:"YOU",aiCount,playerPerformance,aiDifficulty,weatherGrip:weather==="wet"?.78:1});
- circuitVisuals=createCircuitVehicles(pc,app,track,circuitRace);
+ circuitVisuals=createCircuitVehicles(pc,app,track,circuitRace,selectedVehicle.modelKind);
  createRaceDamageEffects();raceProcessedEvents.clear();
  raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");
  circuitNameLabel.textContent=track.name.toUpperCase();
