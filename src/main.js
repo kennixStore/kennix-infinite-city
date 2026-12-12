@@ -2138,6 +2138,13 @@ let cameraMode=["chase","far","bonnet","cockpit"].includes(localStorage.getItem(
 const garagePaints=[{name:"Pearl White",rgb:[.92,.93,.95]},{name:"Midnight",rgb:[.035,.07,.12]},{name:"Crimson",rgb:[.52,.045,.035]},{name:"Ocean",rgb:[.035,.22,.42]},{name:"Silver",rgb:[.48,.5,.52]},{name:"Gold",rgb:[.55,.34,.08]}];
 const garageRims=[{id:"silver",name:"Machined Silver",rgb:[.48,.52,.56]},{id:"black",name:"Satin Black",rgb:[.055,.065,.075]},{id:"gold",name:"Champagne Gold",rgb:[.58,.39,.16]}];
 let selectedRim=garageRims.some(item=>item.id===savedGarage.rim)?savedGarage.rim:"silver";
+const garageLooks=(()=>{try{return JSON.parse(localStorage.getItem("kxic-garage-looks")||"{}")}catch{return {}}})();
+const interiorFinishes=[{id:"black",name:"Obsidian",rgb:[.035,.04,.048]},{id:"tan",name:"Saddle Tan",rgb:[.42,.22,.105]},{id:"red",name:"Burgundy",rgb:[.25,.025,.035]}];
+let selectedInterior=interiorFinishes.some(item=>item.id===garageLooks[selectedVehicle.id]?.interior)?garageLooks[selectedVehicle.id].interior:"black";
+function saveVehicleLook(){
+ garageLooks[selectedVehicle.id]={...(garageLooks[selectedVehicle.id]||{}),paint:selectedPaint,rim:selectedRim,interior:selectedInterior};
+ try{localStorage.setItem("kxic-garage-looks",JSON.stringify(garageLooks))}catch(error){console.warn("Vehicle appearance could not be saved",error)}
+}
 function saveGarage(){localStorage.setItem("kxic-garage",JSON.stringify({vehicle:selectedVehicle.id,paint:selectedPaint,rim:selectedRim}))}
 function updateVehicleUnlocks(){
  const thresholds={lexora:500,highlander:900,hilux:1300,landcruiser:1800,suv:2300,hyper:3000};
@@ -2716,6 +2723,12 @@ function buildVehicleModel(vehicle){
  return {root,wheels:wheelList,paintParts,rimParts,brakeLamps,reverseLamps,exhaustFlames,steeringWheel,steeringHands,cockpitSpeedNeedle,indicators,bodyMat,damageParts};
 }
 for(const v of vehicleCatalog) vehicleModels[v.id]=buildVehicleModel(v);
+for(const vehicle of vehicleCatalog){
+ const model=vehicleModels[vehicle.id];
+ const saved=garageLooks[vehicle.id]||{};
+ const finish=interiorFinishes.find(item=>item.id===saved.interior)||interiorFinishes[0];
+ model.garageInteriorAccent=block("Custom interior trim accent",[0,.93,-.36],[.58,.035,.045],makeMat(finish.rgb,.42,.3),model.root);
+}
 const garageCustomOptions={kit:[{id:"factory",name:"Factory"},{id:"track",name:"Track Aero"}],spoiler:[{id:"none",name:"No Spoiler"},{id:"gt",name:"GT Wing"}],decal:[{id:"none",name:"No Decal"},{id:"dual",name:"Dual Racing Stripes"},{id:"gold",name:"Gold Accent"}]};
 const savedCustoms=(()=>{try{return JSON.parse(localStorage.getItem("kxic-garage-customs")||"{}")}catch{return {}}})();
 const garageCustoms={};
@@ -2890,7 +2903,7 @@ function loadImportedVehicleModels(){
    }
 
    model.importedRoot=imported;
-   model.importedMaterials=[];model.importedRimMaterials=[];
+   model.importedMaterials=[];model.importedRimMaterials=[];model.importedInteriorMaterials=[];
    imported.findComponents("render").forEach(component=>{
     component.castShadows=true;
     component.receiveShadows=true;
@@ -2907,6 +2920,8 @@ function loadImportedVehicleModels(){
       material.specular=new pc.Color(.92,.94,1);
      }
      material.kennixBaseDiffuse=material.diffuse?.clone?.()||new pc.Color(1,1,1);
+     material.kennixInterior=/(seat|interior|leather|upholstery|dashboard|trim)/.test(materialName)&&!material.kennixPaintable;
+     if(material.kennixInterior){material.kennixInteriorBase=material.diffuse?.clone?.()||new pc.Color(1,1,1);model.importedInteriorMaterials.push(material);}
      instance.material=material;
      instance.castShadow=true;
      instance.receiveShadow=true;
@@ -2915,6 +2930,9 @@ function loadImportedVehicleModels(){
    });
    const catalogPaint=vehicleCatalog.find(vehicle=>vehicle.id===id)?.paint||[.2,.2,.2];
    applyImportedPaint(model,selectedVehicle.id===id?selectedPaint:catalogPaint);
+   const savedLook=garageLooks[id]||{};
+   const importedInterior=interiorFinishes.find(item=>item.id===savedLook.interior)||interiorFinishes[0];
+   applyInteriorFinish(model,importedInterior.id);
    if(selectedVehicle.id===id)setRimFinish(selectedRim);
    model.root.enabled=false;
    activateVehicleModel();
@@ -2944,7 +2962,7 @@ function setPlayerPaint(rgb){
  model.paintParts.forEach(part=>part.render.material=paint);
  applyImportedPaint(model,rgb);
  selectedVehicle.paint=rgb;
- saveGarage();
+ saveVehicleLook();saveGarage();
 }
 function setRimFinish(id=selectedRim){
  const finish=garageRims.find(item=>item.id===id)||garageRims[0];
@@ -2954,9 +2972,43 @@ function setRimFinish(id=selectedRim){
  const model=vehicleModels[selectedVehicle.id];
  model?.rimParts?.forEach(part=>{if(part?.render)part.render.material=material});
  model?.importedRimMaterials?.forEach(part=>{part.diffuse=new pc.Color(...finish.rgb);part.metalness=.94;part.shininess=118;part.update()});
- saveGarage();
+ saveVehicleLook();saveGarage();
 }
-function applyVehicleDamage(model,amount=damage){
+function applyInteriorFinish(model,id=selectedInterior){
+ const finish=interiorFinishes.find(item=>item.id===id)||interiorFinishes[0];
+ if(!model)return;
+ const tint=new pc.Color(...finish.rgb);
+ (model.importedInteriorMaterials||[]).forEach(material=>{
+  const base=material.kennixInteriorBase||new pc.Color(1,1,1);
+  material.diffuse=new pc.Color(base.r*tint.r,base.g*tint.g,base.b*tint.b);material.update();
+ });
+ if(model.garageInteriorAccent)model.garageInteriorAccent.render.material=makeMat(finish.rgb,.42,.3);
+}
+function setInteriorFinish(id=selectedInterior){
+ const finish=interiorFinishes.find(item=>item.id===id)||interiorFinishes[0];
+ selectedInterior=finish.id;
+ const model=vehicleModels[selectedVehicle.id];
+ applyInteriorFinish(model,selectedInterior);
+ if(model?.importedRoot)applyInteriorFinish(model,selectedInterior);
+ saveVehicleLook();
+}
+function previewSelectedEngine(){
+ const AudioEngine=window.AudioContext||window.webkitAudioContext;
+ if(!AudioEngine)throw new Error("This browser does not support game audio.");
+ if(!audioContext)initialiseVehicleAudio();
+ if(audioContext.state==="suspended")audioContext.resume();
+ const now=audioContext.currentTime;
+ const base=selectedVehicle.id==="hyper"?92:selectedVehicle.id==="sport"?62:selectedVehicle.id==="suv"?48:55;
+ const osc=audioContext.createOscillator(),harmonic=audioContext.createOscillator();
+ const filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();
+ osc.type="sawtooth";harmonic.type="triangle";filter.type="lowpass";
+ osc.frequency.setValueAtTime(base,now);osc.frequency.exponentialRampToValueAtTime(base*3.1,now+.48);osc.frequency.exponentialRampToValueAtTime(base*1.25,now+1.28);
+ harmonic.frequency.setValueAtTime(base*2.02,now);harmonic.frequency.exponentialRampToValueAtTime(base*6.1,now+.48);harmonic.frequency.exponentialRampToValueAtTime(base*2.5,now+1.28);
+ filter.frequency.setValueAtTime(340,now);filter.frequency.exponentialRampToValueAtTime(1650,now+.48);filter.frequency.exponentialRampToValueAtTime(470,now+1.3);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.055,now+.12);gain.gain.setTargetAtTime(.0001,now+1.05,.12);
+ osc.connect(filter);harmonic.connect(filter);filter.connect(gain);gain.connect(masterGain||audioContext.destination);
+ osc.start(now);harmonic.start(now);osc.stop(now+1.65);harmonic.stop(now+1.65);
+}
  const parts=model.damageParts;
  if(!parts)return;
  parts.scratchParts.forEach(part=>part.enabled=amount>=15);
@@ -3021,7 +3073,7 @@ controls.innerHTML = `
 document.querySelector("#game-stage").appendChild(controls);
 const gameOverlay=document.createElement("section");gameOverlay.className="game-overlay";
 const garageCustomStyle=document.createElement("style");garageCustomStyle.textContent=".garage-custom-row{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0 12px}.garage-custom-row button{border:1px solid rgba(208,178,119,.3);background:rgba(255,255,255,.045);color:#d7d9dc;border-radius:7px;padding:8px 10px;font:600 10px inherit;letter-spacing:.06em}.garage-custom-row button.selected{border-color:#c69b55;background:rgba(198,155,85,.2);color:#f4d69f}";document.head.appendChild(garageCustomStyle);
-gameOverlay.innerHTML=`<div class="game-panel"><div class="panel-kicker">KENNIX GAME STUDIOS / VEHICLE COLLECTION</div><h1 id="panel-title">INFINITE CITY</h1><p id="panel-copy">Choose your ride, then enter the city.</p><div class="garage-section-label">SELECT YOUR VEHICLE</div><div id="garage-list" class="garage-list"></div><div class="garage-section-label">BODY COLOUR</div><div class="paint-list">${garagePaints.map((p,i)=>`<button class="paint-swatch" data-paint="${i}" aria-label="${p.name}" title="${p.name}" style="--swatch:rgb(${p.rgb.map(v=>Math.round(v*255)).join(",")})"></button>`).join("")}</div><div class="garage-section-label">WHEEL FINISH</div><div class="rim-list">${garageRims.map(r=>`<button class="rim-option" data-rim="${r.id}"><i style="--rim:rgb(${r.rgb.map(v=>Math.round(v*255)).join(",")})"></i><span>${r.name}</span></button>`).join("")}</div><div class="garage-section-label">TRACK BODY KIT</div><div class="garage-custom-row"><button data-custom="kit" data-value="factory">FACTORY</button><button data-custom="kit" data-value="track">TRACK AERO</button></div><div class="garage-section-label">REAR SPOILER</div><div class="garage-custom-row"><button data-custom="spoiler" data-value="none">NONE</button><button data-custom="spoiler" data-value="gt">GT WING</button></div><div class="garage-section-label">BODY GRAPHICS</div><div class="garage-custom-row"><button data-custom="decal" data-value="none">NONE</button><button data-custom="decal" data-value="dual">DUAL STRIPES</button><button data-custom="decal" data-value="gold">GOLD ACCENT</button></div><div class="garage-custom-row"><button id="garage-sound-preview">PREVIEW ENGINE SOUND</button></div><div class="panel-stats" id="vehicle-stats"></div><div class="panel-actions"><button id="start-drive" class="primary-action">DRIVE INTO THE CITY</button><button id="start-race" class="secondary-action">RACE MODE</button><button id="repair-car" class="secondary-action">REPAIR VEHICLE</button></div><small id="panel-note">Your selected paint and wheel finish are saved on this device.</small></div>`;
+gameOverlay.innerHTML=`<div class="game-panel"><div class="panel-kicker">KENNIX GAME STUDIOS / VEHICLE COLLECTION</div><h1 id="panel-title">INFINITE CITY</h1><p id="panel-copy">Choose your ride, then enter the city.</p><div class="garage-section-label">SELECT YOUR VEHICLE</div><div id="garage-list" class="garage-list"></div><div class="garage-section-label">BODY COLOUR</div><div class="paint-list">${garagePaints.map((p,i)=>`<button class="paint-swatch" data-paint="${i}" aria-label="${p.name}" title="${p.name}" style="--swatch:rgb(${p.rgb.map(v=>Math.round(v*255)).join(",")})"></button>`).join("")}</div><div class="garage-section-label">WHEEL FINISH</div><div class="rim-list">${garageRims.map(r=>`<button class="rim-option" data-rim="${r.id}"><i style="--rim:rgb(${r.rgb.map(v=>Math.round(v*255)).join(",")})"></i><span>${r.name}</span></button>`).join("")}</div><div class="garage-section-label">TRACK BODY KIT</div><div class="garage-custom-row"><button data-custom="kit" data-value="factory">FACTORY</button><button data-custom="kit" data-value="track">TRACK AERO</button></div><div class="garage-section-label">REAR SPOILER</div><div class="garage-custom-row"><button data-custom="spoiler" data-value="none">NONE</button><button data-custom="spoiler" data-value="gt">GT WING</button></div><div class="garage-section-label">BODY GRAPHICS</div><div class="garage-custom-row"><button data-custom="decal" data-value="none">NONE</button><button data-custom="decal" data-value="dual">DUAL STRIPES</button><button data-custom="decal" data-value="gold">GOLD ACCENT</button></div><div class="garage-section-label">INTERIOR TRIM</div><div class="garage-custom-row"><button data-interior="black">OBSIDIAN</button><button data-interior="tan">SADDLE TAN</button><button data-interior="red">BURGUNDY</button></div><div class="garage-custom-row"><button id="garage-sound-preview">PREVIEW ENGINE SOUND</button></div><div class="panel-stats" id="vehicle-stats"></div><div class="panel-actions"><button id="start-drive" class="primary-action">DRIVE INTO THE CITY</button><button id="start-race" class="secondary-action">RACE MODE</button><button id="repair-car" class="secondary-action">REPAIR VEHICLE</button></div><small id="panel-note">Your selected paint and wheel finish are saved on this device.</small></div>`;
 document.querySelector("#game-stage").appendChild(gameOverlay);
 const panelTitle=gameOverlay.querySelector("#panel-title"),panelCopy=gameOverlay.querySelector("#panel-copy"),garageList=gameOverlay.querySelector("#garage-list"),vehicleStats=gameOverlay.querySelector("#vehicle-stats"),panelNote=gameOverlay.querySelector("#panel-note");
 const garagePreview=document.createElement("div");
@@ -3083,6 +3135,8 @@ function refreshGarage(){
  garagePreview.querySelector("#garage-preview-class").textContent=selectedVehicle.className;
  vehicleStats.textContent=`TOP SPEED ${Math.round(selectedVehicle.maxSpeed*3.6)} KM/H • ACCELERATION ${selectedVehicle.acceleration.toFixed(1)} • HANDLING ${Math.round(selectedVehicle.handling*100)}%`;
  gameOverlay.querySelector("#repair-car").textContent=damage?`REPAIR VEHICLE • ${damage}% DAMAGE`:"VEHICLE IN GOOD CONDITION";
+ const currentInterior=selectedInterior;
+ gameOverlay.querySelectorAll("[data-interior]").forEach(button=>button.classList.toggle("selected",button.dataset.interior===currentInterior));
  const currentCustom=garageCustoms[selectedVehicle.id];
  gameOverlay.querySelectorAll("[data-custom]").forEach(button=>button.classList.toggle("selected",currentCustom[button.dataset.custom]===button.dataset.value));
 }
@@ -3267,13 +3321,20 @@ function renderCircuitRaceHud(){
   circuitCountdownLabel.textContent="FINISHED";
  }
 }
-garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]");if(!b||b.disabled)return;selectedVehicle=vehicleCatalog.find(v=>v.id===b.dataset.vehicle)||vehicleCatalog[0];setPlayerPaint(selectedVehicle.paint);setRimFinish(selectedRim);refreshGarage()});
+garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]");if(!b||b.disabled)return;selectedVehicle=vehicleCatalog.find(v=>v.id===b.dataset.vehicle)||vehicleCatalog[0];
+ const look=garageLooks[selectedVehicle.id]||{};
+ selectedPaint=Array.isArray(look.paint)?look.paint:selectedVehicle.paint;
+ selectedRim=garageRims.some(item=>item.id===look.rim)?look.rim:"silver";
+ selectedInterior=interiorFinishes.some(item=>item.id===look.interior)?look.interior:"black";
+ setPlayerPaint(selectedPaint);setRimFinish(selectedRim);setInteriorFinish(selectedInterior);refreshGarage()});
 gameOverlay.querySelector(".paint-list").addEventListener("click",e=>{const b=e.target.closest("[data-paint]");if(!b)return;setPlayerPaint(garagePaints[Number(b.dataset.paint)].rgb);gameOverlay.querySelectorAll(".paint-swatch").forEach(x=>x.classList.toggle("selected",x===b))});
 gameOverlay.querySelector(".rim-list").addEventListener("click",e=>{const b=e.target.closest("[data-rim]");if(!b)return;setRimFinish(b.dataset.rim);gameOverlay.querySelectorAll(".rim-option").forEach(x=>x.classList.toggle("selected",x===b))});
 gameOverlay.addEventListener("click",event=>{
+ const interior=event.target.closest("[data-interior]");
+ if(interior){setInteriorFinish(interior.dataset.interior);gameOverlay.querySelectorAll("[data-interior]").forEach(button=>button.classList.toggle("selected",button===interior))}
  const option=event.target.closest("[data-custom]");
  if(option){const kind=option.dataset.custom,value=option.dataset.value;if(!garageCustomOptions[kind]?.some(item=>item.id===value))return;garageCustoms[selectedVehicle.id][kind]=value;saveGarageCustoms();gameOverlay.querySelectorAll("[data-custom]").forEach(button=>button.classList.toggle("selected",button.dataset.custom===kind&&button.dataset.value===value))}
- if(event.target.closest("#garage-sound-preview")){try{initialiseVehicleAudio();playAudioCue(selectedVehicle.id==="hyper"?150:selectedVehicle.id==="muscle"?105:82,.95,"sawtooth",.12);setTimeout(()=>playAudioCue(selectedVehicle.id==="hyper"?205:132,.55,"triangle",.07),180)}catch(error){panelNote.textContent="Engine preview unavailable: "+error.message}}
+ if(event.target.closest("#garage-sound-preview")){try{previewSelectedEngine()}catch(error){panelNote.textContent="Engine preview unavailable: "+error.message}}
 });
 const orientationPrompt=document.createElement("div");
 orientationPrompt.className="orientation-prompt";
