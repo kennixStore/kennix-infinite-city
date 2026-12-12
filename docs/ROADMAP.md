@@ -59,6 +59,8 @@ This is a first implementation pass, not a claim that the complete photorealisti
 - [x] Add a reset-to-default mixer action and clamp invalid/out-of-range settings.
 - [x] Route engine/vehicle audio, soundtrack, city ambience, UI cues, tyre squeal, horn, nitro and impact sounds through their respective buses.
 - [x] Add unit tests for defaults, clamping and corrupted saved preferences.
+- [x] Automatically mute the master output when the browser/game is backgrounded and restore the configured mix when it returns.
+- [x] Test audio focus changes without mutating saved player volume preferences.
 
 The audio mixer and category routing are implemented. Real-device speaker/headphone balancing and physical Android verification remain outstanding.
 
