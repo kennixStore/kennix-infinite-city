@@ -1234,9 +1234,11 @@ novaLandmarkRoots.set("-150,35",buildNovaLandmark("NOVA EXCHANGE",-150,35,22,19,
 // Authored first-district architecture: pinned CC0 building models from tevy.dev.
 // The detailed procedural meshes remain as offline fallbacks until each GLB loads.
 const authoredBuildingAssets = [
-  { key: "mixed-tenant-block", url: "https://tevy.dev/models/mixed-tenant-block/v1/lod1.glb", dimensions: [12.28,25.45,11.62] },
+  { key: "office-tower", url: "https://tevy.dev/models/office-tower/v2/lod1.glb", dimensions: [46.6,70.9,29.3] },
   { key: "pencil-building", url: "https://tevy.dev/models/pencil-building/v1/lod1.glb", dimensions: [8.24,36.45,13.81] },
-  { key: "concrete-frame-build", url: "https://tevy.dev/models/concrete-frame-build/v1/lod1.glb", dimensions: [28.89,19.93,21.46] }
+  { key: "harbour-office", url: "https://tevy.dev/models/harbour-office/v1/lod1.glb", dimensions: [18.85,23.72,12.3] },
+  { key: "concrete-frame-build", url: "https://tevy.dev/models/concrete-frame-build/v1/lod1.glb", dimensions: [28.89,19.93,21.46] },
+  { key: "workshop-building", url: "https://tevy.dev/models/workshop-building/v2/lod1.glb", dimensions: [16.95,7.98,14.6] }
 ];
 function loadAuthoredDistrictBuildings(){
   const cache=new Map();
@@ -1262,11 +1264,9 @@ function loadAuthoredDistrictBuildings(){
       const height=fallback._visualTargetHeight||30;
       const depth=fallback._visualTargetDepth||20;
       // Fit the asset to its reserved city plot while preserving its authored proportions.
-      model.setLocalScale(
-        Math.max(.55,Math.min(2.1,width/baseWidth)),
-        Math.max(.72,Math.min(1.9,height/baseHeight)),
-        Math.max(.65,Math.min(2.0,depth/baseDepth))
-      );
+      // Preserve authored proportions; fit the largest dimension to the plot.
+      const uniformScale=Math.max(.48,Math.min(1.9,width/baseWidth,height/baseHeight,depth/baseDepth));
+      model.setLocalScale(uniformScale,uniformScale,uniformScale);
       model.setLocalEulerAngles(0,(index%2)*180,0);
       const position=fallback.getPosition();
       model.setPosition(position.x,0,position.z);
