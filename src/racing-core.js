@@ -185,7 +185,7 @@ export function sampleCircuit(track, progress) {
   };
 }
 
-export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } = {}) {
+export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, playerPerformance = null } = {}) {
   if (!track?.length) throw new Error("A built circuit is required.");
   if (![1, 3, 5, 10].includes(laps)) throw new Error("Race length must be 1, 3, 5 or 10 laps.");
   if (![0, 5].includes(aiCount)) throw new Error("Choose either a solo time trial or a six-car circuit grid.");
@@ -245,7 +245,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } 
   // vehicle list agree: pole position first, player in slot six.
   cars.sort((a, b) => a.gridSlot - b.gridSlot);
   return {
-    track, laps, cars, phase: "grid", countdown: 3, elapsed: 0,
+    track, laps, cars, playerPerformance: playerPerformance ? { ...playerPerformance } : null, phase: "grid", countdown: 3, elapsed: 0,
     raceTime: 0, results: null, events: []
   };
 }
@@ -468,7 +468,7 @@ function updateCar(car, race, dt, playerInput) {
   // Speed-sensitive steering: the same stick movement produces less wheel
   // angle at high speed, while the bicycle model converts wheel angle to yaw.
   const correction = clamp(headingError * 1.05, -0.36, 0.36);
-  const steeringAuthority = lerp(0.46, 0.22, clamp(car.speed / 55, 0, 1));
+  const playerTune = car.isPlayer ? (race.playerPerformance || {}) : {};\n  const steeringAuthority = lerp(0.46, 0.22, clamp(car.speed / 55, 0, 1)) * clamp(playerTune.handling ?? 1, .65, 1.55);
   car.handbrake = Boolean(car.isPlayer && playerInput?.handbrake);
   const desiredSteering = clamp(
     correction + steeringCommand * steeringAuthority,
@@ -499,7 +499,7 @@ function updateCar(car, race, dt, playerInput) {
   }
   car.steeringAngle = car.steering;
 
-  const maxSpeed = 62; // m/s, approximately 223 km/h
+  const maxSpeed = 62 * clamp(playerTune.maxSpeed ?? 1, .7, 1.65); // m/s, approximately 223 km/h
   const aerodynamicDrag = 0.0027 * car.speed * car.speed;
   const rollingDrag = car.speed > 0 ? 0.16 + car.speed * 0.035 : 0;
   // Aerodynamic load increases tyre normal force as speed rises. The
@@ -508,7 +508,7 @@ function updateCar(car, race, dt, playerInput) {
   const aerodynamicLoad = Math.min(3.8, car.speed * car.speed * 0.00105);
   const surfaceGrip = car.offTrack ? 5.2 : 9.4 + aerodynamicLoad;
   const handbrakeGrip = car.handbrake ? 0.58 : 1;
-  const availableGrip = surfaceGrip * handbrakeGrip;
+  const availableGrip = surfaceGrip * handbrakeGrip * clamp(playerTune.grip ?? 1, .65, 1.6);
 
   const wheelbase = 2.72;
   // Estimate the lateral share of the tyre friction circle before applying
@@ -522,11 +522,11 @@ function updateCar(car, race, dt, playerInput) {
   );
   const longitudinalGripBudget = Math.sqrt(Math.max(0, 1-lateralUtilisation*lateralUtilisation));
   const tractionDemand = Math.min(1, Math.abs(car.lateralVelocity || 0) / 8);
-  const driveAcceleration = throttle * (1 - brake) * 13.2 *
+  const driveAcceleration = throttle * (1 - brake) * 13.2 * clamp(playerTune.acceleration ?? 1, .65, 1.7) *
     longitudinalGripBudget * (1 - tractionDemand * 0.24);
   // Brake force is progressively limited by the remaining tyre grip, rather
   // than allowing extreme deceleration while the car is already cornering.
-  const brakingDemand = brake * (10.5 + Math.min(2.5, car.speed * 0.035)) +
+  const brakingDemand = brake * (10.5 + Math.min(2.5, car.speed * 0.035)) * clamp(playerTune.braking ?? 1, .65, 1.8) +
     (car.handbrake ? 3.2 : 0);
   const brakingAcceleration = Math.min(brakingDemand, availableGrip * 1.18);
   const acceleration = driveAcceleration - brakingAcceleration -
