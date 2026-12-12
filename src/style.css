@@ -1432,3 +1432,24 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .race-start-grid span.is-player{border-color:rgba(226,194,137,.65);background:rgba(184,145,82,.2);color:#f6e3bd}
 .circuit-race-hud:has(.race-start-grid.grid-active) .race-hud-countdown{z-index:10;text-shadow:0 0 24px rgba(235,202,144,.85)}
 @media(max-width:600px){.race-start-grid{width:94%;gap:4px;padding:7px}.race-start-grid span{min-width:44%;padding:6px 4px;font-size:8px}}
+
+
+/* MAJOR 13 — race completion classification */
+.race-result-hero{display:grid;gap:7px;margin:14px 0 10px;padding:18px 14px;border:1px solid rgba(216,173,91,.55);border-radius:12px;background:radial-gradient(ellipse at 50% 0%,rgba(216,173,91,.2),transparent 72%),linear-gradient(135deg,#17212a,#0a1118);text-align:center}
+.race-result-hero>span,.race-result-hero small{color:#b8c2cc;font-size:9px;font-weight:800;letter-spacing:.2em}
+.race-result-hero>strong{color:#f3d69e;font-size:clamp(26px,6vw,42px);font-weight:950;letter-spacing:.07em}
+.race-result-hero small{font-size:10px;letter-spacing:.08em}
+.race-result-hero.is-dnf{border-color:rgba(202,93,72,.65);background:linear-gradient(135deg,#291a1a,#0c1016)}
+.race-result-hero.is-dnf>strong{color:#f0a18e}
+.race-result-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.race-result-metrics>div{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid #ffffff1c;border-radius:8px;background:#ffffff08}
+.race-result-metrics small{color:#9eabb8;font-size:8px;font-weight:800;letter-spacing:.14em}
+.race-result-metrics b{overflow-wrap:anywhere;color:#f0d39a;font-size:12px}
+.race-result-table-heading{padding:9px 2px 5px;color:#d8ad5b;font-size:9px;font-weight:900;letter-spacing:.2em}
+#circuit-results p strong{display:flex;align-items:center;gap:9px}
+#circuit-results p strong b{display:grid;place-items:center;width:23px;height:23px;border-radius:5px;background:#ffffff12;color:#e4bd70;font-size:11px}
+#circuit-results p.podium-place-1 strong b{background:#d8ad5b;color:#10151a}
+#circuit-results p.podium-place-2 strong b{background:#aeb9c4;color:#10151a}
+#circuit-results p.podium-place-3 strong b{background:#a77a55;color:#10151a}
+#circuit-results p.is-player-result{outline:1px solid rgba(216,173,91,.35)}
+@media(max-width:520px){.race-result-metrics b{font-size:10px}.race-result-hero{padding:14px 10px}}
