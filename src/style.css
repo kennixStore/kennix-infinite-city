@@ -1362,3 +1362,17 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .kx-main-menu .kx-menu-card:has(.kx-mode-hub){width:min(650px,calc(100vw - 30px))}
 @media(max-width:700px){.kx-mode-hub{max-height:65vh;gap:7px}.kx-mode-card{min-height:82px;padding:11px 12px}.kx-mode-card strong{font-size:12px}.kx-mode-card small{font-size:9px}}
 @media(max-height:430px) and (orientation:landscape){.kx-mode-hub{max-height:58vh;grid-template-columns:1fr 1fr}.kx-mode-coming,.kx-mode-hub>.profile-back{grid-column:1/-1}.kx-mode-card{min-height:76px}}
+
+/* Major 4 — racing mode hub and campaign selection. */
+.kx-mode-hub{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:9px}
+.kx-mode-card{min-height:116px;padding:15px 13px 13px}
+.kx-mode-card strong{padding-right:62px;font-size:12px}
+.kx-mode-card small{font-size:9px;line-height:1.45}
+.kx-mode-card b{margin-top:3px}
+.kx-mode-card.mode-locked{opacity:.48;filter:saturate(.35);cursor:not-allowed;border-style:dashed}
+.kx-mode-card.mode-locked:before{background:#69716f}
+.story-mode-hub .kx-mode-card{min-height:105px}
+.story-mode-hub .kx-mode-card strong{padding-right:82px}
+.kx-mode-coming,.kx-mode-hub>.profile-back{grid-column:1/-1}
+@media(max-width:560px){.kx-mode-hub{grid-template-columns:1fr;gap:7px}.kx-mode-card{min-height:91px;padding:11px 12px}.story-mode-hub .kx-mode-card{min-height:88px}.kx-mode-card strong{font-size:11px}}
+@media(max-height:430px) and (orientation:landscape){.kx-mode-hub{grid-template-columns:repeat(2,minmax(0,1fr));max-height:58vh;gap:6px}.kx-mode-card{min-height:75px;padding:8px 10px}.kx-mode-card small{font-size:8px}.story-mode-hub .kx-mode-card{min-height:72px}}
