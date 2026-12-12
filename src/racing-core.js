@@ -468,7 +468,8 @@ function updateCar(car, race, dt, playerInput) {
   // Speed-sensitive steering: the same stick movement produces less wheel
   // angle at high speed, while the bicycle model converts wheel angle to yaw.
   const correction = clamp(headingError * 1.05, -0.36, 0.36);
-  const playerTune = car.isPlayer ? (race.playerPerformance || {}) : {};\n  const steeringAuthority = lerp(0.46, 0.22, clamp(car.speed / 55, 0, 1)) * clamp(playerTune.handling ?? 1, .65, 1.55);
+  const playerTune = car.isPlayer ? (race.playerPerformance || {}) : {};
+  const steeringAuthority = lerp(0.46, 0.22, clamp(car.speed / 55, 0, 1)) * clamp(playerTune.handling ?? 1, .65, 1.55);
   car.handbrake = Boolean(car.isPlayer && playerInput?.handbrake);
   const desiredSteering = clamp(
     correction + steeringCommand * steeringAuthority,
