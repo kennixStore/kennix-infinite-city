@@ -1424,3 +1424,11 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .race-loading-screen.ready .race-loading-progress i{box-shadow:0 0 16px rgba(225,195,137,.55)}
 @keyframes race-loading-in{from{opacity:0}to{opacity:1}}
 @media(max-width:600px){.race-loading-card{padding:18px}.race-loading-scene{height:125px;margin:16px 0 12px}.race-loading-facts{gap:5px}.race-loading-facts span{font-size:8px;padding:6px 7px}}
+
+.race-start-grid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.97);width:min(560px,88%);display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:12px;border:1px solid rgba(214,184,129,.28);border-radius:9px;background:rgba(5,10,14,.78);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .3s,transform .35s;z-index:8}
+.race-start-grid.grid-active{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.race-start-grid span{min-width:28%;padding:8px 9px;border:1px solid rgba(255,255,255,.1);border-radius:5px;background:rgba(255,255,255,.045);font-size:10px;letter-spacing:.08em;color:#d7dfe1;text-align:center}
+.race-start-grid span b{color:#d9bb83;margin-right:5px}
+.race-start-grid span.is-player{border-color:rgba(226,194,137,.65);background:rgba(184,145,82,.2);color:#f6e3bd}
+.circuit-race-hud:has(.race-start-grid.grid-active) .race-hud-countdown{z-index:10;text-shadow:0 0 24px rgba(235,202,144,.85)}
+@media(max-width:600px){.race-start-grid{width:94%;gap:4px;padding:7px}.race-start-grid span{min-width:44%;padding:6px 4px;font-size:8px}}
