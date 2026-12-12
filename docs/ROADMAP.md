@@ -51,6 +51,17 @@
 
 This is a first implementation pass, not a claim that the complete photorealistic rebuild is finished. Browser and Android runtime verification remain required.
 
+## Major 14 — career progression and rewards
+
+- [x] Add a career rank track from Rookie through Rising Driver, Pro Driver, Elite and Legend.
+- [x] Add level progress, XP remaining and milestone objectives to the driver profile.
+- [x] Award one-time bonus XP for first race, first podium, first win, five races, five wins and first story mission.
+- [x] Persist milestone claims locally to prevent repeated rewards after refresh or repeat race completion.
+- [x] Include career milestone bonus XP in race completion rewards and refresh vehicle unlock progression.
+- [x] Add automated tests for career ranks, XP progress, milestone thresholds and duplicate-claim prevention.
+
+Career progression is implemented in source and covered by unit tests. Physical Android and end-to-end gameplay verification remain outstanding.
+
 ## Major 13 — race completion and results
 
 - [x] Present a dedicated race-complete / vehicle-destroyed results state after the race ends.
