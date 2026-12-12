@@ -3315,7 +3315,58 @@ const circuitSpeedLabel=raceHud.querySelector("#circuit-speed");
 const circuitStandingsLabel=raceHud.querySelector("#circuit-standings");
 const circuitProgressFill=raceHud.querySelector("#circuit-progress-fill");
 const circuitCalloutLabel=raceHud.querySelector("#circuit-callout");
+
+const raceLoadingScreen=document.createElement("section");
+raceLoadingScreen.className="race-loading-screen";
+raceLoadingScreen.setAttribute("role","status");
+raceLoadingScreen.setAttribute("aria-live","polite");
+raceLoadingScreen.innerHTML='<div class="race-loading-card"><div class="race-loading-brand">KENNIX <span>MOTORSPORT</span></div><div class="race-loading-kicker">PREPARING YOUR RACE</div><h1 id="race-loading-track">CIRCUIT</h1><p id="race-loading-car">SELECTED VEHICLE</p><div class="race-loading-scene"><div class="race-loading-road"></div><div class="race-loading-car-shape"><i></i><b></b></div><span>GRID ASSEMBLY</span></div><div class="race-loading-facts" id="race-loading-facts"></div><div class="race-loading-progress"><i id="race-loading-fill"></i></div><div class="race-loading-status"><span id="race-loading-message">LOADING VEHICLES…</span><strong id="race-loading-percent">0%</strong></div><p class="race-loading-tip" id="race-loading-tip">TIP • Brake before entering a tight corner.</p></div>';
+document.querySelector("#game-stage").appendChild(raceLoadingScreen);
+const raceLoadingFill=raceLoadingScreen.querySelector("#race-loading-fill");
+const raceLoadingPercent=raceLoadingScreen.querySelector("#race-loading-percent");
+const raceLoadingMessage=raceLoadingScreen.querySelector("#race-loading-message");
+const raceLoadingTip=raceLoadingScreen.querySelector("#race-loading-tip");
+let raceLoadingTimer=null,raceLoadingTipsTimer=null;
+const raceLoadingTips=[
+ "TIP • Brake before entering a tight corner.",
+ "TIP • Smooth steering helps preserve tyre grip.",
+ "TIP • Use the racing line to carry speed through bends.",
+ "TIP • Upgrade tyres and suspension to improve control.",
+ "TIP • Wet roads reduce available grip. Brake earlier."
+];
+function showRaceLoading(track,weather,time,laps,aiCount,difficulty){
+ const facts=raceLoadingScreen.querySelector("#race-loading-facts");
+ raceLoadingScreen.querySelector("#race-loading-track").textContent=track.name.toUpperCase();
+ raceLoadingScreen.querySelector("#race-loading-car").textContent=selectedVehicle.name+" • "+selectedVehicle.className;
+ facts.innerHTML='<span>'+laps+' LAPS</span><span>'+(aiCount+1)+' GRID CARS</span><span>'+difficulty.toUpperCase()+' AI</span><span>'+(weather==="wet"?"WET":"DRY")+' • '+time.toUpperCase()+'</span>';
+ raceLoadingFill.style.width="0%";raceLoadingPercent.textContent="0%";
+ raceLoadingMessage.textContent="LOADING VEHICLES…";
+ raceLoadingTip.textContent=raceLoadingTips[Math.floor(Math.random()*raceLoadingTips.length)];
+ raceLoadingScreen.classList.add("visible");
+ clearInterval(raceLoadingTipsTimer);
+ let tipIndex=0;
+ raceLoadingTipsTimer=setInterval(()=>{tipIndex=(tipIndex+1)%raceLoadingTips.length;raceLoadingTip.textContent=raceLoadingTips[tipIndex]},2600);
+}
+function updateRaceLoadingProgress(done,total,error){
+ const percent=Math.min(95,Math.round(done/Math.max(1,total)*95));
+ raceLoadingFill.style.width=percent+"%";raceLoadingPercent.textContent=percent+"%";
+ raceLoadingMessage.textContent=error?"REPLACING UNAVAILABLE VEHICLE…":"LOADING GRID VEHICLES "+done+"/"+total;
+}
+function finishRaceLoading(){
+ if(!raceLoadingScreen.classList.contains("visible"))return;
+ raceLoadingFill.style.width="100%";raceLoadingPercent.textContent="100%";
+ raceLoadingMessage.textContent="GRID READY • GET SET";
+ raceLoadingScreen.classList.add("ready");
+ clearInterval(raceLoadingTipsTimer);
+ setTimeout(()=>{
+  raceLoadingScreen.classList.remove("visible","ready");
+  raceActive=true;gamePaused=false;
+  circuitCountdownLabel.textContent="3";
+ },520);
+}
+
 function clearCircuitRace(){
+ clearTimeout(raceLoadingTimer);clearInterval(raceLoadingTipsTimer);raceLoadingScreen?.classList.remove("visible","ready");
  if(circuitScene)destroyCircuitScene(circuitScene);
  if(circuitVisuals?.parent&&!circuitVisuals.parent._destroyed)circuitVisuals.parent.destroy();
  circuitScene=null;circuitVisuals=null;circuitRace=null;
@@ -3347,14 +3398,29 @@ function startCircuitRace(mode=selectedCircuitMode){
  const tunedCircuitStats=getVehiclePerformance(selectedVehicle);
  const playerPerformance={maxSpeed:tunedCircuitStats.maxSpeed/selectedVehicle.maxSpeed,acceleration:tunedCircuitStats.acceleration/selectedVehicle.acceleration,braking:tunedCircuitStats.braking/selectedVehicle.braking,handling:tunedCircuitStats.handling/selectedVehicle.handling,grip:tunedCircuitStats.grip/selectedVehicle.grip};
  circuitRace=createRace({track,laps,playerName:"YOU",aiCount,playerPerformance,aiDifficulty,weatherGrip:weather==="wet"?.78:1});
- circuitVisuals=createCircuitVehicles(pc,app,track,circuitRace,selectedVehicle.modelKind);
+ showRaceLoading(track,weather,raceTime,laps,aiCount, raceSetup.querySelector("#race-difficulty").selectedOptions[0].textContent);
+ const playerGridCar=circuitRace.cars.find(item=>item.isPlayer);
+ if(playerGridCar){
+  const heading=playerGridCar.heading;
+  camera.setPosition(playerGridCar.x-Math.sin(heading)*9,5.2,playerGridCar.z-Math.cos(heading)*9);
+  camera.lookAt(playerGridCar.x+Math.sin(heading)*4,1.1,playerGridCar.z+Math.cos(heading)*4);
+ }
+ let loadedGridAssets=0,gridReady=false;
+ const onGridAsset=(done,total,error)=>{
+  loadedGridAssets=done;updateRaceLoadingProgress(done,total,error);
+  if(done>=total&&!gridReady){gridReady=true;clearTimeout(raceLoadingTimer);finishRaceLoading();}
+ };
+ circuitVisuals=createCircuitVehicles(pc,app,track,circuitRace,selectedVehicle.modelKind,onGridAsset);
+ raceLoadingTimer=setTimeout(()=>{
+  if(!gridReady){gridReady=true;raceLoadingMessage.textContent="FINALISING GRID…";finishRaceLoading();}
+ },18000);
  createRaceDamageEffects();raceProcessedEvents.clear();
  raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");
  circuitNameLabel.textContent=track.name.toUpperCase();
  circuitRaceHudClock=0;
  raceHud.classList.add("visible");
  raceResultPanel.classList.add("hidden");
- raceActive=true;
+ raceActive=false;
  hideGarage();
 }
 function renderCircuitRaceHud(){
