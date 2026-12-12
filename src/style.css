@@ -1091,3 +1091,120 @@ footer span{color:#6650b8}
  .intro-colour-field i,.intro-particles,.intro-emblem,.intro-emblem:before,.intro-emblem:after,.intro-scene:before{animation:none!important}
  .intro-brand-lockup,.kx-main-menu{animation:none!important}
 }
+
+
+/* MAJOR 1 — KENNIX game-opening identity reveal (mobile-first). */
+.opening-scene{
+ isolation:isolate!important;
+ display:grid!important;
+ place-items:center!important;
+ overflow:hidden!important;
+ padding:clamp(18px,4vw,48px)!important;
+ background:
+  radial-gradient(ellipse at 18% 22%,rgba(35,213,224,.34),transparent 34%),
+  radial-gradient(ellipse at 82% 24%,rgba(151,75,255,.38),transparent 37%),
+  radial-gradient(ellipse at 52% 88%,rgba(255,83,143,.25),transparent 38%),
+  linear-gradient(135deg,#071426 0%,#10183b 46%,#090d20 100%)!important;
+}
+.opening-scene:before{
+ content:""!important;position:absolute!important;inset:-30%!important;z-index:-2!important;
+ opacity:.72!important;transform:none!important;animation:intro-colour-drift 13s ease-in-out infinite alternate!important;
+ background:
+  radial-gradient(ellipse at 25% 35%,rgba(0,224,255,.25),transparent 25%),
+  radial-gradient(ellipse at 70% 30%,rgba(183,74,255,.28),transparent 27%),
+  radial-gradient(ellipse at 58% 72%,rgba(255,71,142,.2),transparent 29%)!important;
+}
+.opening-scene:after{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at center,transparent 24%,rgba(1,5,16,.58) 100%);
+}
+.intro-colour-field{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.intro-colour-field i{
+ position:absolute;display:block;width:min(54vw,620px);aspect-ratio:1;border-radius:50%;
+ filter:blur(2px);opacity:.46;mix-blend-mode:screen;
+ border:1px solid rgba(255,255,255,.14);
+ box-shadow:inset 0 0 90px rgba(255,255,255,.04),0 0 100px rgba(82,170,255,.12);
+}
+.intro-colour-field i:nth-child(1){left:-20%;top:-35%;background:radial-gradient(circle at 65% 65%,rgba(0,223,255,.32),rgba(20,86,210,.06) 52%,transparent 70%);animation:intro-orbit-a 17s ease-in-out infinite alternate}
+.intro-colour-field i:nth-child(2){right:-22%;top:-28%;background:radial-gradient(circle at 35% 60%,rgba(181,83,255,.36),rgba(95,48,190,.05) 55%,transparent 72%);animation:intro-orbit-b 19s ease-in-out infinite alternate}
+.intro-colour-field i:nth-child(3){left:30%;bottom:-62%;background:radial-gradient(circle at 50% 35%,rgba(255,76,153,.3),rgba(157,48,190,.04) 58%,transparent 72%);animation:intro-orbit-a 21s ease-in-out infinite alternate-reverse}
+.intro-colour-field b{
+ position:absolute;left:50%;top:50%;width:min(78vw,760px);aspect-ratio:1;
+ transform:translate(-50%,-50%);border:1px solid rgba(181,211,255,.13);border-radius:50%;
+ box-shadow:0 0 0 34px rgba(181,211,255,.025),0 0 0 68px rgba(181,211,255,.018),0 0 80px rgba(81,172,255,.09);
+ animation:intro-ring-breathe 6s ease-in-out infinite;
+}
+.intro-particles{position:absolute;inset:0;pointer-events:none;opacity:.55;
+ background-image:radial-gradient(2px 2px at 12% 24%,#d8faff 60%,transparent),radial-gradient(1.5px 1.5px at 77% 18%,#fff 60%,transparent),radial-gradient(2px 2px at 86% 72%,#f5dfff 60%,transparent),radial-gradient(1px 1px at 22% 81%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 61% 9%,#b9eaff 60%,transparent),radial-gradient(1px 1px at 43% 76%,#fff 60%,transparent);
+ background-size:100% 100%;animation:intro-particle-float 8s ease-in-out infinite alternate;
+}
+.intro-brand-lockup{position:relative;z-index:3;display:grid;justify-items:center;gap:0;width:min(90vw,620px);padding:24px 12px;animation:intro-lockup-arrive 1.2s cubic-bezier(.2,.8,.2,1) both}
+.intro-emblem{
+ position:relative;display:grid;place-items:center;width:clamp(86px,15vw,132px);aspect-ratio:1;
+ margin-bottom:20px;border-radius:29%;transform:rotate(-8deg);
+ border:1px solid rgba(218,237,255,.6);
+ background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.025));
+ box-shadow:0 0 0 7px rgba(255,255,255,.035),0 0 55px rgba(72,197,255,.24),inset 0 1px rgba(255,255,255,.35);
+ backdrop-filter:blur(12px);
+}
+.intro-emblem span{font:900 clamp(54px,10vw,82px)/1 system-ui;color:#fff;letter-spacing:-.12em;transform:rotate(8deg);text-shadow:0 4px 28px rgba(76,199,255,.55)}
+.intro-emblem i{position:absolute;inset:-9px;border:1px solid rgba(167,126,255,.45);border-radius:32%;transform:rotate(28deg);animation:intro-emblem-spin 16s linear infinite}
+.intro-wordmark{font:900 clamp(36px,9vw,76px)/.95 system-ui;letter-spacing:.2em;padding-left:.2em;color:#fff;text-shadow:0 5px 32px rgba(94,196,255,.38)}
+.intro-game-title{margin-top:12px;font:800 clamp(10px,2vw,14px)/1.4 system-ui;letter-spacing:.62em;padding-left:.62em;color:#bfeeff}
+.intro-brand-line{width:clamp(90px,18vw,150px);height:1px;margin:22px 0 14px;background:linear-gradient(90deg,transparent,#83e9ff,#c6a2ff,transparent);box-shadow:0 0 15px #79dfff}
+.intro-brand-lockup p{margin:0;color:#dbeaff;font:700 9px system-ui;letter-spacing:.36em;padding-left:.36em}
+.opening-cinematic-copy{
+ bottom:15%!important;left:12px;right:12px;
+ color:#fff!important;font:800 clamp(9px,1.8vw,13px)/1.5 system-ui!important;
+ letter-spacing:.3em!important;text-shadow:0 2px 20px #000;
+}
+.opening-scene.opening-title-hold .opening-cinematic-copy{
+ bottom:15%!important;font-size:clamp(10px,2vw,15px)!important;letter-spacing:.32em!important;
+}
+.opening-bottomline{
+ left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));
+ bottom:max(16px,env(safe-area-inset-bottom));color:rgba(228,239,255,.62);
+}
+.opening-audio-unlock,.opening-skip{
+ bottom:max(48px,calc(env(safe-area-inset-bottom) + 38px))!important;
+ border-color:rgba(173,218,255,.38)!important;border-radius:999px!important;
+ background:rgba(6,14,34,.62)!important;color:#e6f5ff!important;
+ backdrop-filter:blur(14px);transition:background .2s,border-color .2s,transform .2s;
+}
+.opening-audio-unlock{left:max(16px,env(safe-area-inset-left))!important}
+.opening-skip{right:max(16px,env(safe-area-inset-right))!important}
+.opening-audio-unlock:active,.opening-skip:active{transform:scale(.97)}
+.opening-audio-unlock.audio-enabled{border-color:rgba(109,238,205,.65)!important;color:#a8ffe5!important}
+.opening-scene.opening-hidden{transition:opacity .85s cubic-bezier(.2,.7,.2,1),visibility .85s!important}
+.opening-scene.beat-change .intro-brand-lockup{animation:intro-lockup-beat .7s ease both}
+@keyframes intro-colour-drift{from{transform:translate3d(-2%,1%,0) scale(1)}to{transform:translate3d(3%,-2%,0) scale(1.12)}}
+@keyframes intro-orbit-a{from{transform:translate3d(-2%,0,0) scale(.94)}to{transform:translate3d(8%,7%,0) scale(1.08)}}
+@keyframes intro-orbit-b{from{transform:translate3d(3%,-1%,0) scale(1.02)}to{transform:translate3d(-8%,8%,0) scale(.92)}}
+@keyframes intro-ring-breathe{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.96)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}}
+@keyframes intro-particle-float{from{transform:translateY(0);opacity:.35}to{transform:translateY(-12px);opacity:.72}}
+@keyframes intro-emblem-spin{to{transform:rotate(388deg)}}
+@keyframes intro-lockup-arrive{from{opacity:0;transform:translateY(24px) scale(.96);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes intro-lockup-beat{from{transform:scale(.97);filter:brightness(.8)}to{transform:scale(1);filter:brightness(1)}}
+@media(max-width:600px){
+ .intro-brand-lockup{padding:12px 6px;margin-top:-3vh}
+ .intro-emblem{margin-bottom:16px}
+ .intro-game-title{letter-spacing:.42em;padding-left:.42em}
+ .intro-brand-lockup p{font-size:8px;letter-spacing:.23em;padding-left:.23em}
+ .opening-cinematic-copy{bottom:16%!important;font-size:8px!important;letter-spacing:.2em!important}
+ .opening-bottomline{font-size:6px;letter-spacing:.1em}
+ .opening-audio-unlock,.opening-skip{bottom:max(48px,calc(env(safe-area-inset-bottom) + 38px))!important;padding:9px 12px!important;font-size:7px!important;letter-spacing:.1em!important}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .intro-brand-lockup{transform:scale(.68);padding:0;margin-top:-5vh}
+ .intro-emblem{width:66px;margin-bottom:7px}
+ .intro-emblem span{font-size:43px}
+ .intro-game-title{margin-top:5px}
+ .intro-brand-line{margin:9px 0 7px}
+ .opening-cinematic-copy{bottom:13%!important}
+ .opening-audio-unlock,.opening-skip{bottom:12px!important}
+ .opening-bottomline{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .intro-colour-field i,.intro-colour-field b,.intro-particles,.intro-emblem i{animation:none!important}
+ .intro-brand-lockup,.opening-scene.beat-change .intro-brand-lockup{animation:none!important}
+}
