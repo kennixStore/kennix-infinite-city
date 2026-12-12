@@ -3235,7 +3235,7 @@ gameOverlay.querySelector(".panel-actions").appendChild(raceMenuReturn);
 raceMenuReturn.addEventListener("click",()=>{gameOverlay.classList.remove("race-setup-mode");raceSetup.hidden=true;raceMenuReturn.hidden=true;clearCircuitRace();showMainMenu();renderGameModeHub()});
 const raceHud=document.createElement("section");
 raceHud.className="circuit-race-hud";
-raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</strong><span id="circuit-clock">00:00.0</span></div><div class="race-hud-countdown" id="circuit-countdown">3</div><div class="race-damage-warning" id="race-damage-warning" aria-live="assertive"></div><div class="race-hud-bottom"><span id="circuit-position">P1 / 6</span><span id="circuit-lap">LAP 1 / 3</span><span id="circuit-speed">000 KM/H</span></div><div class="race-hud-progress"><i id="circuit-progress-fill"></i></div><div class="race-hud-callout" id="circuit-callout" aria-live="polite"></div><div class="race-hud-standings" id="circuit-standings"></div>';
+raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</strong><span id="circuit-clock">00:00.0</span></div><div class="race-hud-countdown" id="circuit-countdown">3</div><div class="race-damage-warning" id="race-damage-warning" aria-live="assertive"></div><div class="race-hud-bottom"><span id="circuit-position">P1 / 6</span><span id="circuit-lap">LAP 1 / 3</span><span id="circuit-speed">000 KM/H</span></div><div class="race-hud-progress"><i id="circuit-progress-fill"></i></div><div class="race-hud-callout" id="circuit-callout" aria-live="polite"></div><div class="race-start-grid" id="circuit-start-grid" aria-label="Starting grid"></div><div class="race-hud-standings" id="circuit-standings"></div>';
 document.querySelector("#game-stage").appendChild(raceHud);
 const raceResultPanel=document.createElement("section");
 raceResultPanel.className="game-overlay hidden";
@@ -3315,6 +3315,8 @@ const circuitSpeedLabel=raceHud.querySelector("#circuit-speed");
 const circuitStandingsLabel=raceHud.querySelector("#circuit-standings");
 const circuitProgressFill=raceHud.querySelector("#circuit-progress-fill");
 const circuitCalloutLabel=raceHud.querySelector("#circuit-callout");
+const circuitGridLabel=raceHud.querySelector("#circuit-start-grid");
+let circuitLastCountdownTick=-1,circuitStartCuePlayed=false;
 
 const raceLoadingScreen=document.createElement("section");
 raceLoadingScreen.className="race-loading-screen";
@@ -3417,7 +3419,7 @@ function startCircuitRace(mode=selectedCircuitMode){
  createRaceDamageEffects();raceProcessedEvents.clear();
  raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");
  circuitNameLabel.textContent=track.name.toUpperCase();
- circuitRaceHudClock=0;
+ circuitRaceHudClock=0;circuitLastCountdownTick=-1;circuitStartCuePlayed=false;
  raceHud.classList.add("visible");
  raceResultPanel.classList.add("hidden");
  raceActive=false;
@@ -3445,6 +3447,19 @@ function renderCircuitRaceHud(){
  if(player)circuitPreviousPosition=player.position;
  if(performance.now()>circuitCalloutUntil)circuitCalloutLabel.textContent="";
  circuitStandingsLabel.innerHTML=snapshot.standings.map(car=>'<span class="'+(car.id==="player"?"is-player":"")+'">'+car.position+". "+car.name+'</span>').join("");
+ const gridOrder=[...circuitRace.cars].sort((a,b)=>a.gridSlot-b.gridSlot);
+ circuitGridLabel.innerHTML=gridOrder.map(car=>'<span class="'+(car.isPlayer?'is-player':'')+'"><b> P'+car.gridSlot+'</b> '+car.name+'</span>').join('');
+ circuitGridLabel.classList.toggle("grid-active",snapshot.phase==="grid");
+ if(snapshot.phase==="grid"){
+  const tick=Math.max(1,Math.ceil(snapshot.countdown));
+  if(tick!==circuitLastCountdownTick){
+   circuitLastCountdownTick=tick;
+   if(audioEnabled&&audioContext)playAudioCue(tick===1?760:520,.22,"square",.1);
+  }
+ }else if(snapshot.phase==="racing"&&!circuitStartCuePlayed){
+  circuitStartCuePlayed=true;
+  if(audioEnabled&&audioContext)playAudioCue(980,.28,"triangle",.22);
+ }
  if(snapshot.phase==="finished"||snapshot.phase==="destroyed"){
   raceActive=false;
   const destroyed=snapshot.phase==="destroyed";
@@ -4601,7 +4616,7 @@ app.on("update", dt => {
       if(audioEnabled&&audioContext&&engineOscillator){
         const playerCar=circuitRace.cars.find(item=>item.isPlayer);
         const speedRatio=Math.min(1,(playerCar?.speed||0)/58);
-        engineOscillator.frequency.setTargetAtTime(52+speedRatio*118+(throttle?18:0),audioContext.currentTime,.055);
+        engineOscillator.frequency.setTargetAtTime(52+speedRatio*118+(circuitRace.phase==="grid"?22+Math.sin(circuitRace.elapsed*12)*18:(throttle?18:0)),audioContext.currentTime,.055);
         engineFilter.frequency.setTargetAtTime(260+speedRatio*1250,audioContext.currentTime,.08);
         engineGain.gain.setTargetAtTime(raceActive?.045+speedRatio*.11:0,audioContext.currentTime,.09);
         if(circuitRace.events.slice(previousEventCount).some(event=>event.type==="collision"))playAudioCue(105,.22,"triangle",.065);
@@ -4619,7 +4634,14 @@ app.on("update", dt => {
         const playerVisual=circuitVisuals?.vehicles.find(item=>item.car.isPlayer)?.visual;
         const steeringAnchor=playerVisual?.steeringWheel?.getPosition?.()||null;
         const speedRatio=Math.min(1,Math.abs(playerCar.speed||0)/58);
-        updateDrivingCamera({x:playerCar.x,y:.04,z:playerCar.z},playerCar.heading,1,speedRatio,dt,steeringAnchor);
+        if(circuitRace.phase==="grid"){
+         const sweep=Math.sin(circuitRace.elapsed*1.15)*2.1;
+         const distance=13-circuitRace.elapsed*.8;
+         camera.setPosition(playerCar.x-Math.sin(playerCar.heading)*distance+Math.cos(playerCar.heading)*sweep,5.1+Math.sin(circuitRace.elapsed*1.7)*.35,playerCar.z-Math.cos(playerCar.heading)*distance-Math.sin(playerCar.heading)*sweep);
+         camera.lookAt(playerCar.x,1.05,playerCar.z);
+        }else{
+         updateDrivingCamera({x:playerCar.x,y:.04,z:playerCar.z},playerCar.heading,1,speedRatio,dt,steeringAnchor);
+        }
       }
       circuitRaceHudClock+=dt;
       if(circuitRaceHudClock>.08){circuitRaceHudClock=0;renderCircuitRaceHud()}
