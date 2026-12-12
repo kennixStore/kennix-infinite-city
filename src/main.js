@@ -2134,7 +2134,7 @@ let selectedVehicle=vehicleCatalog.find(v=>v.id===savedGarage.vehicle&&v.owned)|
 let selectedPaint=Array.isArray(savedGarage.paint)?savedGarage.paint:selectedVehicle.paint;
 // Migrate the original near-black starter paint to the new pearl-white default.
 if(selectedVehicle.id==="sport"&&selectedPaint.length===3&&selectedPaint[0]<.08&&selectedPaint[1]<.12&&selectedPaint[2]<.18){selectedPaint=[.92,.93,.95];}
-let cameraMode=["chase","far","bonnet","cockpit"].includes(localStorage.getItem("kxic-camera"))?localStorage.getItem("kxic-camera"):"chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);
+let cameraMode=["chase","far","bonnet","cockpit"].includes(localStorage.getItem("kxic-camera"))?localStorage.getItem("kxic-camera"):"chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);let activeCityMode="freeroam";let selectedCircuitMode="circuit";
 const garagePaints=[{name:"Pearl White",rgb:[.92,.93,.95]},{name:"Midnight",rgb:[.035,.07,.12]},{name:"Crimson",rgb:[.52,.045,.035]},{name:"Ocean",rgb:[.035,.22,.42]},{name:"Silver",rgb:[.48,.5,.52]},{name:"Gold",rgb:[.55,.34,.08]}];
 const garageRims=[{id:"silver",name:"Machined Silver",rgb:[.48,.52,.56]},{id:"black",name:"Satin Black",rgb:[.055,.065,.075]},{id:"gold",name:"Champagne Gold",rgb:[.58,.39,.16]}];
 let selectedRim=garageRims.some(item=>item.id===savedGarage.rim)?savedGarage.rim:"silver";
@@ -3057,14 +3057,16 @@ function showGarage(title="INFINITE CITY",copy="Choose your ride, then enter the
  if(title==="CITY GARAGE")enterGarageShowroom();else exitGarageShowroom();
  refreshGarage();
 }
-function showRaceSetup(){
- showGarage("RACE SETUP","Choose a circuit and race length. Your grid has six cars: you versus five AI drivers.");
+function showRaceSetup(mode="circuit"){
+ selectedCircuitMode=mode;
+ showGarage(mode==="time-trial"?"TIME TRIAL SETUP":"CIRCUIT RACE SETUP",mode==="time-trial"?"Choose a circuit and lap count. You will race the clock alone, with no AI opponents.":"Choose a circuit and race length. Your grid has six cars: you versus five AI drivers.");
  gameOverlay.classList.add("race-setup-mode");
  raceSetup.hidden=false;raceMenuReturn.hidden=false;
  gameOverlay.querySelector("#start-drive").hidden=true;
  gameOverlay.querySelector("#repair-car").hidden=true;
  gameOverlay.querySelector("#start-race").textContent="START RACE";
- panelNote.textContent="Choose your circuit and laps, then press START RACE. The race begins with a countdown.";
+ gameOverlay.querySelector("#start-race").textContent=mode==="time-trial"?"START TIME TRIAL":"START CIRCUIT RACE";
+ panelNote.textContent=mode==="time-trial"?"Solo lap timing. Set your pace, chase your best time and improve each lap.":"Choose your circuit and laps, then press START RACE. Five AI drivers will join your grid.";
 }
 function hideGarage(){exitGarageShowroom();gameOverlay.classList.add("hidden");gamePaused=false}
 
@@ -3168,7 +3170,8 @@ function clearCircuitRace(){
  raceExplosion=null;raceSmokePuffs=[];raceFirePuffs=[];
  raceActive=false;
 }
-function startCircuitRace(){
+function startCircuitRace(mode=selectedCircuitMode){
+ selectedCircuitMode=mode;activeCityMode=mode;
  const definition=DEFAULT_CIRCUITS.find(item=>item.id===raceSetup.querySelector("#circuit-choice").value)||DEFAULT_CIRCUITS[0];
  const track=buildCircuit(definition,6);
  const laps=Number(raceSetup.querySelector("#circuit-laps").value)||3;
@@ -3177,7 +3180,7 @@ function startCircuitRace(){
  circuitSceneHidden=[...app.root.children].filter(entity=>entity!==camera);
  circuitSceneHidden.forEach(entity=>entity.enabled=false);
  circuitScene=createCircuitVisuals(pc,app,track);
- circuitRace=createRace({track,laps,playerName:"YOU",aiCount:5});
+ circuitRace=createRace({track,laps,playerName:"YOU",aiCount:mode==="time-trial"?0:5});
  circuitVisuals=createCircuitVehicles(pc,app,track,circuitRace);
  createRaceDamageEffects();raceProcessedEvents.clear();
  raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");
@@ -3197,7 +3200,7 @@ function renderCircuitRaceHud(){
  const minutes=Math.floor(elapsed/60),seconds=(elapsed%60).toFixed(1).padStart(4,"0");
  circuitClockLabel.textContent=String(minutes).padStart(2,"0")+":"+seconds;
  circuitCountdownLabel.textContent=snapshot.phase==="grid"?String(snapshot.countdown):snapshot.phase==="racing"?(snapshot.elapsed<.9?"GO!":""):"FINISH";
- circuitPositionLabel.textContent="P"+(player?.position||6)+" / 6";
+ circuitPositionLabel.textContent=selectedCircuitMode==="time-trial"?"SOLO TIME TRIAL":"P"+(player?.position||6)+" / 6";
  circuitLapLabel.textContent="LAP "+Math.min(snapshot.lapLimit,(player?.lap||1))+" / "+snapshot.lapLimit;
  circuitSpeedLabel.textContent=(player?.speedKph||0)+" KM/H";
  const totalRaceDistance=circuitRace.track.length*circuitRace.laps;
@@ -3214,9 +3217,9 @@ function renderCircuitRaceHud(){
   raceActive=false;
   const destroyed=snapshot.phase==="destroyed";
   const resultRows=snapshot.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result":"")+'"><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":(result.carId==="player"&&destroyed?"DNF":"—"))+'</span></p>').join("");
-  const profileReward=recordCircuitProfileResult(snapshot,destroyed);
+  const profileReward=recordCircuitProfileResult(snapshot,destroyed,selectedCircuitMode);
   const playerResult=snapshot.results.find(result=>result.carId==="player");
-  raceResultPanel.querySelector("h1").textContent=destroyed?"VEHICLE DESTROYED":"CIRCUIT RESULTS";
+  raceResultPanel.querySelector("h1").textContent=destroyed?"VEHICLE DESTROYED":selectedCircuitMode==="time-trial"?"TIME TRIAL RESULTS":"CIRCUIT RESULTS";
   raceResultPanel.querySelector("#circuit-results").innerHTML=(destroyed?'<div class="race-result-summary race-destroyed-summary">YOUR CAR WAS DESTROYED • RACE OVER</div>':'<div class="race-result-summary">YOU FINISHED '+(playerResult?"P"+playerResult.position:"—")+'</div>')+ '<div class="race-result-summary">+'+profileReward.reward+' XP • PROFILE UPDATED</div>'+resultRows;
   raceResultPanel.classList.remove("hidden");
   circuitCountdownLabel.textContent="FINISHED";
@@ -3771,7 +3774,7 @@ function setMissionMarker(x,z){
  missionMarker.setPosition(x,.1,z);
 }
 function startStoryMission(index){
- missionIndex=index;missionElapsed=0;missionComplete=false;retryMissionButton.hidden=true;missionEscapeTimer=0;policeCloseTimer=0;policeLostTimer=0;policeSpeed=0;
+ activeCityMode="story";missionIndex=index;missionElapsed=0;missionComplete=false;retryMissionButton.hidden=true;missionEscapeTimer=0;policeCloseTimer=0;policeLostTimer=0;policeSpeed=0;
  const mission=storyMissions[index];wantedLevel=mission.wanted;
  setMissionMarker(mission.target[0],mission.target[1]);
  missionStatusLabel.textContent=mission.goal;
@@ -3857,7 +3860,7 @@ const playerProfileStore=(()=>{
  const idKey="kxic-player-id";
  let id=localStorage.getItem(idKey);
  if(!id){id="KX-"+Math.random().toString(36).slice(2,6).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase();try{localStorage.setItem(idKey,id)}catch{}}
- let stats={races:0,wins:0,podiums:0,losses:0,bestCircuit:0,sprintRaces:0,sprintWins:0,storyMissions:0};
+ let stats={races:0,wins:0,podiums:0,losses:0,bestCircuit:0,sprintRaces:0,sprintWins:0,storyMissions:0,timeTrials:0,bestTimeTrial:0};
  try{stats={...stats,...JSON.parse(localStorage.getItem("kxic-player-stats")||"{}")}}catch{}
  let achievements=[];try{achievements=JSON.parse(localStorage.getItem("kxic-achievements")||"[]")}catch{}
  return {id,name:localStorage.getItem("kxic-player-name")||"Street Racer",avatar:localStorage.getItem("kxic-player-avatar")||"ace",favouriteVehicle:localStorage.getItem("kxic-favourite-vehicle")||"",stats,achievements};
@@ -3882,25 +3885,31 @@ function refreshPlayerAchievements(){
   ["story-driver","STORY DRIVER","Complete a story mission",st.storyMissions>=1],
   ["five-victories","FIVE VICTORIES","Win five races",st.wins>=5],
   ["level-ten","ELITE DRIVER","Reach player level 10",playerLevel>=10],
-  ["distance-50","LONG HAUL","Drive 50 kilometres",drivenDistance>=50000]
+  ["distance-50","LONG HAUL","Drive 50 kilometres",drivenDistance>=50000],
+  ["time-trialist","AGAINST THE CLOCK","Complete a solo time trial",st.timeTrials>=1]
  ];
  const unlocked=checks.filter(item=>item[3]).map(item=>item[0]);
  playerProfileStore.achievements=[...new Set([...playerProfileStore.achievements,...unlocked])];
  persistPlayerProfile();
  return checks.map(item=>({id:item[0],title:item[1],description:item[2],unlocked:playerProfileStore.achievements.includes(item[0])}));
 }
-function recordCircuitProfileResult(snapshot,destroyed){
+function recordCircuitProfileResult(snapshot,destroyed,mode="circuit"){
  if(profileRecordedCircuit)return {reward:0};
  profileRecordedCircuit=true;
  const st=playerProfileStore.stats;
- st.races=(st.races||0)+1;
  const result=snapshot.results.find(item=>item.carId==="player");
- const place=result?.position||snapshot.standings.find(item=>item.id==="player")?.position||6;
- if(!destroyed&&place===1)st.wins=(st.wins||0)+1;
- if(!destroyed&&place<=3)st.podiums=(st.podiums||0)+1;
- if(destroyed||place>1)st.losses=(st.losses||0)+1;
- if(!destroyed&&result?.finishTime&&(!st.bestCircuit||result.finishTime<st.bestCircuit))st.bestCircuit=result.finishTime;
- const reward=destroyed?75:(place===1?400:place<=3?250:150);
+ const place=result?.position||snapshot.standings.find(item=>item.id==="player")?.position||1;
+ if(mode==="time-trial"){
+  st.timeTrials=(st.timeTrials||0)+1;
+  if(!destroyed&&result?.finishTime&&(!st.bestTimeTrial||result.finishTime<st.bestTimeTrial))st.bestTimeTrial=result.finishTime;
+ }else{
+  st.races=(st.races||0)+1;
+  if(!destroyed&&place===1)st.wins=(st.wins||0)+1;
+  if(!destroyed&&place<=3)st.podiums=(st.podiums||0)+1;
+  if(destroyed||place>1)st.losses=(st.losses||0)+1;
+  if(!destroyed&&result?.finishTime&&(!st.bestCircuit||result.finishTime<st.bestCircuit))st.bestCircuit=result.finishTime;
+ }
+ const reward=destroyed?75:mode==="time-trial"?250:(place===1?400:place<=3?250:150);
  playerXP+=reward;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);
  try{localStorage.setItem("kxic-xp",String(playerXP))}catch{}
  persistPlayerProfile();updateVehicleUnlocks();refreshPlayerAchievements();
@@ -3924,7 +3933,7 @@ function renderPlayerProfile(){
  '<div class="profile-level"><div><strong>LEVEL '+playerLevel+'</strong><span>'+playerXP.toLocaleString()+' / '+next.toLocaleString()+' XP</span></div><i><b style="width:'+progress.toFixed(1)+'%"></b></i><small>'+(next-playerXP).toLocaleString()+' XP TO NEXT LEVEL</small></div>'+
  '<div class="profile-stat-grid"><div><strong>'+(st.races||0)+'</strong><small>RACES</small></div><div><strong>'+(st.wins||0)+'</strong><small>WINS</small></div><div><strong>'+(st.podiums||0)+'</strong><small>PODIUMS</small></div><div><strong>'+(st.losses||0)+'</strong><small>LOSSES</small></div><div><strong>'+(drivenDistance/1000).toFixed(1)+' km</strong><small>DISTANCE</small></div><div><strong>'+best+'</strong><small>BEST CIRCUIT</small></div></div>'+
  '<div class="profile-favourite"><span>FAVOURITE RIDE</span><strong>'+profileEscape(favourite.name||favourite.id)+'</strong><small>'+vehicleCatalog.filter(v=>v.owned).length+' VEHICLES OWNED</small><button data-profile-favourite>SET CURRENT CAR AS FAVOURITE</button></div>'+
- '<div class="profile-mode-records"><div><strong>'+(st.sprintRaces||0)+'</strong><small>STREET SPRINTS</small></div><div><strong>'+(st.sprintWins||0)+'</strong><small>SPRINT WINS</small></div><div><strong>'+(st.storyMissions||0)+'</strong><small>STORY MISSIONS</small></div></div>'+
+ '<div class="profile-mode-records"><div><strong>'+(st.sprintRaces||0)+'</strong><small>STREET SPRINTS</small></div><div><strong>'+(st.sprintWins||0)+'</strong><small>SPRINT WINS</small></div><div><strong>'+(st.storyMissions||0)+'</strong><small>STORY MISSIONS</small></div><div><strong>'+(st.timeTrials||0)+'</strong><small>TIME TRIALS</small></div><div><strong>'+(st.bestTimeTrial?st.bestTimeTrial.toFixed(2)+"s":"—")+'</strong><small>BEST TIME TRIAL</small></div></div>'+
  '<div class="profile-achievements-heading"><strong>ACHIEVEMENTS</strong><span>'+playerProfileStore.achievements.length+' / '+achievements.length+' UNLOCKED</span></div>'+
  '<div class="profile-achievements-list">'+achievementRows+'</div><button class="profile-back" data-menu="back">BACK TO MAIN MENU</button></section>';
  mainMenu.querySelector("#kx-menu-caption").textContent="PLAYER ID • "+playerProfileStore.id;
@@ -3933,15 +3942,36 @@ function renderPlayerProfile(){
 
 function renderGameModeHub(){
  mainMenu.classList.remove("profile-view");
- mainMenu.querySelector("#kx-menu-caption").textContent="SELECT YOUR DRIVING EXPERIENCE";
+ mainMenu.querySelector("#kx-menu-caption").textContent="CHOOSE A MODE • YOUR CITY AWAITS";
  mainMenu.querySelector("#kx-menu-actions").innerHTML=
  '<section class="kx-mode-hub">'+
- '<button data-mode="circuit" class="kx-mode-card mode-available"><span class="mode-state">AVAILABLE</span><strong>CIRCUIT RACING</strong><small>Race five AI drivers across dedicated circuits. Choose your track and lap count.</small><b>ENTER CIRCUIT ›</b></button>'+
- '<button data-mode="story" class="kx-mode-card mode-available"><span class="mode-state">AVAILABLE</span><strong>STORY CAMPAIGN</strong><small>Take on city missions, pursuits and driving objectives.</small><b>CONTINUE CAMPAIGN ›</b></button>'+
- '<button data-mode="freeroam" class="kx-mode-card mode-available"><span class="mode-state">AVAILABLE</span><strong>FREE ROAM</strong><small>Explore the open city and drive at your own pace.</small><b>ENTER CITY ›</b></button>'+
- '<button data-mode="online" class="kx-mode-card mode-online"><span class="mode-state">ONLINE</span><strong>ONLINE CITY</strong><small>Open the driver account and online room features.</small><b>CONNECT ›</b></button>'+
- '<div class="kx-mode-coming"><strong>MORE RACE MODES IN DEVELOPMENT</strong><span>TIME TRIAL • DRIFT • DRAG • CHAMPIONSHIP • MULTIPLAYER MATCHMAKING</span></div>'+
+ '<button data-mode="quick" class="kx-mode-card mode-available"><span class="mode-state">PLAY NOW</span><strong>QUICK RACE</strong><small>Jump straight into a three-lap race against five AI drivers.</small><b>START QUICK RACE ›</b></button>'+
+ '<button data-mode="circuit" class="kx-mode-card mode-available"><span class="mode-state">5 AI DRIVERS</span><strong>CIRCUIT RACING</strong><small>Choose your circuit and race distance. Compete against five AI drivers.</small><b>RACE SETUP ›</b></button>'+
+ '<button data-mode="time-trial" class="kx-mode-card mode-available"><span class="mode-state">SOLO</span><strong>TIME TRIAL</strong><small>Race the clock alone. Set a lap time and beat your personal best.</small><b>SET A LAP TIME ›</b></button>'+
+ '<button data-mode="sprint" class="kx-mode-card mode-available"><span class="mode-state">CITY RACE</span><strong>STREET SPRINT</strong><small>Race through six city checkpoints against two AI street drivers.</small><b>START SPRINT ›</b></button>'+
+ '<button data-mode="story" class="kx-mode-card mode-available"><span class="mode-state">CAMPAIGN</span><strong>STORY CAMPAIGN</strong><small>Choose unlocked missions, outrun police and complete city objectives.</small><b>ENTER CAMPAIGN ›</b></button>'+
+ '<button data-mode="freeroam" class="kx-mode-card mode-available"><span class="mode-state">OPEN WORLD</span><strong>FREE ROAM</strong><small>Explore the city without a race or mission objective.</small><b>ENTER CITY ›</b></button>'+
+ '<button data-mode="practice" class="kx-mode-card mode-available"><span class="mode-state">DRIVER TRAINING</span><strong>PRACTICE</strong><small>Train your steering, braking and control in the open city.</small><b>START PRACTICE ›</b></button>'+
+ '<button data-mode="online" class="kx-mode-card mode-online"><span class="mode-state">ONLINE</span><strong>ONLINE ROOMS</strong><small>Sign in to meet other drivers in a shared city room.</small><b>CONNECT ONLINE ›</b></button>'+
+ '<div class="kx-mode-coming"><strong>MORE MOTORSPORT MODES IN DEVELOPMENT</strong><span>DRIFT EVENTS • DRAG RACING • CHAMPIONSHIPS • SEASONAL EVENTS</span></div>'+
  '<button class="profile-back" data-mode="back">BACK TO MAIN MENU</button></section>';
+}
+async function startStreetSprint(){
+ activeCityMode="sprint";
+ await requestLandscapeMode();
+ raceActive=false;raceGates.forEach(gate=>gate.enabled=false);
+ car.setPosition(0,.18,19);car.setEulerAngles(0,0,0);
+ heading=0;speed=0;lateralSpeed=0;steeringAngle=0;handbrakeActive=false;
+ raceCheckpoint=0;raceStart=0;raceCountdownEnd=performance.now()+4000;
+ resetRaceOpponents();raceGates[0].enabled=true;
+ raceActive=true;raceStatusLabel.textContent="STREET SPRINT • GET READY";
+ hideGarage();
+}
+function renderStoryCampaignHub(){
+ const progress=Math.max(0,Number(localStorage.getItem("kxic-story-progress")||0));
+ mainMenu.classList.remove("profile-view");
+ mainMenu.querySelector("#kx-menu-caption").textContent="STORY CAMPAIGN • "+Math.min(progress,storyMissions.length)+" / "+storyMissions.length+" COMPLETED";
+ mainMenu.querySelector("#kx-menu-actions").innerHTML='<section class="kx-mode-hub story-mode-hub">'+storyMissions.map((mission,index)=>{const unlocked=index<=progress;const completed=index<progress;return '<button data-story-mission="'+index+'" class="kx-mode-card '+(unlocked?"mode-available":"mode-locked")+'" '+(unlocked?"":"disabled")+'><span class="mode-state">'+(completed?"COMPLETED":unlocked?"UNLOCKED":"LOCKED")+'</span><strong>'+mission.title+'</strong><small>'+mission.brief+'</small><b>'+(completed?"REPLAY MISSION":unlocked?"START MISSION":"COMPLETE PREVIOUS MISSION FIRST")+'</b></button>'}).join("")+'<button class="profile-back" data-mode="back">BACK TO GAME MODES</button></section>';
 }
 function showMainMenu(){
   exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
@@ -3956,13 +3986,17 @@ mainMenu.addEventListener("click",event=>{
   const modeButton=event.target.closest("[data-mode]");
   if(modeButton){
    const mode=modeButton.dataset.mode;
-   if(mode==="circuit"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");showRaceSetup();return}
-   if(mode==="freeroam"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");gameOverlay.querySelector("#start-drive").click();return}
-   if(mode==="story"){const saved=Number(localStorage.getItem("kxic-story-progress")||0);const next=Math.min(saved,storyMissions.length-1);mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");startStoryMission(next);return}
+   if(mode==="circuit"||mode==="time-trial"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");showRaceSetup(mode);return}
+   if(mode==="quick"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");raceSetup.querySelector("#circuit-choice").value=DEFAULT_CIRCUITS[0].id;raceSetup.querySelector("#circuit-laps").value="3";requestLandscapeMode().then(()=>startCircuitRace("circuit"));return}
+   if(mode==="sprint"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");startStreetSprint();return}
+   if(mode==="freeroam"||mode==="practice"){activeCityMode=mode;mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");gameOverlay.querySelector("#start-drive").click();return}
+   if(mode==="story"){renderStoryCampaignHub();return}
    if(mode==="online"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");onlinePanel.classList.remove("hidden");return}
    if(mode==="back"){showMainMenu();return}
   }
 
+  const storyButton=event.target.closest("[data-story-mission]");
+  if(storyButton){const index=Number(storyButton.dataset.storyMission);mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");requestLandscapeMode().then(()=>startStoryMission(index));return}
   const avatarButton=event.target.closest("[data-profile-avatar]");
   if(avatarButton){
    playerProfileStore.avatar=avatarButton.dataset.profileAvatar;
@@ -4921,7 +4955,7 @@ app.on("update", dt => {
   }
 
   drivenDistance+=Math.abs(speed)*dt;const distanceBucket=Math.floor(drivenDistance/10);if(distanceBucket!==lastDistanceSave){lastDistanceSave=distanceBucket;try{localStorage.setItem("kxic-distance",String(Math.floor(drivenDistance)))}catch{}}
-  missionStatusLabel.textContent=`LEVEL ${playerLevel} • ${playerXP} XP • `+(drivenDistance<500?`CITY DRIVE ${Math.min(500,Math.floor(drivenDistance))}/500 M`:"CITY DRIVE COMPLETE");
+  missionStatusLabel.textContent=activeCityMode==="practice"?"PRACTICE SESSION • NO OBJECTIVES":activeCityMode==="sprint"?"STREET SPRINT • CHECKPOINT RACE":activeCityMode==="story"&&missionIndex>=0?storyMissions[missionIndex].title+" • "+storyMissions[missionIndex].goal:`LEVEL ${playerLevel} • ${playerXP} XP • `+(drivenDistance<500?`CITY DRIVE ${Math.min(500,Math.floor(drivenDistance))}/500 M`:"CITY DRIVE COMPLETE");
    updateRaceOpponents(dt);
   if(raceActive){
    const now=performance.now();
