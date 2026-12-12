@@ -187,7 +187,7 @@ export function sampleCircuit(track, progress) {
 
 export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } = {}) {
   if (!track?.length) throw new Error("A built circuit is required.");
-  if (![3, 5, 10].includes(laps)) throw new Error("Race length must be 3, 5 or 10 laps.");
+  if (![1, 3, 5, 10].includes(laps)) throw new Error("Race length must be 1, 3, 5 or 10 laps.");
   if (![0, 5].includes(aiCount)) throw new Error("Choose either a solo time trial or a six-car circuit grid.");
   const styles = ["aggressive", "defensive", "technical", "balanced", "aggressive"];
   const names = ["NOVA", "BLAZE", "VECTOR", "GHOST", "ACE"];
