@@ -375,3 +375,23 @@ test("AI traffic speed cap increases following distance with closing speed", () 
   assert.equal(getTrafficSpeedLimit(follower, { ...leader, lane: 5 }, 500), Infinity);
   assert.equal(getTrafficSpeedLimit(follower, { ...leader, progress: 30 }, 500), Infinity);
 });
+
+
+test("solo time trial creates one driver and no AI opponents", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const race = createRace({ track, laps: 1, aiCount: 0 });
+  assert.equal(race.laps, 1);
+  assert.equal(race.cars.length, 1);
+  assert.equal(race.cars[0].isPlayer, true);
+  assert.equal(race.cars[0].gridSlot, 1);
+  assert.equal(getRaceSnapshot(race).standings.length, 1);
+  assert.throws(() => createRace({ track, laps: 2, aiCount: 0 }), /1, 3, 5 or 10/);
+});
+
+test("solo time trial countdown starts without waiting for AI drivers", () => {
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[1]), laps: 1, aiCount: 0 });
+  for (let i = 0; i < 61; i++) stepRace(race, 0.05, { throttle: 1 });
+  assert.equal(race.phase, "racing");
+  assert.equal(race.cars.length, 1);
+  assert.ok(race.cars[0].speed >= 0);
+});
