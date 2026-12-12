@@ -1148,7 +1148,7 @@ export function updateCircuitSignals(visuals, elapsed) {
   });
 }
 
-export function createCircuitVehicles(pc, app, track, race) {
+export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = "sedan") {
   const parent = new pc.Entity("Circuit realistic vehicle fleet");
   app.root.addChild(parent);
   const vehicles = race.cars.map((car, index) => ({
@@ -1157,7 +1157,18 @@ export function createCircuitVehicles(pc, app, track, race) {
   }));
   vehicles.forEach(({ visual }, index) => {
     parent.addChild(visual.root);
-    const spec = RACE_VEHICLE_ASSETS[index % RACE_VEHICLE_ASSETS.length];
+    const playerAssetByKind = {
+      sedan: RACE_VEHICLE_ASSETS[1],
+      suv: RACE_VEHICLE_ASSETS[2],
+      crossover: RACE_VEHICLE_ASSETS[2],
+      familySUV: RACE_VEHICLE_ASSETS[2],
+      pickup: RACE_VEHICLE_ASSETS[2],
+      offroad: RACE_VEHICLE_ASSETS[2],
+      hyper: RACE_VEHICLE_ASSETS[3]
+    };
+    const spec = car.isPlayer
+      ? (playerAssetByKind[playerVehicleKind] || RACE_VEHICLE_ASSETS[0])
+      : RACE_VEHICLE_ASSETS[(index - 1 + RACE_VEHICLE_ASSETS.length) % RACE_VEHICLE_ASSETS.length];
     app.assets.loadFromUrl(spec.url, "container", (error, asset) => {
       if (error || !asset?.resource) {
         console.error("KENNIX race vehicle asset failed to load:", spec.name, error);
