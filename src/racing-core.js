@@ -188,13 +188,12 @@ export function sampleCircuit(track, progress) {
 export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5 } = {}) {
   if (!track?.length) throw new Error("A built circuit is required.");
   if (![3, 5, 10].includes(laps)) throw new Error("Race length must be 3, 5 or 10 laps.");
-  if (aiCount !== 5) throw new Error("The race grid is fixed at six cars.");
+  if (![0, 5].includes(aiCount)) throw new Error("Choose either a solo time trial or a six-car circuit grid.");
   const styles = ["aggressive", "defensive", "technical", "balanced", "aggressive"];
   const names = ["NOVA", "BLAZE", "VECTOR", "GHOST", "ACE"];
-  const cars = Array.from({ length: 6 }, (_, index) => {
-    // Three proper two-car grid rows. The five rivals occupy slots 1–5;
-    // the player is deliberately placed in the final slot at the back.
-    const gridSlot = index === 0 ? 5 : index - 1;
+  const cars = Array.from({ length: aiCount + 1 }, (_, index) => {
+    // Circuit races use a six-car staggered grid; time trials start alone.
+    const gridSlot = aiCount === 0 ? 0 : index === 0 ? 5 : index - 1;
     const gridRow = Math.floor(gridSlot / 2);
     const gridSide = gridSlot % 2 === 0 ? -1 : 1;
     const lane = gridSide * Math.min(3.15, track.width * 0.23);
