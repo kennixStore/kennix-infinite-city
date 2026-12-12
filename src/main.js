@@ -3333,7 +3333,12 @@ function startCircuitRace(mode=selectedCircuitMode){
  selectedCircuitMode=mode;activeCityMode=mode;
  const definition=DEFAULT_CIRCUITS.find(item=>item.id===raceSetup.querySelector("#circuit-choice").value)||DEFAULT_CIRCUITS[0];
  const track=buildCircuit(definition,6);
- const laps=Number(raceSetup.querySelector("#circuit-laps").value)||(mode==="time-trial"?1:3);\n const aiCount=mode==="time-trial"?0:Number(raceSetup.querySelector("#race-opponents").value);\n const aiDifficulty=Number(raceSetup.querySelector("#race-difficulty").value);\n const weather=raceSetup.querySelector("#race-weather").value;\n const raceTime=raceSetup.querySelector("#race-time").value;\n worldTime=raceTime==="night"?0:raceTime==="dusk"?.74:.45;updateWorldLighting(0);
+ const laps=Number(raceSetup.querySelector("#circuit-laps").value)||(mode==="time-trial"?1:3);
+ const aiCount=mode==="time-trial"?0:Number(raceSetup.querySelector("#race-opponents").value);
+ const aiDifficulty=Number(raceSetup.querySelector("#race-difficulty").value);
+ const weather=raceSetup.querySelector("#race-weather").value;
+ const raceTime=raceSetup.querySelector("#race-time").value;
+ worldTime=raceTime==="night"?0:raceTime==="dusk"?.74:.45;updateWorldLighting(0);
  profileRecordedCircuit=false;
  clearCircuitRace();
  circuitSceneHidden=[...app.root.children].filter(entity=>entity!==camera);
