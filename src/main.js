@@ -3217,7 +3217,7 @@ function renderCircuitRaceHud(){
   const profileReward=recordCircuitProfileResult(snapshot,destroyed);
   const playerResult=snapshot.results.find(result=>result.carId==="player");
   raceResultPanel.querySelector("h1").textContent=destroyed?"VEHICLE DESTROYED":"CIRCUIT RESULTS";
-  raceResultPanel.querySelector("#circuit-results").innerHTML=(destroyed?'<div class="race-result-summary race-destroyed-summary">YOUR CAR WAS DESTROYED • RACE OVER</div>':'<div class="race-result-summary">YOU FINISHED '+(playerResult?"P"+playerResult.position:"—")+'</div>')+resultRows;
+  raceResultPanel.querySelector("#circuit-results").innerHTML=(destroyed?'<div class="race-result-summary race-destroyed-summary">YOUR CAR WAS DESTROYED • RACE OVER</div>':'<div class="race-result-summary">YOU FINISHED '+(playerResult?"P"+playerResult.position:"—")+'</div>')+ '<div class="race-result-summary">+'+profileReward.reward+' XP • PROFILE UPDATED</div>'+resultRows;
   raceResultPanel.classList.remove("hidden");
   circuitCountdownLabel.textContent="FINISHED";
  }
@@ -3898,6 +3898,7 @@ function recordCircuitProfileResult(snapshot,destroyed){
  return {reward,place};
 }
 function renderPlayerProfile(){
+ mainMenu.classList.add("profile-view");
  const st=playerProfileStore.stats,achievements=refreshPlayerAchievements();
  const next=playerLevel*1000,previous=(playerLevel-1)*1000;
  const progress=Math.max(0,Math.min(100,((playerXP-previous)/(next-previous))*100));
@@ -3919,6 +3920,7 @@ function renderPlayerProfile(){
 function showMainMenu(){
   exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
   document.body.classList.add("kx-menu-active");
+  mainMenu.classList.remove("profile-view");
   gameOverlay.classList.remove("race-setup-mode");raceSetup.hidden=true;raceMenuReturn.hidden=true;
   mainMenu.classList.remove("hidden");
   mainMenu.querySelector("#kx-menu-caption").textContent="THE STREETS ARE YOURS.";
