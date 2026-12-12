@@ -3090,6 +3090,13 @@ const raceResultPanel=document.createElement("section");
 raceResultPanel.className="game-overlay hidden";
 raceResultPanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX MOTORSPORT</div><h1>CIRCUIT RESULTS</h1><div id="circuit-results"></div><div class="panel-actions"><button id="circuit-retry" class="primary-action">RACE AGAIN</button><button id="circuit-exit">RETURN TO NOVA CITY</button></div></div>';
 document.querySelector("#game-stage").appendChild(raceResultPanel);
+const sprintResultPanel=document.createElement("section");
+sprintResultPanel.className="game-overlay hidden";
+sprintResultPanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX MOTORSPORT</div><h1>STREET SPRINT RESULTS</h1><div id="sprint-results"></div><div class="panel-actions"><button id="sprint-retry" class="primary-action">RACE AGAIN</button><button id="sprint-exit">RETURN TO GAME MODES</button></div></div>';
+document.querySelector("#game-stage").appendChild(sprintResultPanel);
+sprintResultPanel.querySelector("#sprint-retry").addEventListener("click",()=>{sprintResultPanel.classList.add("hidden");startStreetSprint()});
+sprintResultPanel.querySelector("#sprint-exit").addEventListener("click",()=>{sprintResultPanel.classList.add("hidden");showMainMenu();renderGameModeHub()});
+
 let circuitRace=null,circuitVisuals=null,circuitScene=null,circuitSceneHidden=[],circuitRaceHudClock=0,circuitPreviousPosition=null,circuitCalloutUntil=0;
 const raceDamageWarning=raceHud.querySelector("#race-damage-warning");
 let raceProcessedEvents=new Set(),raceVfxClock=0,raceSmokePuffs=[],raceFirePuffs=[],raceExplosion=null;
@@ -3967,6 +3974,7 @@ function renderGameModeHub(){
  '<button class="profile-back" data-mode="back">BACK TO MAIN MENU</button></section>';
 }
 async function startStreetSprint(){
+ sprintResultPanel.classList.add("hidden");
  clearCircuitRace();raceActive=false;raceGates.forEach(gate=>gate.enabled=false);
  activeCityMode="sprint";
  await requestLandscapeMode();
@@ -4994,7 +5002,7 @@ app.on("update", dt => {
       else profileStats.losses=(profileStats.losses||0)+1;
       persistPlayerProfile();refreshPlayerAchievements();updateVehicleUnlocks();
       if(!bestRace||elapsed<bestRace){bestRace=elapsed;localStorage.setItem("kxic-best-race",String(bestRace))}
-      showGarage("SPRINT COMPLETE",`POSITION ${rank}/3 • ${elapsed.toFixed(2)}s • +${reward} XP • ${playerXP} XP total`);
+      sprintResultPanel.querySelector("#sprint-results").innerHTML='<div class="race-result-summary">YOU FINISHED P'+rank+' / 3</div><div class="race-result-summary">TIME • '+elapsed.toFixed(2)+'s</div><div class="race-result-summary">REWARD • +'+reward+' XP</div><div class="race-result-summary">TOTAL XP • '+playerXP.toLocaleString()+'</div>';sprintResultPanel.classList.remove("hidden");gamePaused=true;
      }
     }
     const playerProgress=Math.max(0,19-p.z);
