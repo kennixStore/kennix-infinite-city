@@ -3741,20 +3741,20 @@ const missionTitleLabel=document.createElement("div");missionTitleLabel.classNam
 const raceStatusLabel=document.createElement("div");raceStatusLabel.className="race-status";raceStatusLabel.id="race-status";document.querySelector("#game-stage").appendChild(raceStatusLabel);
 const missionStatusLabel=document.createElement("div");missionStatusLabel.className="mission-status";missionStatusLabel.textContent=`LEVEL ${playerLevel} • ${playerXP} XP • CITY DRIVE ${Math.min(500,Math.floor(drivenDistance))}/500 M`;document.querySelector("#game-stage").appendChild(missionStatusLabel);
 setPlayerPaint(selectedPaint);setRimFinish(selectedRim);refreshGarage();showGarage("KENNIX: INFINITE CITY","Welcome to Nova City.");
-// Clean, single-layer opening: no overlapping intro video or 3D race cinematic.
+// Game-style brand intro: a bold KENNIX identity reveal, not a text-heavy webpage splash.
 const openingScene=document.createElement("section");
 openingScene.className="opening-scene";
-openingScene.innerHTML=`<div class="opening-horizon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-<div class="opening-road-lines" aria-hidden="true"></div>
-<div class="opening-copy" id="opening-welcome">
- <div class="opening-kicker">AN ORIGINAL OPEN-WORLD EXPERIENCE</div>
- <div class="opening-logo">KENNIX</div>
- <div class="opening-subtitle">INFINITE CITY</div>
- <div class="opening-rule"></div>
- <p class="opening-city">YOUR CITY. YOUR DRIVE.</p>
+openingScene.innerHTML=`<div class="intro-colour-field" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+<div class="intro-particles" aria-hidden="true"></div>
+<div class="intro-brand-lockup" id="opening-welcome">
+ <div class="intro-emblem"><span>K</span><i></i></div>
+ <div class="intro-wordmark">KENNIX</div>
+ <div class="intro-game-title">INFINITE CITY</div>
+ <div class="intro-brand-line"></div>
+ <p>YOUR CITY. YOUR DRIVE.</p>
 </div>
-<div class="opening-cinematic-copy" id="opening-cinematic-copy">WELCOME TO INFINITE CITY</div>
-<div class="opening-bottomline"><span>KENNIX GAME STUDIOS</span><span>EST. FOR THE OPEN ROAD</span></div>
+<div class="opening-cinematic-copy" id="opening-cinematic-copy">A NEW WORLD IS WAITING</div>
+<div class="opening-bottomline"><span>KENNIX GAME STUDIOS</span><span>INFINITE CITY</span></div>
 <button id="opening-audio-unlock" class="opening-audio-unlock" type="button">ENABLE SOUND</button>
 <button id="opening-skip" class="opening-skip" type="button">SKIP INTRO</button>`;
 document.body.appendChild(openingScene);
@@ -3871,12 +3871,13 @@ function setIntroBeat(copy,phase){
 }
 function beginOpeningCinematic(){
  if(openingScene.dataset.playing==="1")return;
- openingScene.dataset.playing="1";openingScene.classList.add("opening-ready");openingCinematicActive=true;openingFlightElapsed=0;
- setIntroBeat("A CITY BUILT FOR THE DRIVE","brand");
- introTimers.push(setTimeout(()=>setIntroBeat("FIND YOUR LINE. MAKE YOUR NAME.","city"),2200));
- introTimers.push(setTimeout(()=>setIntroBeat("KENNIX: INFINITE CITY","title"),4700));
- introTimers.push(setTimeout(()=>setIntroBeat("YOUR STORY STARTS NOW","final"),6900));
- introTimers.push(setTimeout(finishOpeningCinematic,8800));
+ openingScene.dataset.playing="1";
+ openingScene.classList.add("opening-ready");
+ openingCinematicActive=false;
+ setIntroBeat("A NEW WORLD IS WAITING","brand");
+ introTimers.push(setTimeout(()=>setIntroBeat("KENNIX: INFINITE CITY","title"),2300));
+ introTimers.push(setTimeout(()=>setIntroBeat("YOUR STORY STARTS NOW","final"),3900));
+ introTimers.push(setTimeout(finishOpeningCinematic,5600));
 }
 window.setTimeout(beginOpeningCinematic,250);
 
