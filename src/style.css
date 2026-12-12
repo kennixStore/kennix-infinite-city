@@ -980,3 +980,114 @@ footer span{color:#6650b8}
  .game-overlay.race-setup-mode .game-panel h1{font-size:26px}
  .game-overlay.race-setup-mode .race-setup-panel select{min-height:46px}
 }
+
+
+
+/* KENNIX INFINITE CITY — vibrant game-launch identity and seamless menu handoff */
+.opening-scene{
+ isolation:isolate!important;
+ background:
+  radial-gradient(ellipse at 50% 42%,rgba(56,86,190,.55),transparent 38%),
+  radial-gradient(ellipse at 18% 18%,rgba(0,205,190,.34),transparent 36%),
+  radial-gradient(ellipse at 84% 78%,rgba(211,54,150,.34),transparent 34%),
+  linear-gradient(135deg,#080d2b 0%,#111b46 38%,#10102b 68%,#080b1b 100%)!important;
+}
+.opening-scene:before{
+ opacity:.42!important;
+ background:
+  radial-gradient(circle at 50% 50%,transparent 0 18%,rgba(255,255,255,.12) 18.1% 18.25%,transparent 18.4% 31%,rgba(255,255,255,.08) 31.1% 31.25%,transparent 31.4%),
+  repeating-linear-gradient(120deg,transparent 0 54px,rgba(255,255,255,.045) 55px 56px,transparent 57px 108px)!important;
+ animation:intro-ambient-drift 12s ease-in-out infinite alternate!important;
+}
+.intro-colour-field{position:absolute;inset:-20%;z-index:-1;overflow:hidden;filter:blur(2px);pointer-events:none}
+.intro-colour-field i{position:absolute;display:block;width:46vw;height:46vw;min-width:260px;min-height:260px;border-radius:50%;opacity:.52;mix-blend-mode:screen;filter:blur(35px);animation:intro-orbit 12s ease-in-out infinite alternate}
+.intro-colour-field i:nth-child(1){left:2%;top:4%;background:radial-gradient(circle,#12d9cb 0%,rgba(18,217,203,0) 68%)}
+.intro-colour-field i:nth-child(2){right:0;top:0;background:radial-gradient(circle,#8a5cff 0%,rgba(138,92,255,0) 68%);animation-delay:-4s}
+.intro-colour-field i:nth-child(3){right:20%;bottom:-12%;background:radial-gradient(circle,#f04e9b 0%,rgba(240,78,155,0) 68%);animation-delay:-7s}
+.intro-colour-field b{position:absolute;inset:12%;border:1px solid rgba(255,255,255,.12);border-radius:50%;transform:rotate(-18deg) scaleY(.42);box-shadow:0 0 90px rgba(80,125,255,.12),inset 0 0 70px rgba(255,255,255,.035)}
+.intro-particles{position:absolute;inset:0;pointer-events:none;opacity:.35;background-image:radial-gradient(circle,rgba(255,255,255,.9) 0 1px,transparent 1.8px),radial-gradient(circle,rgba(112,224,255,.8) 0 1px,transparent 2px);background-size:73px 73px,119px 119px;background-position:0 0,32px 44px;mask-image:radial-gradient(ellipse at center,#000,transparent 72%);animation:intro-particle-drift 18s linear infinite}
+.intro-brand-lockup{position:relative;z-index:2;display:grid;justify-items:center;gap:0;padding:24px;text-align:center;animation:intro-brand-enter 1.25s cubic-bezier(.18,.8,.2,1) both}
+.intro-emblem{position:relative;display:grid;place-items:center;width:clamp(82px,16vw,132px);height:clamp(82px,16vw,132px);margin-bottom:20px;border:2px solid rgba(255,255,255,.84);border-radius:30%;transform:rotate(45deg);background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.025));box-shadow:0 0 0 8px rgba(255,255,255,.035),0 0 48px rgba(77,196,255,.28),inset 0 0 28px rgba(255,255,255,.12);animation:intro-emblem-float 4s ease-in-out infinite}
+.intro-emblem:before,.intro-emblem:after{content:"";position:absolute;inset:-13px;border:1px solid rgba(255,255,255,.2);border-radius:34%;animation:intro-ring-pulse 3.5s ease-out infinite}
+.intro-emblem:after{inset:-25px;animation-delay:1.2s}
+.intro-emblem span{transform:rotate(-45deg);font:900 clamp(48px,9vw,76px)/1 system-ui,sans-serif;letter-spacing:-.12em;color:#fff;text-shadow:0 0 26px rgba(102,220,255,.7)}
+.intro-emblem i{position:absolute;right:-9px;bottom:-8px;width:25px;height:25px;border:4px solid #fff;border-radius:50%;background:#21d8cb;box-shadow:0 0 22px #21d8cb}
+.intro-wordmark{font:950 clamp(40px,10vw,82px)/.95 system-ui,sans-serif;letter-spacing:.2em;padding-left:.2em;color:#fff;text-shadow:0 8px 35px rgba(0,0,0,.34),0 0 38px rgba(112,190,255,.35)}
+.intro-game-title{margin-top:13px;font:800 clamp(10px,2vw,15px)/1.4 system-ui,sans-serif;letter-spacing:.58em;padding-left:.58em;color:#9ce9f3}
+.intro-brand-line{width:clamp(72px,13vw,112px);height:2px;margin:22px 0 13px;background:linear-gradient(90deg,transparent,#fff,#73e8e0,transparent);box-shadow:0 0 18px rgba(115,232,224,.8)}
+.intro-brand-lockup p{margin:0;color:rgba(255,255,255,.72);font:700 8px system-ui,sans-serif;letter-spacing:.3em}
+.opening-cinematic-copy{color:rgba(255,255,255,.78)!important;text-shadow:0 2px 18px #080b26!important;transition:opacity .35s ease,transform .35s ease}
+.opening-scene.beat-change .opening-cinematic-copy{animation:opening-beat-in .65s ease both}
+.opening-bottomline{color:rgba(255,255,255,.62)!important}
+.opening-audio-unlock,.opening-skip{border-color:rgba(255,255,255,.34)!important;background:rgba(10,14,42,.42)!important;color:#fff!important;backdrop-filter:blur(12px)}
+.opening-skip{border-color:rgba(125,221,232,.65)!important}
+.opening-scene.opening-hidden{opacity:0!important;transform:scale(1.025);filter:blur(8px);transition:opacity .8s ease,transform .8s ease,filter .8s ease!important}
+.kx-main-menu{
+ isolation:isolate!important;
+ background:
+  radial-gradient(ellipse at 78% 28%,rgba(40,133,190,.3),transparent 34%),
+  radial-gradient(ellipse at 16% 78%,rgba(116,55,178,.24),transparent 38%),
+  linear-gradient(125deg,#080d20 0%,#101a36 48%,#0a1026 100%)!important;
+ animation:game-menu-arrive .9s cubic-bezier(.2,.8,.2,1) both;
+}
+.kx-main-menu:before{
+ background:
+  radial-gradient(ellipse at 76% 50%,rgba(24,208,194,.12),transparent 38%),
+  repeating-linear-gradient(120deg,transparent 0 68px,rgba(255,255,255,.035) 69px 70px,transparent 71px 136px),
+  linear-gradient(180deg,rgba(8,13,32,.08),rgba(4,8,20,.76))!important;
+}
+.kx-main-menu:after{
+ right:-3%;bottom:-42%;width:78%;height:82%;
+ background:
+  repeating-linear-gradient(90deg,transparent 0 19.8%,rgba(99,213,230,.2) 20% 20.2%,transparent 20.4% 39.8%),
+  repeating-linear-gradient(0deg,transparent 0 19.8%,rgba(150,130,255,.15) 20% 20.2%,transparent 20.4% 39.8%),
+  linear-gradient(180deg,transparent,rgba(52,91,184,.2))!important;
+}
+.kx-menu-backdrop-title{color:rgba(224,238,255,.12)!important}
+.kx-menu-backdrop-title strong{color:rgba(92,221,223,.22)!important}
+.kx-menu-card{
+ border:1px solid rgba(132,210,235,.3)!important;
+ border-radius:16px!important;
+ background:linear-gradient(145deg,rgba(10,19,43,.91),rgba(13,22,49,.82))!important;
+ box-shadow:0 30px 100px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.09)!important;
+ backdrop-filter:blur(20px)!important;
+}
+.kx-menu-card h1{color:#f5f8ff!important}
+.kx-menu-card h1 span{color:#82e7e4!important}
+.kx-menu-card .opening-kicker{color:#8ce7e4!important}
+.kx-menu-card p{color:#aebfdd!important}
+.kx-menu-actions button{
+ min-height:76px!important;border-radius:10px!important;
+ border:1px solid rgba(160,194,235,.2)!important;
+ background:linear-gradient(135deg,rgba(38,57,101,.7),rgba(13,24,53,.88))!important;
+ color:#f4f7ff!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.06);
+}
+.kx-menu-actions button span{color:#7fe3e1!important}
+.kx-menu-actions button small{color:#a7b9d7!important}
+.kx-menu-actions button.menu-primary{
+ border-color:rgba(129,239,228,.8)!important;
+ background:linear-gradient(115deg,#35cfc4,#557be9 65%,#8660df)!important;
+ color:#07152b!important;
+ box-shadow:0 8px 30px rgba(55,196,205,.22),inset 0 1px rgba(255,255,255,.45)!important;
+}
+.kx-menu-actions button.menu-primary span,.kx-menu-actions button.menu-primary small{color:#09213b!important}
+.kx-menu-footer{border-color:rgba(132,210,235,.2)!important;color:#93a9ca!important}
+@keyframes intro-brand-enter{0%{opacity:0;transform:translateY(22px) scale(.88);filter:blur(12px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none}}
+@keyframes intro-emblem-float{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes intro-ring-pulse{0%{transform:scale(.86);opacity:.65}100%{transform:scale(1.2);opacity:0}}
+@keyframes intro-orbit{0%{transform:translate3d(-5%,0,0) scale(.88)}100%{transform:translate3d(8%,8%,0) scale(1.13)}}
+@keyframes intro-ambient-drift{0%{background-position:0 0,0 0}100%{background-position:30px -20px,80px 30px}}
+@keyframes intro-particle-drift{0%{transform:translateY(0)}100%{transform:translateY(-70px)}}
+@keyframes game-menu-arrive{0%{opacity:0;filter:blur(8px);transform:scale(1.015)}100%{opacity:1;filter:none;transform:none}}
+@media(max-width:650px){
+ .intro-brand-lockup{padding:14px}
+ .intro-emblem{margin-bottom:16px}
+ .intro-game-title{letter-spacing:.38em;padding-left:.38em}
+ .kx-menu-card{border-radius:13px!important}
+ .kx-menu-actions button{min-height:62px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .intro-colour-field i,.intro-particles,.intro-emblem,.intro-emblem:before,.intro-emblem:after,.intro-scene:before{animation:none!important}
+ .intro-brand-lockup,.kx-main-menu{animation:none!important}
+}
