@@ -3178,7 +3178,9 @@ function refreshGarage(){
  gameOverlay.querySelectorAll(".rim-option").forEach(button=>button.classList.toggle("selected",button.dataset.rim===selectedRim));
  garagePreview.querySelector("#garage-preview-name").textContent=selectedVehicle.name;
  garagePreview.querySelector("#garage-preview-class").textContent=selectedVehicle.className;
- const tunedStats=getVehiclePerformance(selectedVehicle);\n vehicleStats.textContent=`TOP SPEED ${Math.round(tunedStats.maxSpeed*3.6)} KM/H • ACCELERATION ${tunedStats.acceleration.toFixed(1)} • HANDLING ${Math.round(tunedStats.handling*100)}%`;\n renderVehicleUpgrades();
+ const tunedStats=getVehiclePerformance(selectedVehicle);
+ vehicleStats.textContent=`TOP SPEED ${Math.round(tunedStats.maxSpeed*3.6)} KM/H • ACCELERATION ${tunedStats.acceleration.toFixed(1)} • HANDLING ${Math.round(tunedStats.handling*100)}%`;
+ renderVehicleUpgrades();
  gameOverlay.querySelector("#repair-car").textContent=damage?`REPAIR VEHICLE • ${damage}% DAMAGE`:"VEHICLE IN GOOD CONDITION";
  const currentInterior=selectedInterior;
  gameOverlay.querySelectorAll("[data-interior]").forEach(button=>button.classList.toggle("selected",button.dataset.interior===currentInterior));
@@ -3375,7 +3377,9 @@ garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]
 gameOverlay.querySelector(".paint-list").addEventListener("click",e=>{const b=e.target.closest("[data-paint]");if(!b)return;setPlayerPaint(garagePaints[Number(b.dataset.paint)].rgb);gameOverlay.querySelectorAll(".paint-swatch").forEach(x=>x.classList.toggle("selected",x===b))});
 gameOverlay.querySelector(".rim-list").addEventListener("click",e=>{const b=e.target.closest("[data-rim]");if(!b)return;setRimFinish(b.dataset.rim);gameOverlay.querySelectorAll(".rim-option").forEach(x=>x.classList.toggle("selected",x===b))});
 gameOverlay.addEventListener("click",event=>{
- const upgrade=event.target.closest("[data-upgrade]");\n if(upgrade){if(!purchaseVehicleUpgrade(upgrade.dataset.upgrade))panelNote.textContent="Not enough Garage Credits or upgrade already at maximum.";return}\n const interior=event.target.closest("[data-interior]");
+ const upgrade=event.target.closest("[data-upgrade]");
+ if(upgrade){if(!purchaseVehicleUpgrade(upgrade.dataset.upgrade))panelNote.textContent="Not enough Garage Credits or upgrade already at maximum.";return}
+ const interior=event.target.closest("[data-interior]");
  if(interior){setInteriorFinish(interior.dataset.interior);gameOverlay.querySelectorAll("[data-interior]").forEach(button=>button.classList.toggle("selected",button===interior))}
  const option=event.target.closest("[data-custom]");
  if(option){const kind=option.dataset.custom,value=option.dataset.value;if(!garageCustomOptions[kind]?.some(item=>item.id===value))return;garageCustoms[selectedVehicle.id][kind]=value;saveGarageCustoms();gameOverlay.querySelectorAll("[data-custom]").forEach(button=>button.classList.toggle("selected",button.dataset.custom===kind&&button.dataset.value===value))}
@@ -4554,7 +4558,8 @@ app.on("update", dt => {
   // Signed-speed drivetrain: brake to zero before changing direction.
   if(forward&&fuel>0)fuel=Math.max(0,fuel-dt*(.018+Math.abs(speed)*.0009));
   if(Math.floor(fuel)!==lastFuelSaved){lastFuelSaved=Math.floor(fuel);try{localStorage.setItem("kxic-fuel",String(fuel))}catch{}}
-  const tunedVehicle=getVehiclePerformance(selectedVehicle);\n  const speedLimit=Math.max(18,tunedVehicle.maxSpeed*(1-damage/180)*(nitroActive?1.22:1));
+  const tunedVehicle=getVehiclePerformance(selectedVehicle);
+  const speedLimit=Math.max(18,tunedVehicle.maxSpeed*(1-damage/180)*(nitroActive?1.22:1));
   const engineCondition=1-damage*.0038;
   const brakeRate=22*tunedVehicle.braking*(1-damage*.0025);
   const reverseAcceleration=Math.max(3.2,tunedVehicle.acceleration*.38);
