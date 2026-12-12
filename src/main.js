@@ -5666,16 +5666,18 @@ function loadCityNature(){
   });
 }
 function loadCityArchitecture(){
-  // Every first-district building plot is assigned exactly one authored CC0 model.
-  // The loader disables the matching procedural shell only after a GLB succeeds.
-  loadCityArchitectureAsset("CC0 apartment block","https://tevy.dev/models/apartment-block/v2/lod1.glb",[{x:-150,z:-175},{x:-30,z:-105},{x:90,z:-35},{x:-150,z:105},{x:-30,z:175}]);
-  loadCityArchitectureAsset("CC0 corner shop block","https://tevy.dev/models/corner-shop-block/v2/lod1.glb",[{x:-90,z:-175},{x:30,z:-105},{x:150,z:-35},{x:-90,z:105},{x:30,z:175}]);
-  loadCityArchitectureAsset("CC0 mixed-use tenant building","https://tevy.dev/models/mixed-tenant-block/v1/lod1.glb",[{x:-30,z:-175},{x:90,z:-105},{x:-150,z:35},{x:-30,z:105},{x:90,z:175}]);
-  loadCityArchitectureAsset("CC0 narrow multi-storey building","https://tevy.dev/models/pencil-building/v1/lod1.glb",[{x:30,z:-175},{x:150,z:-105},{x:-90,z:35},{x:30,z:105},{x:150,z:175}]);
-  loadCityArchitectureAsset("CC0 neighbourhood grocery","https://tevy.dev/models/village-shop/v2/lod1.glb",[{x:90,z:-175},{x:-150,z:-35},{x:-30,z:35},{x:90,z:105}]);
-  loadCityArchitectureAsset("CC0 repair workshop","https://tevy.dev/models/workshop-building/v2/lod1.glb",[{x:150,z:-175},{x:-90,z:-35},{x:30,z:35},{x:150,z:105}]);
-  loadCityArchitectureAsset("CC0 supermarket building","https://tevy.dev/models/supermarket-shell/v2/lod1.glb",[{x:-150,z:-105},{x:-30,z:-35},{x:90,z:35},{x:-150,z:175}]);
-  loadCityArchitectureAsset("CC0 stone facade building","https://tevy.dev/models/facade-stone-module/v2/lod1.glb",[{x:-90,z:-105},{x:30,z:-35},{x:150,z:35},{x:-90,z:175}]);
+  // 36 first-district plots use complete authored CC0 building models.
+  // Model sizes are real-world metres; the office tower is uniformly reduced to fit its plot.
+  // Procedural buildings remain enabled until each matching model finishes loading.
+  loadCityArchitectureAsset("CC0 apartment block","https://tevy.dev/models/apartment-block/v2/lod1.glb",[{x:-150,z:-175},{x:30,z:-105},{x:-150,z:35},{x:30,z:105}]);
+  loadCityArchitectureAsset("CC0 corner shop block","https://tevy.dev/models/corner-shop-block/v2/lod1.glb",[{x:-90,z:-175},{x:90,z:-105},{x:-90,z:35},{x:90,z:105}]);
+  loadCityArchitectureAsset("CC0 mixed-use tenant building","https://tevy.dev/models/mixed-tenant-block/v1/lod1.glb",[{x:-30,z:-175},{x:150,z:-105},{x:-30,z:35},{x:150,z:105}]);
+  loadCityArchitectureAsset("CC0 narrow multi-storey building","https://tevy.dev/models/pencil-building/v1/lod1.glb",[{x:30,z:-175},{x:-150,z:-35},{x:30,z:35},{x:-150,z:175}]);
+  loadCityArchitectureAsset("CC0 neighbourhood grocery","https://tevy.dev/models/village-shop/v2/lod1.glb",[{x:90,z:-175},{x:-90,z:-35},{x:90,z:35},{x:-90,z:175}]);
+  loadCityArchitectureAsset("CC0 repair workshop","https://tevy.dev/models/workshop-building/v2/lod1.glb",[{x:150,z:-175},{x:-30,z:-35},{x:150,z:35},{x:-30,z:175}]);
+  loadCityArchitectureAsset("CC0 supermarket building","https://tevy.dev/models/supermarket-shell/v2/lod1.glb",[{x:-150,z:-105},{x:30,z:-35},{x:-150,z:105},{x:30,z:175}]);
+  loadCityArchitectureAsset("CC0 harbour control office","https://tevy.dev/models/harbour-office/v1/lod1.glb",[{x:-90,z:-105},{x:90,z:-35},{x:-90,z:105},{x:90,z:175}]);
+  loadCityArchitectureAsset("CC0 office tower","https://tevy.dev/models/office-tower/v2/lod1.glb",[{x:-30,z:-105,scale:0.75},{x:150,z:-35,scale:0.75},{x:-30,z:105,scale:0.75},{x:150,z:175,scale:0.75}]);
 }
 
 app.start();
