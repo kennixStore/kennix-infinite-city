@@ -3128,7 +3128,7 @@ garagePreview.addEventListener("pointermove",event=>{if(showroomPointer===null||
 for(const eventName of ["pointerup","pointercancel","lostpointercapture"])garagePreview.addEventListener(eventName,()=>{showroomPointer=null;garagePreview.classList.remove("dragging")});
 function refreshGarage(){
  activateVehicleModel();applyGarageCustoms();
- garageList.innerHTML=vehicleCatalog.map(v=>`<button class="vehicle-option ${v.id===selectedVehicle.id?"selected":""} ${v.owned?"":"locked"}" data-vehicle="${v.id}" ${v.owned?"":"disabled"}><strong>${v.name}</strong><span>${v.className}</span><small>${v.owned?"OWNED":`LOCKED • ${({muscle:500,suv:1500,hyper:3000}[v.id]||0)} XP`}</small></button>`).join("");
+ garageList.innerHTML=vehicleCatalog.map(v=>`<button class="vehicle-option ${v.id===selectedVehicle.id?"selected":""} ${v.owned?"":"locked"}" data-vehicle="${v.id}" ${v.owned?"":"disabled"}><strong>${v.name}</strong><span>${v.className}</span><small>${v.owned?"OWNED":`LOCKED • ${( {lexora:500,highlander:900,hilux:1300,landcruiser:1800,suv:2300,hyper:3000}[v.id]||0)} XP`}</small></button>`).join("");
  gameOverlay.querySelectorAll(".paint-swatch").forEach((button,index)=>button.classList.toggle("selected",garagePaints[index].rgb.every((value,i)=>Math.abs(value-selectedPaint[i])<.015)));
  gameOverlay.querySelectorAll(".rim-option").forEach(button=>button.classList.toggle("selected",button.dataset.rim===selectedRim));
  garagePreview.querySelector("#garage-preview-name").textContent=selectedVehicle.name;
