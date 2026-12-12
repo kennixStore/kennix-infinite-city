@@ -3513,12 +3513,12 @@ function renderCircuitRaceHud(){
    const destroyed=snapshot.phase==="destroyed";
    const view=buildRaceResultsViewModel(snapshot,{destroyed,mode:selectedCircuitMode});
    const profileReward=recordCircuitProfileResult(snapshot,destroyed,selectedCircuitMode);
-   const resultRows=view.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result ":"")+(result.position<=3?"podium-place podium-place-"+result.position:"")+'"><strong><b>'+result.position+'</b><span>'+escapeProfileText(result.name)+'</span></strong><span>'+(result.finishTime!==null?result.finishTime.toFixed(2)+"s":(result.carId==="player"&&destroyed?"DNF":"—"))+'</span></p>').join("");
+   const resultRows=view.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result ":"")+(result.position<=3?"podium-place podium-place-"+result.position:"")+'"><strong><b>'+result.position+'</b><span>'+profileEscape(result.name)+'</span></strong><span>'+(result.finishTime!==null?result.finishTime.toFixed(2)+"s":(result.carId==="player"&&destroyed?"DNF":"—"))+'</span></p>').join("");
    const finishLabel=view.destroyed?"RACE TERMINATED":view.mode==="time-trial"?"SOLO TIME TRIAL":"OFFICIAL CLASSIFICATION";
    const playerLabel=view.destroyed?"DID NOT FINISH":view.playerPosition?"P"+view.playerPosition+" FINISH":"RESULT PENDING";
-   const winnerLabel=view.winner?escapeProfileText(view.winner.name):"NO CLASSIFIED FINISHER";
+   const winnerLabel=view.winner?profileEscape(view.winner.name):"NO CLASSIFIED FINISHER";
    const timeLabel=view.playerFinishTime!==null?view.playerFinishTime.toFixed(2)+"s":view.elapsed.toFixed(2)+"s";
-   const bestLabel=view.fastestFinisher?escapeProfileText(view.fastestFinisher.name)+" • "+view.fastestFinisher.finishTime.toFixed(2)+"s":"—";
+   const bestLabel=view.fastestFinisher?profileEscape(view.fastestFinisher.name)+" • "+view.fastestFinisher.finishTime.toFixed(2)+"s":"—";
    raceResultPanel.querySelector("h1").textContent=view.destroyed?"VEHICLE DESTROYED":view.mode==="time-trial"?"TIME TRIAL COMPLETE":"RACE COMPLETE";
    raceResultPanel.querySelector("#circuit-results").innerHTML=
     '<div class="race-result-hero '+(view.destroyed?"is-dnf":"")+'"><span>'+finishLabel+'</span><strong>'+playerLabel+'</strong><small>'+(view.destroyed?"Your car could not continue.":("Winner • "+winnerLabel))+'</small></div>'+
