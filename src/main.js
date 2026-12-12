@@ -1237,7 +1237,7 @@ const authoredBuildingAssets = [
   { key: "office-tower", url: "https://tevy.dev/models/office-tower/v2/lod1.glb", dimensions: [46.6,70.9,29.3] },
   { key: "pencil-building", url: "https://tevy.dev/models/pencil-building/v1/lod1.glb", dimensions: [8.24,36.45,13.81] },
   { key: "harbour-office", url: "https://tevy.dev/models/harbour-office/v1/lod1.glb", dimensions: [18.85,23.72,12.3] },
-  { key: "concrete-frame-build", url: "https://tevy.dev/models/concrete-frame-build/v1/lod1.glb", dimensions: [28.89,19.93,21.46] },
+  { key: "concrete-frame-build", url: "https://tevy.dev/models/concrete-frame-build/v1/lod1.glb", dimensions: [28.89,21.46,19.93] },
   { key: "workshop-building", url: "https://tevy.dev/models/workshop-building/v2/lod1.glb", dimensions: [16.95,7.98,14.6] }
 ];
 function loadAuthoredDistrictBuildings(){
