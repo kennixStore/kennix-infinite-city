@@ -1323,3 +1323,10 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .profile-back{width:100%;margin-top:3px}
 @media(max-width:700px){.kx-player-profile{max-height:64vh;gap:9px}.profile-avatar{width:43px;height:43px;flex-basis:43px}.profile-identity-copy strong{font-size:15px}.profile-stat-grid>div{min-height:54px}.profile-stat-grid strong{font-size:14px}.profile-achievement{padding:7px;grid-template-columns:18px 1fr auto}.profile-achievement>b{font-size:6px}}
 @media(max-height:430px) and (orientation:landscape){.kx-player-profile{max-height:58vh;gap:7px}.profile-identity{padding:7px}.profile-avatar{width:34px;height:34px;flex-basis:34px}.profile-stat-grid>div{min-height:42px}.profile-achievements-list{grid-template-columns:1fr 1fr}}
+
+/* Keep the driver profile as its own full-height game screen. */
+.kx-main-menu.profile-view .kx-menu-card{top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;width:min(650px,calc(100vw - 36px))!important;max-width:650px!important}
+.kx-main-menu.profile-view .kx-player-profile{width:100%;max-height:72vh}
+.kx-main-menu.profile-view .kx-menu-world-label{opacity:.65}
+@media(max-width:700px){.kx-main-menu.profile-view .kx-menu-card{left:50%!important;top:53%!important;width:calc(100vw - 24px)!important;transform:translate(-50%,-50%)!important}.kx-main-menu.profile-view .kx-player-profile{max-height:69vh}}
+@media(max-height:430px) and (orientation:landscape){.kx-main-menu.profile-view .kx-menu-card{left:50%!important;top:52%!important;width:min(690px,calc(100vw - 40px))!important;transform:translate(-50%,-50%)!important}.kx-main-menu.profile-view .kx-player-profile{max-height:66vh}}
