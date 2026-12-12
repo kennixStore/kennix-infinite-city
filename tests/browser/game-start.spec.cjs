@@ -19,3 +19,20 @@ test("game page and production assets are served correctly", async ({ request })
   expect(await script.text()).toContain("PlayCanvas");
   expect(await style.text()).toContain("#application");
 });
+
+test("3D game canvas initializes in desktop and Android-sized browsers", async ({ page }, testInfo) => {
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const canvas = page.locator("#application");
+  await expect(canvas).toBeVisible();
+  await page.waitForFunction(() => {
+    const element = document.querySelector("#application");
+    if (!element || element.width < 2 || element.height < 2) return false;
+    const gl = element.getContext("webgl2") || element.getContext("webgl") || element.getContext("experimental-webgl");
+    return !!gl && !gl.isContextLost();
+  }, { timeout: 30000 });
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: testInfo.outputPath("game-scene.png"), fullPage: false });
+  expect(pageErrors).toEqual([]);
+});
