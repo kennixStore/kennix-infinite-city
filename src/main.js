@@ -3963,7 +3963,7 @@ function completeStoryMission(){
  showGarage("MISSION COMPLETE",mission.title+" completed. Your campaign progress is saved on this device.");
  const nextProgress=Math.max(Number(localStorage.getItem("kxic-story-progress")||0),missionIndex+1);
  try{localStorage.setItem("kxic-story-progress",String(nextProgress))}catch(error){console.warn("Story progress could not be saved locally:",error)}
- playerXP+=500+missionIndex*250;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);
+ playerXP+=500+missionIndex*250;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);updateVehicleUnlocks();
  try{localStorage.setItem("kxic-xp",String(playerXP))}catch(error){console.warn("Player XP could not be saved locally:",error)}
  playerProfileStore.stats.storyMissions=(playerProfileStore.stats.storyMissions||0)+1;
  persistPlayerProfile();refreshPlayerAchievements();updateVehicleUnlocks();
