@@ -1416,12 +1416,14 @@ app.root.addChild(sun);
 // Apply the selected preset to both render resolution and the live shadow
 // light. This makes the in-game Graphics switch affect real GPU workload,
 // rather than changing pixel ratio alone.
+let visualQualityProfile = null;
 function applyGraphicsQuality(quality) {
   const preset = quality === "performance" ? "performance" : quality === "high" ? "high" : "balanced";
   const pixelCap = mobileDevice
     ? (preset === "performance" ? 1 : preset === "high" ? 1.5 : 1.35)
     : (preset === "performance" ? 1 : preset === "high" ? 2 : 1.75);
   currentGraphicsPixelCap = pixelCap;
+  if (visualQualityProfile) visualQualityProfile = createVisualQualityProfile({ mobile: mobileDevice, quality: preset });
   app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, pixelCap) * mobileResolutionController.getScale();
   if (sun.light) {
     sun.light.shadowResolution = mobileDevice
@@ -1450,7 +1452,7 @@ const mobileResolutionController = createMobileResolutionController({
 applyGraphicsQuality(initialGraphicsQuality);
 
 // Authored city assets use distance-aware visibility and shadow budgets.
-const visualQualityProfile = createVisualQualityProfile({
+visualQualityProfile = createVisualQualityProfile({
   mobile: mobileDevice,
   quality: initialGraphicsQuality
 });

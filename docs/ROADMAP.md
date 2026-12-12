@@ -41,6 +41,16 @@
 - [ ] Add realistic human character assets and animations, then tune third-person camera framing and movement.
 - [ ] Optimise asset sizes, draw calls, shadows and streaming for Android/browser hardware; validate on an actual phone before expanding the world.
 
+## Major 11 — visual rebuild foundation
+- [x] Add device-aware visibility budgets for authored city architecture, vegetation and street props.
+- [x] Reduce expensive shadow casting by camera distance while retaining shadow reception on visible assets.
+- [x] Respect Performance, Balanced and High graphics settings when selecting asset visibility and shadow budgets.
+- [x] Add automated tests for quality profiles, visibility cutoffs and shadow-state updates.
+- [ ] Replace the remaining primitive city shells with authored licensed assets across the full first district.
+- [ ] Capture browser screenshots and complete the Android device smoke test before visual sign-off.
+
+This is a first implementation pass, not a claim that the complete photorealistic rebuild is finished. Browser and Android runtime verification remain required.
+
 ## Still required
 - [ ] Apply migration in Supabase and configure build environment variables.
 - [ ] Deploy Supabase schema, configure credentials, and test account, profile, wallet and cloud-save UI end-to-end.
