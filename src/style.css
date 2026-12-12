@@ -1376,3 +1376,15 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .kx-mode-coming,.kx-mode-hub>.profile-back{grid-column:1/-1}
 @media(max-width:560px){.kx-mode-hub{grid-template-columns:1fr;gap:7px}.kx-mode-card{min-height:91px;padding:11px 12px}.story-mode-hub .kx-mode-card{min-height:88px}.kx-mode-card strong{font-size:11px}}
 @media(max-height:430px) and (orientation:landscape){.kx-mode-hub{grid-template-columns:repeat(2,minmax(0,1fr));max-height:58vh;gap:6px}.kx-mode-card{min-height:75px;padding:8px 10px}.kx-mode-card small{font-size:8px}.story-mode-hub .kx-mode-card{min-height:72px}}
+
+.garage-credit-balance{font-size:11px;font-weight:800;letter-spacing:.12em;color:#e3c18a;margin:8px 0}
+.garage-upgrade-performance{font-size:10px;line-height:1.6;color:#b8c4d1;margin:4px 0 10px}
+.vehicle-upgrade-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 16px}
+.upgrade-card{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:10px;border:1px solid rgba(206,177,125,.2);border-radius:9px;background:rgba(255,255,255,.035)}
+.upgrade-card strong,.upgrade-card small,.upgrade-card p{display:block}
+.upgrade-card strong{font-size:10px;letter-spacing:.08em}
+.upgrade-card small{font-size:9px;color:#c8a978;margin-top:3px}
+.upgrade-card p{font-size:9px;line-height:1.35;color:#9eabb9;margin:4px 0 0}
+.upgrade-card button{flex:0 0 auto;border:1px solid rgba(205,171,111,.45);background:#27231c;color:#f0d6a7;border-radius:6px;padding:7px;font-size:9px;font-weight:800}
+.upgrade-card button:disabled{opacity:.42}
+@media(max-width:700px){.vehicle-upgrade-list{grid-template-columns:1fr}.upgrade-card p{max-width:220px}}
