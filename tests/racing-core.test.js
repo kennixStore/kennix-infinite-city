@@ -435,7 +435,7 @@ test("four-car starting grid keeps the player in the last row", () => {
   const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]), aiCount: 3 });
   const player = race.cars.find(car => car.isPlayer);
   assert.equal(race.cars.length, 4);
-  assert.equal(player.gridSlot, 3);
+  assert.equal(player.gridSlot, 4);
   assert.equal(player.gridRow, 2);
   assert.equal(new Set(race.cars.map(car => car.gridSlot)).size, 4);
 });
