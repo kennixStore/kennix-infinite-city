@@ -3079,16 +3079,16 @@ raceSetup.className="race-setup-panel";
 raceSetup.innerHTML=`<label>CIRCUIT <select id="circuit-choice">${DEFAULT_CIRCUITS.map(track=>`<option value="${track.id}">${track.name} — ${track.district}</option>`).join("")}</select></label><label>LAPS <select id="circuit-laps"><option>1</option><option>3</option><option>5</option><option>10</option></select></label>`;
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
 const raceMenuReturn=document.createElement("button");
-raceMenuReturn.id="race-menu-return";raceMenuReturn.className="secondary-action";raceMenuReturn.textContent="MAIN MENU";raceMenuReturn.hidden=true;
+raceMenuReturn.id="race-menu-return";raceMenuReturn.className="secondary-action";raceMenuReturn.textContent="GAME MODES";raceMenuReturn.hidden=true;
 gameOverlay.querySelector(".panel-actions").appendChild(raceMenuReturn);
-raceMenuReturn.addEventListener("click",()=>{gameOverlay.classList.remove("race-setup-mode");raceSetup.hidden=true;raceMenuReturn.hidden=true;showMainMenu()});
+raceMenuReturn.addEventListener("click",()=>{gameOverlay.classList.remove("race-setup-mode");raceSetup.hidden=true;raceMenuReturn.hidden=true;clearCircuitRace();showMainMenu();renderGameModeHub()});
 const raceHud=document.createElement("section");
 raceHud.className="circuit-race-hud";
 raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</strong><span id="circuit-clock">00:00.0</span></div><div class="race-hud-countdown" id="circuit-countdown">3</div><div class="race-damage-warning" id="race-damage-warning" aria-live="assertive"></div><div class="race-hud-bottom"><span id="circuit-position">P1 / 6</span><span id="circuit-lap">LAP 1 / 3</span><span id="circuit-speed">000 KM/H</span></div><div class="race-hud-progress"><i id="circuit-progress-fill"></i></div><div class="race-hud-callout" id="circuit-callout" aria-live="polite"></div><div class="race-hud-standings" id="circuit-standings"></div>';
 document.querySelector("#game-stage").appendChild(raceHud);
 const raceResultPanel=document.createElement("section");
 raceResultPanel.className="game-overlay hidden";
-raceResultPanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX MOTORSPORT</div><h1>CIRCUIT RESULTS</h1><div id="circuit-results"></div><div class="panel-actions"><button id="circuit-retry" class="primary-action">RACE AGAIN</button><button id="circuit-exit">RETURN TO NOVA CITY</button></div></div>';
+raceResultPanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX MOTORSPORT</div><h1>CIRCUIT RESULTS</h1><div id="circuit-results"></div><div class="panel-actions"><button id="circuit-retry" class="primary-action">RACE AGAIN</button><button id="circuit-exit">RETURN TO GAME MODES</button></div></div>';
 document.querySelector("#game-stage").appendChild(raceResultPanel);
 const sprintResultPanel=document.createElement("section");
 sprintResultPanel.className="game-overlay hidden";
@@ -3255,7 +3255,7 @@ async function requestLandscapeMode(){
 gameOverlay.querySelector("#start-drive").addEventListener("click",async()=>{await requestLandscapeMode();raceActive=false;raceGates.forEach(g=>g.enabled=false);hideGarage();resizeGameCanvas()});
 gameOverlay.querySelector("#start-race").addEventListener("click",async()=>{await requestLandscapeMode();startCircuitRace();resizeGameCanvas()});
 raceResultPanel.querySelector("#circuit-retry").addEventListener("click",startCircuitRace);
-raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();showMainMenu()});
+raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();showMainMenu();renderGameModeHub()});
 gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage()});
 
 const fuelLabel=document.createElement("div");fuelLabel.className="fuel-status";fuelLabel.textContent="FUEL 100%";document.querySelector("#game-stage").appendChild(fuelLabel);
