@@ -1330,3 +1330,19 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .kx-main-menu.profile-view .kx-menu-world-label{opacity:.65}
 @media(max-width:700px){.kx-main-menu.profile-view .kx-menu-card{left:50%!important;top:53%!important;width:calc(100vw - 24px)!important;transform:translate(-50%,-50%)!important}.kx-main-menu.profile-view .kx-player-profile{max-height:69vh}}
 @media(max-height:430px) and (orientation:landscape){.kx-main-menu.profile-view .kx-menu-card{left:50%!important;top:52%!important;width:min(690px,calc(100vw - 40px))!important;transform:translate(-50%,-50%)!important}.kx-main-menu.profile-view .kx-player-profile{max-height:66vh}}
+
+/* Major 3 — driver emblems and game-mode records. */
+.profile-avatar-picker{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.profile-avatar-picker label{width:100%;color:#d8b978;font:800 8px system-ui;letter-spacing:.16em}
+.profile-avatar-picker button{min-width:64px;min-height:31px;padding:0 9px;border:1px solid rgba(255,255,255,.18);background:rgba(5,13,16,.82);color:#c8c8c0;font:800 8px system-ui;letter-spacing:.1em}
+.profile-avatar-picker button.selected{border-color:#d8b978;background:rgba(102,76,39,.42);color:#f5dcae}
+.profile-avatar{position:relative;overflow:hidden}
+.profile-avatar span{font:900 8px system-ui;letter-spacing:.08em}
+.profile-avatar.avatar-drift{background:linear-gradient(140deg,#243b46,#10181c)}
+.profile-avatar.avatar-rally{background:linear-gradient(140deg,#51402a,#171714)}
+.profile-avatar.avatar-street{background:linear-gradient(140deg,#463044,#17131b)}
+.profile-favourite button{padding:6px 8px;border:1px solid rgba(216,185,120,.35);background:rgba(12,19,21,.8);color:#e5d1aa;font:800 7px system-ui;letter-spacing:.08em}
+.profile-mode-records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.profile-mode-records>div{display:grid;justify-items:center;gap:5px;padding:10px 4px;border:1px solid rgba(255,255,255,.12);background:rgba(10,19,23,.78)}
+.profile-mode-records strong{color:#f3d9a7;font:900 15px system-ui}
+.profile-mode-records small{color:#aeb9b6;font:800 7px system-ui;letter-spacing:.1em;text-align:center}
