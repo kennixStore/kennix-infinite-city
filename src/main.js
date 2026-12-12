@@ -4472,7 +4472,7 @@ function setSteeringMode(mode){
   steeringWheelControl.style.setProperty("--wheel-turn","0deg");
   steeringWheelControl.setAttribute("aria-valuenow","0");
 }
-steeringModeButton.addEventListener("click",()=>setSteeringMode(steeringMode==="wheel"?"arrows":"wheel"));
+steeringModeButton.addEventListener("click",()=>{setSteeringMode(steeringMode==="wheel"?"arrows":"wheel");try{localStorage.setItem("kxic-steering",steeringMode)}catch{}});
 function updateVirtualWheel(e){
   const rect=steeringWheelControl.getBoundingClientRect();
   const centerX=rect.left+rect.width/2;
@@ -4501,7 +4501,7 @@ controls.querySelectorAll("button[data-control]").forEach(button => {
   button.addEventListener("pointercancel", release);
   button.addEventListener("lostpointercapture", release);
 });
-setSteeringMode("arrows");
+setSteeringMode(steeringMode);
 
 let speed = 0;                 // metres per second; forward is negative Z
 let lateralSpeed = 0;          // sideways slip, damped by tyre grip
