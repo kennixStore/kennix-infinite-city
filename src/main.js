@@ -10,6 +10,7 @@ import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, 
 import { VEHICLE_UPGRADES, MAX_UPGRADE_LEVEL, sanitizeUpgradeLevels, upgradeCost, calculateUpgradedStats } from "./vehicle-upgrades.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 import { createMobileResolutionController } from "./mobile-performance.js";
+import { createVisualQualityProfile, shouldRenderVisualAsset, shouldCastVisualAssetShadow, setVisualAssetShadowState } from "./visual-quality.js";
 
 // Register mesh and texture decoders before any external GLB starts loading.
 meshoptInitialize({ decoder: MeshoptDecoder });
@@ -1447,6 +1448,48 @@ const mobileResolutionController = createMobileResolutionController({
   }
 });
 applyGraphicsQuality(initialGraphicsQuality);
+
+// Authored city assets use distance-aware visibility and shadow budgets.
+const visualQualityProfile = createVisualQualityProfile({
+  mobile: mobileDevice,
+  quality: initialGraphicsQuality
+});
+const streamedVisualAssets = [];
+let visualStreamingElapsed = 0;
+
+function registerStreamedVisualAsset(entity) {
+  const renderComponents = entity.findComponents("render");
+  if (!renderComponents.length) return;
+  const position = entity.getPosition();
+  streamedVisualAssets.push({
+    entity, renderComponents,
+    x: position.x, y: position.y, z: position.z,
+    castingShadows: true
+  });
+}
+
+app.on("update", dt => {
+  visualStreamingElapsed += dt;
+  if (visualStreamingElapsed < 0.25 || streamedVisualAssets.length === 0) return;
+  visualStreamingElapsed = 0;
+  const view = camera.getPosition();
+  for (let index = streamedVisualAssets.length - 1; index >= 0; index--) {
+    const asset = streamedVisualAssets[index];
+    if (!asset.entity || asset.entity._destroyed) {
+      streamedVisualAssets.splice(index, 1);
+      continue;
+    }
+    const dx = asset.x - view.x, dy = asset.y - view.y, dz = asset.z - view.z;
+    const distanceSquared = dx * dx + dy * dy + dz * dz;
+    const visible = shouldRenderVisualAsset(distanceSquared, visualQualityProfile);
+    if (asset.entity.enabled !== visible) asset.entity.enabled = visible;
+    const castShadows = visible && shouldCastVisualAssetShadow(distanceSquared, visualQualityProfile);
+    if (asset.castingShadows !== castShadows) {
+      setVisualAssetShadowState(asset.renderComponents, castShadows);
+      asset.castingShadows = castShadows;
+    }
+  }
+});
 
 
 // A restrained cool fill light keeps shaded vehicle sides and building faces
@@ -5400,16 +5443,11 @@ function loadPhotorealisticPedestrians(){
     });
   });
 }
-function enableAuthoredModelShadows(model){
+function enableAuthoredModelShadows(model,{stream=false}={}){
   // Imported GLBs need explicit shadow flags just like the local scene meshes.
-  model.findComponents("render").forEach(component=>{
-    component.castShadows=true;
-    component.receiveShadows=true;
-    component.meshInstances.forEach(instance=>{
-      instance.castShadow=true;
-      instance.receiveShadow=true;
-    });
-  });
+  const components=model.findComponents("render");
+  setVisualAssetShadowState(components,true);
+  if(stream)registerStreamedVisualAsset(model);
 }
 function loadCityArchitectureAsset(name,url,placements){
   // Keep replacement buildings solid even while their optional GLB is loading.
@@ -5427,7 +5465,7 @@ function loadCityArchitectureAsset(name,url,placements){
       entity.setEulerAngles(0,spot.rotation||0,0);
       if(spot.scale) entity.setLocalScale(spot.scale,spot.scale,spot.scale);
       entity.enabled=true;
-      enableAuthoredModelShadows(entity);
+      enableAuthoredModelShadows(entity,{stream:true});
       const key=String(spot.x)+","+String(spot.z);
       const placeholder=cityBuildingPlaceholders.get(key);
       if(placeholder) placeholder.enabled=false;
@@ -5504,14 +5542,9 @@ function loadCityPropAsset(name,url,placements){
       model.setEulerAngles(spot.pitch||0,spot.rotation||0,spot.roll||0);
       const scale=spot.scale||1;
       model.setLocalScale(scale,scale,scale);
-      model.findComponents("render").forEach(component=>{
-        component.castShadows=true;
-        component.receiveShadows=true;
-        component.meshInstances.forEach(instance=>{
-          instance.castShadow=true;
-          instance.receiveShadow=true;
-        });
-      });
+      const renderComponents=model.findComponents("render");
+      setVisualAssetShadowState(renderComponents,true);
+      registerStreamedVisualAsset(model);
     }
     console.info("Loaded authored city prop:",name,placements.length);
   });
@@ -5612,7 +5645,7 @@ function loadCityNature(){
       tree.setPosition(slot.x,0,slot.z);
       tree.setEulerAngles(0,(slot.index*47)%360,0);
       tree.setLocalScale(speciesInfo.scale,speciesInfo.scale,speciesInfo.scale);
-      enableAuthoredModelShadows(tree);
+      enableAuthoredModelShadows(tree,{stream:true});
       tree.findComponents("render").forEach(component=>{
         component.castShadows=true;
         component.receiveShadows=true;
