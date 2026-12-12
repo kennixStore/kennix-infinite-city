@@ -13,6 +13,7 @@ import { createMobileResolutionController } from "./mobile-performance.js";
 import { createVisualQualityProfile, shouldRenderVisualAsset, shouldCastVisualAssetShadow, setVisualAssetShadowState } from "./visual-quality.js";
 import { FIRST_DISTRICT_ARCHITECTURE, fitArchitectureScale } from "./architecture-assets.js";
 import { buildRaceResultsViewModel } from "./race-results.js";
+import { evaluateCareerProgress } from "./career-progression.js";
 
 // Register mesh and texture decoders before any external GLB starts loading.
 meshoptInitialize({ decoder: MeshoptDecoder });
@@ -3524,6 +3525,7 @@ function renderCircuitRaceHud(){
     '<div class="race-result-hero '+(view.destroyed?"is-dnf":"")+'"><span>'+finishLabel+'</span><strong>'+playerLabel+'</strong><small>'+(view.destroyed?"Your car could not continue.":("Winner • "+winnerLabel))+'</small></div>'+
     '<div class="race-result-metrics"><div><small>YOUR TIME</small><b>'+timeLabel+'</b></div><div><small>RACE DISTANCE</small><b>'+view.lapLimit+' LAPS</b></div><div><small>CLASSIFIED</small><b>'+view.classifiedCount+'/'+view.gridSize+'</b></div><div><small>FASTEST FINISH</small><b>'+bestLabel+'</b></div></div>'+
     '<div class="race-result-summary">+'+profileReward.reward+' XP • DRIVER PROFILE UPDATED</div>'+
+    (profileReward.careerBonus?'<div class="career-bonus-banner">CAREER MILESTONE BONUS • +'+profileReward.careerBonus+' XP</div>':'')+
     '<div class="race-result-table-heading">FINAL STANDINGS</div>'+resultRows;
    raceResultPanel.classList.remove("hidden");
    circuitCountdownLabel.textContent="FINISHED";
@@ -4237,11 +4239,18 @@ function recordCircuitProfileResult(snapshot,destroyed,mode="circuit"){
   if(destroyed||place>1)st.losses=(st.losses||0)+1;
   if(!destroyed&&result?.finishTime&&(!st.bestCircuit||result.finishTime<st.bestCircuit))st.bestCircuit=result.finishTime;
  }
- const reward=destroyed?75:mode==="time-trial"?250:(place===1?400:place<=3?250:150);
+ const baseReward=destroyed?75:mode==="time-trial"?250:(place===1?400:place<=3?250:150);
+ let claimedMilestones=[];try{claimedMilestones=JSON.parse(localStorage.getItem("kxic-career-milestones")||"[]")}catch{}
+ const career=evaluateCareerProgress(st,playerXP,claimedMilestones);
+ const newlyUnlocked=career.newlyUnlocked;
+ const careerBonus=newlyUnlocked.reduce((sum,item)=>sum+item.rewardXP,0);
+ const reward=baseReward+careerBonus;
+ claimedMilestones=[...new Set([...claimedMilestones,...newlyUnlocked.map(item=>item.id)])];
+ try{localStorage.setItem("kxic-career-milestones",JSON.stringify(claimedMilestones))}catch{}
  playerXP+=reward;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);
  try{localStorage.setItem("kxic-xp",String(playerXP))}catch{}
  persistPlayerProfile();updateVehicleUnlocks();refreshPlayerAchievements();
- return {reward,place};
+ return {reward,baseReward,careerBonus,careerMilestones:newlyUnlocked,place};
 }
 function renderPlayerProfile(){
  mainMenu.classList.add("profile-view");
@@ -4259,6 +4268,7 @@ function renderPlayerProfile(){
  '<div class="profile-avatar-picker"><label>DRIVER EMBLEM</label>'+avatarOptions.map(item=>'<button data-profile-avatar="'+item[0]+'" class="'+(avatar[0]===item[0]?"selected":"")+'">'+item[1]+'</button>').join("")+'</div>'+
  '<div class="profile-name-edit"><label for="profile-player-name">PLAYER NAME</label><input id="profile-player-name" maxlength="20" value="'+profileEscape(playerProfileStore.name)+'" autocomplete="nickname"><button data-profile-save>SAVE</button></div>'+
  '<div class="profile-level"><div><strong>LEVEL '+playerLevel+'</strong><span>'+playerXP.toLocaleString()+' / '+next.toLocaleString()+' XP</span></div><i><b style="width:'+progress.toFixed(1)+'%"></b></i><small>'+(next-playerXP).toLocaleString()+' XP TO NEXT LEVEL</small></div>'+
+ '<div class="career-track"><div class="career-track-heading"><span>CAREER PROGRESSION</span><strong>'+evaluateCareerProgress(st,playerXP,(()=>{try{return JSON.parse(localStorage.getItem("kxic-career-milestones")||"[]")}catch{return []}})()).rank+'</strong></div><div class="career-track-milestones">'+evaluateCareerProgress(st,playerXP,(()=>{try{return JSON.parse(localStorage.getItem("kxic-career-milestones")||"[]")}catch{return []}})()).milestones.map(item=>'<div class="career-milestone '+(item.unlocked?"unlocked":"")+'"><span>'+(item.unlocked?"★":"◇")+'</span><div><strong>'+item.title+'</strong><small>'+item.description+'</small></div><b>'+(item.unlocked?"UNLOCKED":"+"+item.rewardXP+" XP")+'</b></div>').join("")+'</div></div>'+
  '<div class="profile-stat-grid"><div><strong>'+(st.races||0)+'</strong><small>RACES</small></div><div><strong>'+(st.wins||0)+'</strong><small>WINS</small></div><div><strong>'+(st.podiums||0)+'</strong><small>PODIUMS</small></div><div><strong>'+(st.losses||0)+'</strong><small>LOSSES</small></div><div><strong>'+(drivenDistance/1000).toFixed(1)+' km</strong><small>DISTANCE</small></div><div><strong>'+best+'</strong><small>BEST CIRCUIT</small></div></div>'+
  '<div class="profile-favourite"><span>FAVOURITE RIDE</span><strong>'+profileEscape(favourite.name||favourite.id)+'</strong><small>'+vehicleCatalog.filter(v=>v.owned).length+' VEHICLES OWNED</small><button data-profile-favourite>SET CURRENT CAR AS FAVOURITE</button></div>'+
  '<div class="profile-mode-records"><div><strong>'+(st.sprintRaces||0)+'</strong><small>STREET SPRINTS</small></div><div><strong>'+(st.sprintWins||0)+'</strong><small>SPRINT WINS</small></div><div><strong>'+(st.storyMissions||0)+'</strong><small>STORY MISSIONS</small></div><div><strong>'+(st.timeTrials||0)+'</strong><small>TIME TRIALS</small></div><div><strong>'+(st.bestTimeTrial?st.bestTimeTrial.toFixed(2)+"s":"—")+'</strong><small>BEST TIME TRIAL</small></div></div>'+
