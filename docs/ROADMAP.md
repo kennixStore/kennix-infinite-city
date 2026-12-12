@@ -51,6 +51,18 @@
 
 This is a first implementation pass, not a claim that the complete photorealistic rebuild is finished. Browser and Android runtime verification remain required.
 
+## Major 12 — first district realistic asset replacement
+- [x] Centralise the first-district licensed building catalog into nine reusable asset groups.
+- [x] Assign the catalog across all 36 first-district building plots with unique coordinates.
+- [x] Measure imported GLB world bounds and automatically fit each building within its plot width, depth and height limits.
+- [x] Keep building collision footprints registered while assets load; retain procedural shells when an authored asset fails.
+- [x] Add automated tests for catalog coverage, unique plot placement and safe model scaling.
+- [ ] Verify every remote building GLB loads successfully in the production browser build.
+- [ ] Capture and inspect the full first-district browser scene, correcting model orientation, ground contact and visual mismatches.
+- [ ] Complete the real Android phone smoke test and tune asset density/performance.
+
+Major 12 is in progress. The source now prepares all 36 building placements and fits successful GLB imports automatically; it does not yet prove every remote model URL is reachable or that the finished district looks correct on a physical phone.
+
 ## Still required
 - [ ] Apply migration in Supabase and configure build environment variables.
 - [ ] Deploy Supabase schema, configure credentials, and test account, profile, wallet and cloud-save UI end-to-end.
