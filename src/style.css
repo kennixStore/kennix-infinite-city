@@ -1285,3 +1285,41 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
  .kx-menu-actions button.menu-setting{min-height:49px!important}
  .kx-menu-actions button.menu-setting b{font-size:8px}
 }
+
+/* MAJOR 3 — player profile screen. */
+.kx-player-profile{width:min(570px,100%);max-height:min(68vh,620px);overflow-y:auto;padding:4px 5px 12px;display:grid;gap:13px;color:#f1eee6;text-align:left;scrollbar-width:thin;scrollbar-color:#927344 transparent}
+.profile-identity{display:flex;align-items:center;gap:13px;padding:12px;border:1px solid rgba(216,185,120,.35);background:linear-gradient(110deg,rgba(71,54,30,.45),rgba(9,17,20,.78))}
+.profile-avatar{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border:1px solid #d8b978;border-radius:50%;background:rgba(216,185,120,.12);color:#f4dba9;font:900 18px system-ui}
+.profile-identity-copy{display:grid;gap:4px}
+.profile-identity-copy small,.profile-identity-copy span{color:#b9b5a9;font:700 8px system-ui;letter-spacing:.16em}
+.profile-identity-copy strong{font:900 18px system-ui;letter-spacing:.04em}
+.profile-name-edit{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:end}
+.profile-name-edit label{grid-column:1/-1;color:#d8b978;font:800 8px system-ui;letter-spacing:.17em}
+.profile-name-edit input{min-width:0;height:38px;padding:0 10px;border:1px solid rgba(216,185,120,.35);border-radius:2px;background:rgba(3,10,13,.85);color:#fff;font:700 12px system-ui}
+.profile-name-edit button,.profile-back{min-height:38px;padding:0 15px;border:1px solid #d8b978;border-radius:2px;background:rgba(92,68,34,.6);color:#f5dfb2;font:800 9px system-ui;letter-spacing:.12em}
+.profile-level{display:grid;gap:8px;padding:12px;border:1px solid rgba(255,255,255,.12);background:rgba(7,15,18,.75)}
+.profile-level>div{display:flex;justify-content:space-between;gap:8px;color:#f2e8d5;font:800 9px system-ui;letter-spacing:.08em}
+.profile-level>div span,.profile-level>small{color:#aeb9b6;font:700 8px system-ui;letter-spacing:.1em}
+.profile-level>i{height:7px;overflow:hidden;background:#273238;border-radius:10px}
+.profile-level>i>b{display:block;height:100%;background:linear-gradient(90deg,#94703e,#f0d49b);border-radius:10px}
+.profile-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.profile-stat-grid>div{min-height:62px;display:grid;align-content:center;justify-items:center;gap:5px;border:1px solid rgba(255,255,255,.13);background:rgba(10,19,23,.78)}
+.profile-stat-grid strong{color:#f3d9a7;font:900 16px system-ui}
+.profile-stat-grid small{color:#aeb9b6;font:800 7px system-ui;letter-spacing:.13em}
+.profile-favourite{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-left:2px solid #d8b978;background:rgba(13,22,25,.8)}
+.profile-favourite span,.profile-favourite small{color:#aeb9b6;font:700 8px system-ui;letter-spacing:.1em}
+.profile-favourite strong{color:#f1e3c7;font:900 11px system-ui}
+.profile-achievements-heading{display:flex;justify-content:space-between;gap:8px;color:#e7d3ad;font:800 9px system-ui;letter-spacing:.12em}
+.profile-achievements-heading span{color:#aeb9b6;font-size:8px}
+.profile-achievements-list{display:grid;gap:5px}
+.profile-achievement{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:9px;border:1px solid rgba(255,255,255,.1);background:rgba(8,16,19,.75)}
+.profile-achievement>span{color:#78827e;font-size:16px}
+.profile-achievement.unlocked{border-color:rgba(216,185,120,.45);background:rgba(70,52,27,.28)}
+.profile-achievement.unlocked>span,.profile-achievement.unlocked>b{color:#e8c98f}
+.profile-achievement>div{display:grid;gap:3px}
+.profile-achievement strong{color:#eee9df;font:800 8px system-ui;letter-spacing:.08em}
+.profile-achievement small{color:#aeb9b6;font:8px system-ui}
+.profile-achievement>b{color:#77827f;font:800 7px system-ui;letter-spacing:.08em}
+.profile-back{width:100%;margin-top:3px}
+@media(max-width:700px){.kx-player-profile{max-height:64vh;gap:9px}.profile-avatar{width:43px;height:43px;flex-basis:43px}.profile-identity-copy strong{font-size:15px}.profile-stat-grid>div{min-height:54px}.profile-stat-grid strong{font-size:14px}.profile-achievement{padding:7px;grid-template-columns:18px 1fr auto}.profile-achievement>b{font-size:6px}}
+@media(max-height:430px) and (orientation:landscape){.kx-player-profile{max-height:58vh;gap:7px}.profile-identity{padding:7px}.profile-avatar{width:34px;height:34px;flex-basis:34px}.profile-stat-grid>div{min-height:42px}.profile-achievements-list{grid-template-columns:1fr 1fr}}
