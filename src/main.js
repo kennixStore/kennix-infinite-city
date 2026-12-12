@@ -4977,6 +4977,23 @@ app.on("update", dt => {
   drivenDistance+=Math.abs(speed)*dt;const distanceBucket=Math.floor(drivenDistance/10);if(distanceBucket!==lastDistanceSave){lastDistanceSave=distanceBucket;try{localStorage.setItem("kxic-distance",String(Math.floor(drivenDistance)))}catch{}}
   missionStatusLabel.textContent=activeCityMode==="practice"?"PRACTICE SESSION • NO OBJECTIVES":activeCityMode==="sprint"?"STREET SPRINT • CHECKPOINT RACE":activeCityMode==="story"&&missionIndex>=0?storyMissions[missionIndex].title+" • "+storyMissions[missionIndex].goal:`LEVEL ${playerLevel} • ${playerXP} XP • `+(drivenDistance<500?`CITY DRIVE ${Math.min(500,Math.floor(drivenDistance))}/500 M`:"CITY DRIVE COMPLETE");
    updateRaceOpponents(dt);
+
+  if(activeCityMode==="drift"&&driftChallengeTime>0){
+   const slip=Math.abs(lateralSpeed),eligible=Math.abs(speed)>7&&slip>1.35&&(handbrakeActive||Math.abs(steeringAngle)>.16);
+   if(eligible){driftCombo=Math.min(5,driftCombo+dt*.8);driftChallengeScore+=Math.round(Math.min(1.8,slip/5)*Math.min(1.5,Math.abs(speed)/18)*100)*dt*(1+driftCombo*.18);driftBestCombo=Math.max(driftBestCombo,driftCombo)}
+   else driftCombo=Math.max(0,driftCombo-dt*1.8);
+   driftChallengeTime=Math.max(0,driftChallengeTime-dt);
+   raceStatusLabel.textContent="DRIFT ATTACK • "+driftChallengeTime.toFixed(1)+"s • "+Math.floor(driftChallengeScore).toLocaleString()+" PTS";
+   if(driftChallengeTime<=0){
+    gamePaused=true;const score=Math.floor(driftChallengeScore),xp=Math.floor(score/100);
+    playerXP+=xp;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);
+    try{localStorage.setItem("kxic-xp",String(playerXP));localStorage.setItem("kxic-drift-best",String(Math.max(score,Number(localStorage.getItem("kxic-drift-best")||0))))}catch{}
+    playerProfileStore.stats.driftEvents=(playerProfileStore.stats.driftEvents||0)+1;persistPlayerProfile();refreshPlayerAchievements();updateVehicleUnlocks();
+    sprintResultPanel.querySelector("h1").textContent="DRIFT ATTACK RESULTS";
+    sprintResultPanel.querySelector("#sprint-results").innerHTML='<div class="race-result-summary">DRIFT SCORE • '+score.toLocaleString()+'</div><div class="race-result-summary">BEST COMBO • x'+(1+driftBestCombo*.18).toFixed(1)+'</div><div class="race-result-summary">REWARD • +'+xp+' XP</div>';
+    sprintResultPanel.classList.remove("hidden");
+   }
+  }
   if(raceActive){
    const now=performance.now();
    if(raceCountdownEnd>now){
