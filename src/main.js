@@ -3172,6 +3172,7 @@ function startCircuitRace(){
  const definition=DEFAULT_CIRCUITS.find(item=>item.id===raceSetup.querySelector("#circuit-choice").value)||DEFAULT_CIRCUITS[0];
  const track=buildCircuit(definition,6);
  const laps=Number(raceSetup.querySelector("#circuit-laps").value)||3;
+ profileRecordedCircuit=false;
  clearCircuitRace();
  circuitSceneHidden=[...app.root.children].filter(entity=>entity!==camera);
  circuitSceneHidden.forEach(entity=>entity.enabled=false);
@@ -3213,6 +3214,7 @@ function renderCircuitRaceHud(){
   raceActive=false;
   const destroyed=snapshot.phase==="destroyed";
   const resultRows=snapshot.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result":"")+'"><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":(result.carId==="player"&&destroyed?"DNF":"—"))+'</span></p>').join("");
+  const profileReward=recordCircuitProfileResult(snapshot,destroyed);
   const playerResult=snapshot.results.find(result=>result.carId==="player");
   raceResultPanel.querySelector("h1").textContent=destroyed?"VEHICLE DESTROYED":"CIRCUIT RESULTS";
   raceResultPanel.querySelector("#circuit-results").innerHTML=(destroyed?'<div class="race-result-summary race-destroyed-summary">YOUR CAR WAS DESTROYED • RACE OVER</div>':'<div class="race-result-summary">YOU FINISHED '+(playerResult?"P"+playerResult.position:"—")+'</div>')+resultRows;
@@ -3842,10 +3844,77 @@ mainMenu.innerHTML=`<div class="kx-menu-world-label"><span>NOVA CITY</span><i></
    <button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button>
    <button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button>
    <button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button>
+   <button data-menu="profile"><strong>PLAYER PROFILE</strong><small>Your level, records and achievements</small><b aria-hidden="true">›</b></button>
   </div>
   <div class="kx-menu-footer"><span>YOUR CITY. YOUR DRIVE.</span><span>KENNIX GAME STUDIOS</span></div>
  </div>`;
 document.body.appendChild(mainMenu);
+
+
+const playerProfileStore=(()=>{
+ const idKey="kxic-player-id";
+ let id=localStorage.getItem(idKey);
+ if(!id){id="KX-"+Math.random().toString(36).slice(2,6).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase();try{localStorage.setItem(idKey,id)}catch{}}
+ let stats={races:0,wins:0,podiums:0,losses:0,bestCircuit:0};
+ try{stats={...stats,...JSON.parse(localStorage.getItem("kxic-player-stats")||"{}")}}catch{}
+ let achievements=[];try{achievements=JSON.parse(localStorage.getItem("kxic-achievements")||"[]")}catch{}
+ return {id,name:localStorage.getItem("kxic-player-name")||"Street Racer",stats,achievements};
+})();
+let profileRecordedCircuit=false;
+function persistPlayerProfile(){try{localStorage.setItem("kxic-player-stats",JSON.stringify(playerProfileStore.stats));localStorage.setItem("kxic-achievements",JSON.stringify(playerProfileStore.achievements))}catch{}}
+function profileEscape(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]))}
+function refreshPlayerAchievements(){
+ const st=playerProfileStore.stats,owned=vehicleCatalog.filter(v=>v.owned).length;
+ const checks=[
+  ["first-drive","FIRST DRIVE","Travel your first kilometre",drivenDistance>=1000],
+  ["first-race","FIRST RACE","Complete your first circuit",st.races>=1],
+  ["first-win","FIRST VICTORY","Win a circuit race",st.wins>=1],
+  ["podium","PODIUM FINISHER","Finish in the top three",st.podiums>=1],
+  ["road-traveller","ROAD TRAVELLER","Drive 25 kilometres",drivenDistance>=25000],
+  ["collector","CAR COLLECTOR","Own five vehicles",owned>=5],
+  ["racer-level-5","RISING DRIVER","Reach player level 5",playerLevel>=5],
+  ["veteran","CIRCUIT VETERAN","Complete ten circuit races",st.races>=10]
+ ];
+ const unlocked=checks.filter(item=>item[3]).map(item=>item[0]);
+ playerProfileStore.achievements=[...new Set([...playerProfileStore.achievements,...unlocked])];
+ persistPlayerProfile();
+ return checks.map(item=>({id:item[0],title:item[1],description:item[2],unlocked:playerProfileStore.achievements.includes(item[0])}));
+}
+function recordCircuitProfileResult(snapshot,destroyed){
+ if(profileRecordedCircuit)return {reward:0};
+ profileRecordedCircuit=true;
+ const st=playerProfileStore.stats;
+ st.races=(st.races||0)+1;
+ const result=snapshot.results.find(item=>item.carId==="player");
+ const place=result?.position||snapshot.standings.find(item=>item.id==="player")?.position||6;
+ if(!destroyed&&place===1)st.wins=(st.wins||0)+1;
+ if(!destroyed&&place<=3)st.podiums=(st.podiums||0)+1;
+ if(destroyed||place>1)st.losses=(st.losses||0)+1;
+ if(!destroyed&&result?.finishTime&&(!st.bestCircuit||result.finishTime<st.bestCircuit))st.bestCircuit=result.finishTime;
+ const reward=destroyed?75:(place===1?400:place<=3?250:150);
+ playerXP+=reward;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);
+ try{localStorage.setItem("kxic-xp",String(playerXP))}catch{}
+ persistPlayerProfile();updateVehicleUnlocks();refreshPlayerAchievements();
+ return {reward,place};
+}
+function renderPlayerProfile(){
+ const st=playerProfileStore.stats,achievements=refreshPlayerAchievements();
+ const next=playerLevel*1000,previous=(playerLevel-1)*1000;
+ const progress=Math.max(0,Math.min(100,((playerXP-previous)/(next-previous))*100));
+ const initials=playerProfileStore.name.trim().split(/\s+/).slice(0,2).map(part=>part[0]?.toUpperCase()||"").join("")||"SR";
+ const best=st.bestCircuit?st.bestCircuit.toFixed(2)+"s":"—";
+ const achievementRows=achievements.map(item=>'<article class="profile-achievement '+(item.unlocked?"unlocked":"locked")+'"><span>'+(item.unlocked?"★":"◇")+'</span><div><strong>'+item.title+'</strong><small>'+item.description+'</small></div><b>'+(item.unlocked?"UNLOCKED":"LOCKED")+'</b></article>').join("");
+ const html='<section class="kx-player-profile">'+
+ '<div class="profile-identity"><div class="profile-avatar">'+profileEscape(initials)+'</div><div class="profile-identity-copy"><small>DRIVER PROFILE</small><strong>'+profileEscape(playerProfileStore.name)+'</strong><span>LEVEL '+playerLevel+' DRIVER</span></div></div>'+
+ '<div class="profile-name-edit"><label for="profile-player-name">PLAYER NAME</label><input id="profile-player-name" maxlength="20" value="'+profileEscape(playerProfileStore.name)+'" autocomplete="nickname"><button data-profile-save>SAVE</button></div>'+
+ '<div class="profile-level"><div><strong>LEVEL '+playerLevel+'</strong><span>'+playerXP.toLocaleString()+' / '+next.toLocaleString()+' XP</span></div><i><b style="width:'+progress.toFixed(1)+'%"></b></i><small>'+(next-playerXP).toLocaleString()+' XP TO NEXT LEVEL</small></div>'+
+ '<div class="profile-stat-grid"><div><strong>'+(st.races||0)+'</strong><small>RACES</small></div><div><strong>'+(st.wins||0)+'</strong><small>WINS</small></div><div><strong>'+(st.podiums||0)+'</strong><small>PODIUMS</small></div><div><strong>'+(st.losses||0)+'</strong><small>LOSSES</small></div><div><strong>'+(drivenDistance/1000).toFixed(1)+' km</strong><small>DISTANCE</small></div><div><strong>'+best+'</strong><small>BEST CIRCUIT</small></div></div>'+
+ '<div class="profile-favourite"><span>FAVOURITE RIDE</span><strong>'+profileEscape(selectedVehicle.name||selectedVehicle.id)+'</strong><small>'+vehicleCatalog.filter(v=>v.owned).length+' VEHICLES OWNED</small></div>'+
+ '<div class="profile-achievements-heading"><strong>ACHIEVEMENTS</strong><span>'+playerProfileStore.achievements.length+' / '+achievements.length+' UNLOCKED</span></div>'+
+ '<div class="profile-achievements-list">'+achievementRows+'</div><button class="profile-back" data-menu="back">BACK TO MAIN MENU</button></section>';
+ mainMenu.querySelector("#kx-menu-caption").textContent="PLAYER ID • "+playerProfileStore.id;
+ mainMenu.querySelector("#kx-menu-actions").innerHTML=html;
+}
 
 function showMainMenu(){
   exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
@@ -3853,13 +3922,24 @@ function showMainMenu(){
   gameOverlay.classList.remove("race-setup-mode");raceSetup.hidden=true;raceMenuReturn.hidden=true;
   mainMenu.classList.remove("hidden");
   mainMenu.querySelector("#kx-menu-caption").textContent="THE STREETS ARE YOURS.";
-  mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore the city at your pace</small><b aria-hidden="true">›</b></button><button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button><button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button><button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button>';
+  mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore the city at your pace</small><b aria-hidden="true">›</b></button><button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button><button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button><button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button><button data-menu="profile"><strong>PLAYER PROFILE</strong><small>Your level, records and achievements</small><b aria-hidden="true">›</b></button>';
 }
 mainMenu.addEventListener("click",event=>{
+  const saveProfile=event.target.closest("[data-profile-save]");
+  if(saveProfile){
+   const field=mainMenu.querySelector("#profile-player-name");
+   const name=(field?.value||"").trim().replace(/\s+/g," ").slice(0,20);
+   if(!name){field?.focus();return}
+   playerProfileStore.name=name;
+   try{localStorage.setItem("kxic-player-name",name)}catch{}
+   renderPlayerProfile();return;
+  }
   const button=event.target.closest("[data-menu]");if(!button)return;
   const action=button.dataset.menu;
   const actions=mainMenu.querySelector("#kx-menu-actions");
-  if(action==="garage"){
+  if(action==="profile"){renderPlayerProfile()}
+  else if(action==="back"){showMainMenu()}
+  else if(action==="garage"){
    mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");showGarage("CITY GARAGE","Choose your vehicle and customise your ride.");
    const oldBack=gameOverlay.querySelector("#return-main-menu");if(oldBack)oldBack.remove();
    const back=document.createElement("button");back.id="return-main-menu";back.className="secondary-action";back.textContent="MAIN MENU";
