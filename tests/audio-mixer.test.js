@@ -24,3 +24,23 @@ test("saved audio mixer settings parse safely and reject corrupt JSON", () => {
   assert.deepEqual(parseAudioMix("{broken"), { ...AUDIO_MIX_DEFAULTS });
   assert.deepEqual(parseAudioMix(null), { ...AUDIO_MIX_DEFAULTS });
 });
+
+import { getAudioOutputLevels } from "../src/audio-mixer.js";
+
+test("audio output is silenced while muted or backgrounded without changing saved mix", () => {
+  const mix = { ...AUDIO_MIX_DEFAULTS, master: 0.5, engine: 0.7 };
+  assert.equal(getAudioOutputLevels(mix, false, true).master, 0);
+  assert.equal(getAudioOutputLevels(mix, true, false).master, 0);
+  assert.equal(getAudioOutputLevels(mix, true, true).master, 0.9);
+  assert.equal(mix.master, 0.5);
+  assert.equal(mix.engine, 0.7);
+});
+
+test("audio output retains independent channel levels and clamps invalid values", () => {
+  const levels = getAudioOutputLevels({ master: 2, music: -1, engine: 0.25, effects: 0.4, ambience: 0.1 });
+  assert.equal(levels.master, 1.8);
+  assert.equal(levels.music, 0);
+  assert.equal(levels.engine, 0.25);
+  assert.equal(levels.effects, 0.4);
+  assert.equal(levels.ambience, 0.1);
+});
