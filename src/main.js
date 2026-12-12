@@ -11,6 +11,7 @@ import { VEHICLE_UPGRADES, MAX_UPGRADE_LEVEL, sanitizeUpgradeLevels, upgradeCost
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 import { createMobileResolutionController } from "./mobile-performance.js";
 import { createVisualQualityProfile, shouldRenderVisualAsset, shouldCastVisualAssetShadow, setVisualAssetShadowState } from "./visual-quality.js";
+import { FIRST_DISTRICT_ARCHITECTURE, fitArchitectureScale } from "./architecture-assets.js";
 
 // Register mesh and texture decoders before any external GLB starts loading.
 meshoptInitialize({ decoder: MeshoptDecoder });
@@ -5451,30 +5452,61 @@ function enableAuthoredModelShadows(model,{stream=false}={}){
   setVisualAssetShadowState(components,true);
   if(stream)registerStreamedVisualAsset(model);
 }
-function loadCityArchitectureAsset(name,url,placements){
-  // Keep replacement buildings solid even while their optional GLB is loading.
+function getAuthoredBuildingBounds(entity){
+  entity.syncHierarchy();
+  const instances=entity.findComponents("render").flatMap(component=>component.meshInstances||[]);
+  if(!instances.length)return null;
+  let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+  for(const instance of instances){
+    const bounds=instance.aabb;
+    if(!bounds?.center||!bounds?.halfExtents)continue;
+    const c=bounds.center,h=bounds.halfExtents;
+    minX=Math.min(minX,c.x-h.x);maxX=Math.max(maxX,c.x+h.x);
+    minY=Math.min(minY,c.y-h.y);maxY=Math.max(maxY,c.y+h.y);
+    minZ=Math.min(minZ,c.z-h.z);maxZ=Math.max(maxZ,c.z+h.z);
+  }
+  if(!Number.isFinite(minX)||!Number.isFinite(minY)||!Number.isFinite(minZ))return null;
+  return {minX,minY,minZ,maxX,maxY,maxZ,width:maxX-minX,height:maxY-minY,depth:maxZ-minZ,centerX:(minX+maxX)/2,centerZ:(minZ+maxZ)/2};
+}
+function loadCityArchitectureAsset(assetInfo){
+  const {name,url,placements}=assetInfo;
+  // Register collision footprints before network loading so buildings stay solid.
   for(const spot of placements)registerBuildingCollider(spot.x,spot.z,spot.width||24,spot.depth||22);
   app.assets.loadFromUrl(url,"container",(error,asset)=>{
-    if(error || !asset?.resource){
-      console.warn("KENNIX architecture asset unavailable:",name,error);
+    if(error||!asset?.resource){
+      console.warn("KENNIX architecture asset unavailable; retaining safe district fallback:",name,error);
       return;
     }
+    let loadedCount=0;
     for(const spot of placements){
-      const entity=asset.resource.instantiateRenderEntity();
-      entity.name=name;
-      app.root.addChild(entity);
-      entity.setPosition(spot.x,spot.y||0,spot.z);
-      entity.setEulerAngles(0,spot.rotation||0,0);
-      if(spot.scale) entity.setLocalScale(spot.scale,spot.scale,spot.scale);
-      entity.enabled=true;
-      enableAuthoredModelShadows(entity,{stream:true});
+      const wrapper=new pc.Entity("District building - "+name);
+      const model=asset.resource.instantiateRenderEntity();
+      model.name=name;
+      app.root.addChild(wrapper);
+      wrapper.addChild(model);
+      wrapper.setPosition(0,0,0);
+      wrapper.setEulerAngles(0,spot.rotation||0,0);
+      const bounds=getAuthoredBuildingBounds(wrapper);
+      const fit=fitArchitectureScale(bounds,{maxWidth:spot.width||28,maxDepth:spot.depth||26,maxHeight:spot.maxHeight||38});
+      const scale=fit*(spot.scale||1);
+      if(bounds&&Number.isFinite(scale)&&scale>0){
+        model.setLocalScale(scale,scale,scale);
+        model.setLocalPosition(-bounds.centerX*scale,-bounds.minY*scale,-bounds.centerZ*scale);
+      }else{
+        model.setLocalScale(spot.scale||1,spot.scale||1,spot.scale||1);
+        console.warn("Building bounds unavailable; using authored scale:",name);
+      }
+      wrapper.setPosition(spot.x,spot.y||0,spot.z);
+      wrapper.enabled=true;
+      enableAuthoredModelShadows(wrapper,{stream:true});
       const key=String(spot.x)+","+String(spot.z);
       const placeholder=cityBuildingPlaceholders.get(key);
-      if(placeholder) placeholder.enabled=false;
+      if(placeholder)placeholder.enabled=false;
       const landmark=novaLandmarkRoots.get(key);
-      if(landmark) landmark.enabled=false;
+      if(landmark)landmark.enabled=false;
+      loadedCount++;
     }
-    console.info("KENNIX CC0 architecture loaded:",name,placements.length);
+    console.info("KENNIX fitted district architecture:",name,loadedCount+"/"+placements.length);
   });
 }
 function loadMovingTrafficModels(){
@@ -5666,18 +5698,9 @@ function loadCityNature(){
   });
 }
 function loadCityArchitecture(){
-  // 36 first-district plots use complete authored CC0 building models.
-  // Model sizes are real-world metres; the office tower is uniformly reduced to fit its plot.
-  // Procedural buildings remain enabled until each matching model finishes loading.
-  loadCityArchitectureAsset("CC0 apartment block","https://tevy.dev/models/apartment-block/v2/lod1.glb",[{x:-150,z:-175},{x:30,z:-105},{x:-150,z:35},{x:30,z:105}]);
-  loadCityArchitectureAsset("CC0 corner shop block","https://tevy.dev/models/corner-shop-block/v2/lod1.glb",[{x:-90,z:-175},{x:90,z:-105},{x:-90,z:35},{x:90,z:105}]);
-  loadCityArchitectureAsset("CC0 mixed-use tenant building","https://tevy.dev/models/mixed-tenant-block/v1/lod1.glb",[{x:-30,z:-175},{x:150,z:-105},{x:-30,z:35},{x:150,z:105}]);
-  loadCityArchitectureAsset("CC0 narrow multi-storey building","https://tevy.dev/models/pencil-building/v1/lod1.glb",[{x:30,z:-175},{x:-150,z:-35},{x:30,z:35},{x:-150,z:175}]);
-  loadCityArchitectureAsset("CC0 neighbourhood grocery","https://tevy.dev/models/village-shop/v2/lod1.glb",[{x:90,z:-175},{x:-90,z:-35},{x:90,z:35},{x:-90,z:175}]);
-  loadCityArchitectureAsset("CC0 repair workshop","https://tevy.dev/models/workshop-building/v2/lod1.glb",[{x:150,z:-175},{x:-30,z:-35},{x:150,z:35},{x:-30,z:175}]);
-  loadCityArchitectureAsset("CC0 supermarket building","https://tevy.dev/models/supermarket-shell/v2/lod1.glb",[{x:-150,z:-105},{x:30,z:-35},{x:-150,z:105},{x:30,z:175}]);
-  loadCityArchitectureAsset("CC0 harbour control office","https://tevy.dev/models/harbour-office/v1/lod1.glb",[{x:-90,z:-105},{x:90,z:-35},{x:-90,z:105},{x:90,z:175}]);
-  loadCityArchitectureAsset("CC0 office tower","https://tevy.dev/models/office-tower/v2/lod1.glb",[{x:-30,z:-105,scale:0.75},{x:150,z:-35,scale:0.75},{x:-30,z:105,scale:0.75},{x:150,z:175,scale:0.75}]);
+  // Load the authored first-district catalog. Each model is measured and fitted
+  // to its plot before the temporary building shell is hidden.
+  for(const assetInfo of FIRST_DISTRICT_ARCHITECTURE)loadCityArchitectureAsset(assetInfo);
 }
 
 app.start();
