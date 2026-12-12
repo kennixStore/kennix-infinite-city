@@ -185,10 +185,10 @@ export function sampleCircuit(track, progress) {
   };
 }
 
-export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, playerPerformance = null, aiDifficulty = 1 } = {}) {
+export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, playerPerformance = null, aiDifficulty = 1, weatherGrip = 1 } = {}) {
   if (!track?.length) throw new Error("A built circuit is required.");
   if (![1, 3, 5, 10].includes(laps)) throw new Error("Race length must be 1, 3, 5 or 10 laps.");
-  if (![0, 5].includes(aiCount)) throw new Error("Choose either a solo time trial or a six-car circuit grid.");
+  if (![0, 3, 5].includes(aiCount)) throw new Error("Choose a solo time trial, four-car grid or six-car grid.");
   const styles = ["aggressive", "defensive", "technical", "balanced", "aggressive"];
   const names = ["NOVA", "BLAZE", "VECTOR", "GHOST", "ACE"];
   const cars = Array.from({ length: aiCount + 1 }, (_, index) => {
@@ -245,7 +245,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, p
   // vehicle list agree: pole position first, player in slot six.
   cars.sort((a, b) => a.gridSlot - b.gridSlot);
   return {
-    track, laps, cars, playerPerformance: playerPerformance ? { ...playerPerformance } : null, aiDifficulty: clamp(aiDifficulty, .75, 1.2), phase: "grid", countdown: 3, elapsed: 0,
+    track, laps, cars, playerPerformance: playerPerformance ? { ...playerPerformance } : null, aiDifficulty: clamp(aiDifficulty, .75, 1.2), weatherGrip: clamp(weatherGrip, .72, 1), phase: "grid", countdown: 3, elapsed: 0,
     raceTime: 0, results: null, events: []
   };
 }
@@ -507,7 +507,7 @@ function updateCar(car, race, dt, playerInput) {
   // effect is deliberately modest so high-speed grip improves without
   // making the car feel magnetised to the track.
   const aerodynamicLoad = Math.min(3.8, car.speed * car.speed * 0.00105);
-  const surfaceGrip = car.offTrack ? 5.2 : 9.4 + aerodynamicLoad;
+  const surfaceGrip = (car.offTrack ? 5.2 : 9.4 + aerodynamicLoad) * (race.weatherGrip ?? 1);
   const handbrakeGrip = car.handbrake ? 0.58 : 1;
   const availableGrip = surfaceGrip * handbrakeGrip * clamp(playerTune.grip ?? 1, .65, 1.6);
 
