@@ -51,6 +51,16 @@
 
 This is a first implementation pass, not a claim that the complete photorealistic rebuild is finished. Browser and Android runtime verification remain required.
 
+## Major 15 — multiplayer and social
+
+- [x] Add a live online-room driver roster with each driver's display name and selected vehicle.
+- [x] Identify the local driver and safely handle duplicate, missing or oversized presence entries.
+- [x] Add one-tap friend invitations using the device share sheet, with clipboard and manual-copy fallbacks.
+- [x] Include the room code and a room-specific game URL in invitations.
+- [x] Add automated tests for roster sanitisation, ordering, participant limits and invitation links.
+
+The social room roster and invitation flow are implemented. Supabase Realtime configuration, cross-device room tests, voice networking and authoritative multiplayer race hosting still require live backend/device verification. Client broadcast snapshots remain non-authoritative and must not award race rewards.
+
 ## Major 14 — career progression and rewards
 
 - [x] Add a career rank track from Rookie through Rising Driver, Pro Driver, Elite and Legend.
