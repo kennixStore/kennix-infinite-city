@@ -3826,37 +3826,28 @@ document.body.appendChild(openingScene);
 
 const mainMenu=document.createElement("section");
 mainMenu.className="kx-main-menu hidden";
-mainMenu.innerHTML=`<div class="kx-menu-backdrop-title"><span>THE CITY NEVER</span><strong>STANDS STILL.</strong></div>
-<div class="kx-menu-card">
- <div class="opening-kicker">KENNIX GAME STUDIOS <i></i> PLAYER ONE</div>
- <h1>KENNIX <span>INFINITE CITY</span></h1>
- <p id="kx-menu-caption">CHOOSE HOW YOUR STORY BEGINS</p>
- <div class="kx-menu-actions" id="kx-menu-actions">
-  <button class="menu-primary" data-menu="explore"><span>01</span><strong>FREE ROAM</strong><small>Explore the city at your pace</small></button>
-  <button data-menu="race"><span>02</span><strong>RACE</strong><small>Take on the circuit</small></button>
-  <button data-menu="garage"><span>03</span><strong>GARAGE</strong><small>Choose and customise your ride</small></button>
-  <button data-menu="settings"><span>04</span><strong>SETTINGS</strong><small>Sound and game preferences</small></button>
- </div>
- <div class="kx-menu-footer"><span>YOUR CITY. YOUR DRIVE.</span><span>V 0.2 • DEVELOPMENT BUILD</span></div>
+mainMenu.innerHTML=`<div class="kx-menu-world-label"><span>NOVA CITY</span><i></i><small>OPEN WORLD</small></div>
+ <div class="kx-menu-card">
+  <div class="kx-menu-brand"><span class="kx-menu-emblem">K</span><div><strong>KENNIX</strong><small>INFINITE CITY</small></div></div>
+  <div class="kx-menu-welcome">WELCOME TO THE CITY</div>
+  <h1>CHOOSE YOUR DRIVE</h1>
+  <p id="kx-menu-caption">THE STREETS ARE YOURS.</p>
+  <div class="kx-menu-actions" id="kx-menu-actions">
+   <button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore the city at your pace</small><b aria-hidden="true">›</b></button>
+   <button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button>
+   <button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button>
+   <button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button>
+  </div>
+  <div class="kx-menu-footer"><span>YOUR CITY. YOUR DRIVE.</span><span>KENNIX GAME STUDIOS</span></div>
  </div>`;
 document.body.appendChild(mainMenu);
 
 function showMainMenu(){
- exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
- mainMenu.classList.remove("hidden");
- mainMenu.querySelector("#kx-menu-caption").textContent="YOUR CITY. YOUR DRIVE.";
- mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><span>01</span><strong>FREE ROAM</strong><small>Explore the city at your pace</small></button><button data-menu="race"><span>02</span><strong>RACE</strong><small>Take on the circuit</small></button><button data-menu="garage"><span>03</span><strong>GARAGE</strong><small>Choose and customise your ride</small></button><button data-menu="settings"><span>04</span><strong>SETTINGS</strong><small>Sound and game preferences</small></button>';
-}
-mainMenu.addEventListener("click",event=>{
- const button=event.target.closest("[data-menu]");if(!button)return;
- const action=button.dataset.menu;
- const actions=mainMenu.querySelector("#kx-menu-actions");
- if(action==="garage"){
-  mainMenu.classList.add("hidden");showGarage("CITY GARAGE","Choose your vehicle and customise your ride.");
-  const oldBack=gameOverlay.querySelector("#return-main-menu");if(oldBack)oldBack.remove();
-  const back=document.createElement("button");back.id="return-main-menu";back.className="secondary-action";back.textContent="MAIN MENU";
-  gameOverlay.querySelector(".panel-actions").appendChild(back);
-  back.addEventListener("click",()=>{back.remove();showMainMenu()},{once:true});
+  exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
+  document.body.classList.add("kx-menu-active");
+  mainMenu.classList.remove("hidden");
+  mainMenu.querySelector("#kx-menu-caption").textContent="THE STREETS ARE YOURS.";
+  mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore the city at your pace</small><b aria-hidden="true">›</b></button><button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button><button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button><button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button>';
  }else if(action==="settings"){
   const quality=localStorage.getItem("kxic-quality")||initialGraphicsQuality;
   mainMenu.querySelector("#kx-menu-caption").textContent="GAME SETTINGS";
@@ -3881,8 +3872,8 @@ mainMenu.addEventListener("click",event=>{
   applyGraphicsQuality(next);
   actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
  }else if(action==="back"){showMainMenu()}
- else if(action==="explore"){mainMenu.classList.add("hidden");gameOverlay.querySelector("#start-drive").click()}
- else if(action==="race"){mainMenu.classList.add("hidden");showRaceSetup()}
+ else if(action==="explore"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");gameOverlay.querySelector("#start-drive").click()}
+ else if(action==="race"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");showRaceSetup()}
 });
 
 let introFinished=false,introTimers=[],openingCinematicActive=false,openingFlightElapsed=0;
