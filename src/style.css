@@ -1272,3 +1272,16 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
  .kx-menu-footer{margin-top:9px;padding-top:7px}
  .kx-menu-world-label{top:10px}
 }
+
+
+/* Major 2 settings rows and explicit hidden-state handling. */
+.kx-menu-actions button[hidden],.race-setup-panel[hidden],#race-menu-return[hidden]{display:none!important}
+.kx-menu-actions button.menu-setting{grid-template-columns:1fr auto!important;grid-template-rows:auto auto!important;min-height:54px!important}
+.kx-menu-actions button.menu-setting strong{grid-column:1;grid-row:1}
+.kx-menu-actions button.menu-setting small{grid-column:1;grid-row:2}
+.kx-menu-actions button.menu-setting b{grid-column:2;grid-row:1/3;max-width:130px;overflow-wrap:anywhere;color:#e2c58d;font:800 9px system-ui;letter-spacing:.1em;text-align:right}
+.kx-menu-actions button.menu-back{border-color:rgba(216,185,120,.48)!important;background:rgba(29,34,31,.9)!important}
+@media(max-width:700px){
+ .kx-menu-actions button.menu-setting{min-height:49px!important}
+ .kx-menu-actions button.menu-setting b{font-size:8px}
+}
