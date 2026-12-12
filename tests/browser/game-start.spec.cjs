@@ -41,3 +41,32 @@ test("all first-district authored building assets are reachable GLB files", asyn
     expect(result.magic, JSON.stringify(result)).toBe("glTF");
   }
 });
+
+test("first district scene is visible and produces a browser capture", async ({ page }, testInfo) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(10000);
+  const scene = await page.evaluate(() => {
+    const canvas = document.querySelector("#application");
+    const stage = document.querySelector("#game-stage");
+    const rect = element => {
+      if (!element) return null;
+      const box = element.getBoundingClientRect();
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    };
+    return {
+      canvas: rect(canvas),
+      stage: rect(stage),
+      canvasBuffer: canvas ? { width: canvas.width, height: canvas.height } : null,
+      runtimeNotice: document.querySelector("#runtime-notice")?.innerText || null,
+      visibleText: document.body.innerText.slice(0, 500)
+    };
+  });
+  await page.screenshot({ path: testInfo.outputPath("first-district-scene.png"), fullPage: false });
+  console.log("KENNIX_FIRST_DISTRICT_SCENE", JSON.stringify({ scene, errors }));
+  expect(scene.canvas, JSON.stringify(scene)).not.toBeNull();
+  expect(scene.canvas.width, JSON.stringify(scene)).toBeGreaterThan(100);
+  expect(scene.canvas.height, JSON.stringify(scene)).toBeGreaterThan(100);
+  expect(errors).toEqual([]);
+});
