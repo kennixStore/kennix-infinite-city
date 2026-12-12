@@ -1148,14 +1148,14 @@ export function updateCircuitSignals(visuals, elapsed) {
   });
 }
 
-export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = "sedan") {
+export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = "sedan", onAssetProgress = () => {}) {
   const parent = new pc.Entity("Circuit realistic vehicle fleet");
   app.root.addChild(parent);
   const vehicles = race.cars.map((car, index) => ({
     car,
     visual: { root: new pc.Entity("Race vehicle " + (index + 1)), model: null, wheels: [], frontWheels: [], wheelSpin: 0 }
   }));
-  vehicles.forEach(({ visual }, index) => {
+  let settledAssets = 0;\n  const reportAsset = (error) => { settledAssets++; onAssetProgress(settledAssets, vehicles.length, error || null); };\n  vehicles.forEach(({ visual, car }, index) => {
     parent.addChild(visual.root);
     const playerAssetByKind = {
       sedan: RACE_VEHICLE_ASSETS[1],
@@ -1183,7 +1183,7 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
       visual.wheelRestAngles = attached.wheelRestAngles;
       visual.steeringWheel = attached.steeringWheel;
       visual.steeringRestAngles = attached.steeringRestAngles;
-      console.info("KENNIX realistic race vehicle loaded:", spec.name);
+      console.info("KENNIX realistic race vehicle loaded:", spec.name);\n      reportAsset(null);
     });
   });
   return { parent, vehicles };
