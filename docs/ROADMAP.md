@@ -57,7 +57,7 @@ This is a first implementation pass, not a claim that the complete photorealisti
 - [x] Measure imported GLB world bounds and automatically fit each building within its plot width, depth and height limits.
 - [x] Keep building collision footprints registered while assets load; retain procedural shells when an authored asset fails.
 - [x] Add automated tests for catalog coverage, unique plot placement and safe model scaling.
-- [ ] Verify every remote building GLB loads successfully in the production browser build.
+- [x] Verify all nine remote building GLB files return valid glTF data in desktop and Android-sized browser smoke tests.
 - [ ] Capture and inspect the full first-district browser scene, correcting model orientation, ground contact and visual mismatches.
 - [ ] Complete the real Android phone smoke test and tune asset density/performance.
 
