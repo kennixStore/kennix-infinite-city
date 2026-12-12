@@ -417,3 +417,16 @@ test("performance upgrades affect the circuit physics", () => {
   for (let i = 0; i < 8; i++) stepRace(tuned, .05, { throttle: 0, brake: 1 });
   assert.ok(tunedCar.speed < before);
 });
+
+test("race preparation supports selectable four-car grids and wet-weather grip", () => {
+  const track = buildCircuit(DEFAULT_CIRCUITS[0]);
+  const dry = createRace({ track, aiCount: 3, aiDifficulty: .86, weatherGrip: 1 });
+  const wet = createRace({ track, aiCount: 3, aiDifficulty: 1.13, weatherGrip: .78 });
+  assert.equal(dry.cars.length, 4);
+  assert.equal(wet.cars.length, 4);
+  assert.equal(dry.aiDifficulty, .86);
+  assert.equal(wet.aiDifficulty, 1.13);
+  assert.equal(dry.weatherGrip, 1);
+  assert.equal(wet.weatherGrip, .78);
+  assert.throws(() => createRace({ track, aiCount: 4 }), /four-car grid or six-car circuit grid/);
+});
