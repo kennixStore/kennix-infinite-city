@@ -430,3 +430,12 @@ test("race preparation supports selectable four-car grids and wet-weather grip",
   assert.equal(wet.weatherGrip, .78);
   assert.throws(() => createRace({ track, aiCount: 4 }), /four-car grid or six-car grid/);
 });
+
+test("four-car starting grid keeps the player in the last row", () => {
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]), aiCount: 3 });
+  const player = race.cars.find(car => car.isPlayer);
+  assert.equal(race.cars.length, 4);
+  assert.equal(player.gridSlot, 3);
+  assert.equal(player.gridRow, 2);
+  assert.equal(new Set(race.cars.map(car => car.gridSlot)).size, 4);
+});
