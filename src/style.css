@@ -1208,3 +1208,67 @@ footer span{color:#6650b8}
  .intro-colour-field i,.intro-colour-field b,.intro-particles,.intro-emblem i{animation:none!important}
  .intro-brand-lockup,.opening-scene.beat-change .intro-brand-lockup{animation:none!important}
 }
+
+
+/* MAJOR 2 — immersive racing-game main menu (no webpage section numbering). */
+body.kx-menu-active{overflow:hidden;background:#05090d}
+body.kx-menu-active #game-shell{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;margin:0;padding:0;display:block;background:#05090d}
+body.kx-menu-active .game-header,
+body.kx-menu-active #game-shell>footer,
+body.kx-menu-active #game-stage>.scene-label,
+body.kx-menu-active #game-stage>.hud-speed,
+body.kx-menu-active #game-stage>.touch-controls,
+body.kx-menu-active #game-stage>.game-overlay{display:none!important}
+body.kx-menu-active #game-stage{position:absolute;inset:0;width:100%;height:100%;min-height:100dvh;aspect-ratio:auto;border:0;border-radius:0;overflow:hidden;background:#071016}
+body.kx-menu-active #application{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+body.kx-menu-active .utility-bar{position:fixed!important;z-index:100001!important;top:max(14px,env(safe-area-inset-top))!important;right:max(14px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;display:flex!important;gap:8px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+body.kx-menu-active .utility-bar button{display:none!important}
+body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-height:38px;padding:0 13px;border:1px solid #d8b978!important;border-radius:4px;background:rgba(5,12,16,.78)!important;color:#f1dfb8!important;font:800 9px system-ui;letter-spacing:.14em;backdrop-filter:blur(10px)}
+.kx-main-menu{display:block!important;isolation:isolate;overflow:hidden;padding:0!important;background:linear-gradient(90deg,rgba(3,8,12,.94) 0%,rgba(3,8,12,.82) 34%,rgba(3,8,12,.28) 64%,rgba(3,8,12,.06) 100%)!important}
+.kx-main-menu.hidden{display:none!important}
+.kx-main-menu:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(0deg,rgba(2,6,9,.55),transparent 35%),radial-gradient(ellipse at 22% 52%,rgba(10,20,24,.25),transparent 52%)}
+.kx-menu-world-label{position:absolute;top:max(22px,env(safe-area-inset-top));left:clamp(22px,5vw,76px);display:flex;align-items:center;gap:10px;color:#e6c98f;font:800 9px system-ui;letter-spacing:.25em}
+.kx-menu-world-label i{width:4px;height:4px;border-radius:50%;background:#d8b978;box-shadow:0 0 10px #d8b978}
+.kx-menu-world-label small{color:#d2d9d7;font-size:8px;letter-spacing:.18em}
+.kx-menu-card{position:absolute!important;left:clamp(22px,6vw,88px)!important;top:50%!important;transform:translateY(-46%)!important;margin:0!important;width:min(410px,88vw)!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;backdrop-filter:none!important;animation:menu-card-enter .8s ease both}
+.kx-menu-brand{display:flex;align-items:center;gap:12px;margin-bottom:clamp(28px,5vh,48px)}
+.kx-menu-emblem{width:38px;height:38px;display:grid;place-items:center;border:1px solid #d8b978;border-radius:50%;color:#f0d9a7;font:900 19px Georgia,serif}
+.kx-menu-brand>div{display:grid;gap:3px}
+.kx-menu-brand strong{color:#f5f0e5;font:900 16px system-ui;letter-spacing:.22em}
+.kx-menu-brand small{color:#d8b978;font:800 8px system-ui;letter-spacing:.3em}
+.kx-menu-welcome{margin-bottom:10px;color:#d8b978;font:800 9px system-ui;letter-spacing:.24em}
+.kx-menu-card h1{margin:0!important;color:#f6f3ec!important;font:900 clamp(25px,4vw,42px)/1.08 system-ui!important;letter-spacing:.035em!important}
+.kx-menu-card p{margin:12px 0 25px!important;color:#c2cbc9!important;font:700 9px system-ui!important;letter-spacing:.17em!important}
+.kx-menu-actions{display:grid!important;grid-template-columns:1fr!important;gap:7px!important;width:min(100%,350px)!important;margin:0!important}
+.kx-menu-actions button,
+.kx-menu-actions button:not(:first-child){position:relative;display:grid!important;grid-template-columns:1fr 20px!important;grid-template-rows:auto auto!important;align-items:center;gap:4px 10px;min-height:58px!important;padding:10px 14px!important;border:1px solid rgba(228,232,226,.22)!important;border-left:2px solid rgba(216,185,120,.62)!important;border-radius:2px!important;background:linear-gradient(90deg,rgba(13,23,28,.88),rgba(13,23,28,.55))!important;color:#f2eee5!important;text-align:left!important;backdrop-filter:blur(8px);transition:background .18s,border-color .18s,transform .18s}
+.kx-menu-actions button:hover,.kx-menu-actions button:focus-visible{transform:translateX(4px);border-color:#d8b978!important;background:rgba(45,40,29,.88)!important;outline:none}
+.kx-menu-actions button strong{grid-column:1;grid-row:1;color:#f4eee2!important;font:900 10px system-ui!important;letter-spacing:.19em!important}
+.kx-menu-actions button small{grid-column:1;grid-row:2;display:block!important;margin:0!important;color:#aebbb9!important;font:9px system-ui!important;letter-spacing:.02em!important}
+.kx-menu-actions button b{grid-column:2;grid-row:1/3;color:#d8b978;font:300 24px/1 system-ui}
+.kx-menu-actions button.menu-primary{border-color:rgba(216,185,120,.78)!important;border-left:3px solid #d8b978!important;background:linear-gradient(90deg,rgba(91,68,34,.92),rgba(24,25,22,.7))!important}
+.kx-menu-actions button.menu-primary strong{color:#f6dfb0!important}
+.kx-menu-footer{display:flex;justify-content:space-between;gap:12px;width:min(100%,350px);margin-top:25px;padding-top:12px;border-top:1px solid rgba(216,185,120,.25);color:#9ca9a7;font:700 7px system-ui;letter-spacing:.16em}
+.kx-menu-backdrop-title{display:none!important}
+@media(max-width:700px){
+ .kx-menu-world-label{top:max(16px,env(safe-area-inset-top));left:18px;font-size:8px}
+ .kx-menu-card{left:20px!important;top:52%!important;width:min(390px,calc(100vw - 40px))!important;transform:translateY(-46%)!important}
+ .kx-menu-brand{margin-bottom:22px}
+ .kx-menu-card h1{font-size:clamp(25px,7vw,34px)!important}
+ .kx-menu-card p{margin:9px 0 17px!important;font-size:8px!important}
+ .kx-menu-actions{gap:6px!important}
+ .kx-menu-actions button,.kx-menu-actions button:not(:first-child){min-height:53px!important;padding:8px 11px!important}
+ .kx-menu-footer{margin-top:17px;font-size:6px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .kx-menu-card{left:24px!important;top:54%!important;width:min(360px,52vw)!important;transform:translateY(-50%)!important}
+ .kx-menu-brand{margin-bottom:10px}
+ .kx-menu-brand .kx-menu-emblem{width:29px;height:29px}
+ .kx-menu-card h1{font-size:23px!important}
+ .kx-menu-card p{margin:6px 0 9px!important}
+ .kx-menu-actions{grid-template-columns:1fr 1fr!important;gap:5px!important;width:100%!important}
+ .kx-menu-actions button,.kx-menu-actions button:not(:first-child){min-height:43px!important;padding:6px 8px!important}
+ .kx-menu-actions button small{font-size:7px!important}
+ .kx-menu-footer{margin-top:9px;padding-top:7px}
+ .kx-menu-world-label{top:10px}
+}
