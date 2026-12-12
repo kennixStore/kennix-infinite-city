@@ -1470,3 +1470,17 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .career-milestone.unlocked>span,.career-milestone.unlocked>b{color:#e8c98f}
 .career-bonus-banner{margin:7px 0;padding:9px;border:1px solid rgba(216,185,120,.38);background:rgba(103,76,37,.2);color:#f0d49c;font:900 9px system-ui;letter-spacing:.1em;text-align:center}
 @media(max-width:520px){.career-milestone{grid-template-columns:16px minmax(0,1fr) auto;gap:5px;padding:6px}.career-milestone small{font-size:7px}.career-milestone>b{font-size:6px}}
+
+
+/* MAJOR 15 — live room roster and friend invitations */
+.room-roster{margin:13px 0;padding:12px;border:1px solid rgba(216,173,91,.28);border-radius:9px;background:rgba(4,10,14,.72)}
+.room-roster-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.room-roster h2{margin:0;color:#d8ad5b;font:800 10px system-ui;letter-spacing:.15em}
+.room-roster-heading>span{color:#b8c3c5;font:800 9px system-ui;letter-spacing:.08em}
+#room-roster-list{display:grid;gap:5px;max-height:180px;overflow:auto}
+#room-roster-list>p{margin:4px 0;color:#aeb9b6;font:11px/1.4 system-ui}
+.room-roster-driver{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;border:1px solid rgba(255,255,255,.07);border-radius:6px;background:rgba(255,255,255,.025)}
+.room-roster-driver i{width:7px;height:7px;border-radius:50%;background:#60d99a;box-shadow:0 0 8px rgba(96,217,154,.45)}
+.room-roster-driver strong{overflow:hidden;color:#f0eee7;font:800 10px system-ui;text-overflow:ellipsis;white-space:nowrap}
+.room-roster-driver small{color:#b5a17b;font:700 8px system-ui;letter-spacing:.06em}
+#room-invite{width:100%;margin:8px 0 0;border-color:#d8ad5b;background:#d8ad5b;color:#10151a}
