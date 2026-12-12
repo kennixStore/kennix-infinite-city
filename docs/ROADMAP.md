@@ -51,6 +51,16 @@
 
 This is a first implementation pass, not a claim that the complete photorealistic rebuild is finished. Browser and Android runtime verification remain required.
 
+## Major 13 — race completion and results
+
+- [x] Present a dedicated race-complete / vehicle-destroyed results state after the race ends.
+- [x] Show the player's final position, winner, classified finishers, finish times, lap count, and fastest classified finish.
+- [x] Clearly distinguish a destroyed vehicle / DNF from a completed finish.
+- [x] Keep profile XP, race statistics, unlock refresh and result presentation idempotent so the render loop cannot award the same race repeatedly.
+- [x] Add automated tests for circuit results, solo time trials, standings order and DNF classification.
+
+The results screen is implemented and covered by unit tests. Physical-device presentation and end-to-end race completion still require Android runtime verification.
+
 ## Major 12 — first district realistic asset replacement
 - [x] Centralise the first-district licensed building catalog into nine reusable asset groups.
 - [x] Assign the catalog across all 36 first-district building plots with unique coordinates.
