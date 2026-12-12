@@ -3395,6 +3395,7 @@ const miniMapRefreshInterval = mobileDevice ? 0.18 : 0.12;
 
 let audioContext=null,masterGain=null,engineOscillator=null,engineGain=null,engineFilter=null,engineHarmonic=null,engineHarmonicGain=null,tireSquealOsc=null,tireSquealGain=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
 let cityAmbienceOsc=null,cityAmbienceGain=null,menuMusicA=null,menuMusicB=null,menuMusicGain=null;
+let musicTimer=null,musicStep=0,musicBar=0;
 let impactNoiseBuffer=null;
 function playImpactSound(intensity=1){
  if(!audioContext||!audioEnabled)return;
@@ -3413,25 +3414,66 @@ function playImpactSound(intensity=1){
  source.start();source.stop(audioContext.currentTime+duration+.02);
 }
 let simulatedGear=1,gearShiftFlash=0;
+function playMusicVoice(frequency,duration=.42,wave="triangle",volume=.018,attack=.035){
+  if(!audioContext||!audioEnabled||!masterGain)return;
+  const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain(),filter=audioContext.createBiquadFilter();
+  osc.type=wave;osc.frequency.setValueAtTime(frequency,now);
+  filter.type="lowpass";filter.frequency.value=wave==="sawtooth"?1250:2400;
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(volume,now+attack);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  osc.connect(filter);filter.connect(gain);gain.connect(masterGain);
+  osc.start(now);osc.stop(now+duration+.025);
+}
+function startCinematicMusic(){
+  if(!audioContext||!audioEnabled||musicTimer)return;
+  // Original synthesised KENNIX score: cinematic minor-key chords and a pulse.
+  const scale=[110,130.81,146.83,164.81,196,220,261.63,293.66];
+  const progression=[[110,130.81,164.81],[87.31,110,130.81],[98,123.47,146.83],[73.42,110,146.83]];
+  const melody=[0,3,5,3,6,5,3,2,0,2,3,5,6,5,3,2];
+  musicStep=0;musicBar=0;
+  const tick=()=>{
+    if(!audioEnabled||!audioContext)return;
+    const chord=progression[musicBar%progression.length];
+    if(musicStep%8===0){
+      playMusicVoice(chord[0]/2,.9,"sine",.045,.06);
+      playMusicVoice(chord[1],1.35,"triangle",.012,.18);
+      playMusicVoice(chord[2],1.5,"sine",.009,.22);
+      musicBar++;
+    }
+    playMusicVoice(scale[melody[musicStep%melody.length]]*2,.28,"triangle",.012,.012);
+    if(musicStep%4===0)playMusicVoice(55,.16,"sine",.055,.004);
+    if(musicStep%4===2)playMusicVoice(165,.11,"sawtooth",.009,.003);
+    musicStep++;
+  };
+  tick();musicTimer=window.setInterval(tick,310);
+}
+function stopCinematicMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+function playUiTap(){
+  if(!audioContext||!audioEnabled)return;
+  playMusicVoice(660,.075,"sine",.026,.004);
+  playMusicVoice(880,.055,"triangle",.012,.012);
+}
 function startMenuSoundscape(){
- if(!audioContext||!audioEnabled)return;
- if(!cityAmbienceOsc){
-  cityAmbienceOsc=audioContext.createOscillator();cityAmbienceOsc.type="triangle";cityAmbienceOsc.frequency.value=58;
-  const low=audioContext.createBiquadFilter();low.type="lowpass";low.frequency.value=115;
-  cityAmbienceGain=audioContext.createGain();cityAmbienceGain.gain.value=0;
-  cityAmbienceOsc.connect(low);low.connect(cityAmbienceGain);cityAmbienceGain.connect(masterGain||audioContext.destination);cityAmbienceOsc.start();
-  menuMusicA=audioContext.createOscillator();menuMusicA.type="sine";menuMusicA.frequency.value=110;
-  menuMusicB=audioContext.createOscillator();menuMusicB.type="sine";menuMusicB.frequency.value=164.81;
-  menuMusicGain=audioContext.createGain();menuMusicGain.gain.value=0;
-  menuMusicA.connect(menuMusicGain);menuMusicB.connect(menuMusicGain);menuMusicGain.connect(masterGain||audioContext.destination);
-  menuMusicA.start();menuMusicB.start();
- }
- const now=audioContext.currentTime;
- cityAmbienceGain.gain.setTargetAtTime(.024,now,.8);
- menuMusicGain.gain.setTargetAtTime(.012,now,1.2);
+  if(!audioContext||!audioEnabled)return;
+  if(!cityAmbienceOsc){
+   cityAmbienceOsc=audioContext.createOscillator();cityAmbienceOsc.type="triangle";cityAmbienceOsc.frequency.value=58;
+   const low=audioContext.createBiquadFilter();low.type="lowpass";low.frequency.value=115;
+   cityAmbienceGain=audioContext.createGain();cityAmbienceGain.gain.value=0;
+   cityAmbienceOsc.connect(low);low.connect(cityAmbienceGain);cityAmbienceGain.connect(masterGain||audioContext.destination);cityAmbienceOsc.start();
+   menuMusicA=audioContext.createOscillator();menuMusicA.type="sine";menuMusicA.frequency.value=110;
+   menuMusicB=audioContext.createOscillator();menuMusicB.type="sine";menuMusicB.frequency.value=164.81;
+   menuMusicGain=audioContext.createGain();menuMusicGain.gain.value=0;
+   menuMusicA.connect(menuMusicGain);menuMusicB.connect(menuMusicGain);menuMusicGain.connect(masterGain||audioContext.destination);
+   menuMusicA.start();menuMusicB.start();
+  }
+  const now=audioContext.currentTime;
+  cityAmbienceGain.gain.setTargetAtTime(.024,now,.8);
+  menuMusicGain.gain.setTargetAtTime(.006,now,1.2);
+  startCinematicMusic();
 }
 function stopMenuSoundscape(){
  if(!audioContext)return;
+  stopCinematicMusic();
  const now=audioContext.currentTime;
  if(cityAmbienceGain)cityAmbienceGain.gain.setTargetAtTime(0,now,.35);
  if(menuMusicGain)menuMusicGain.gain.setTargetAtTime(0,now,.35);
@@ -3861,6 +3903,12 @@ async function unlockIntroAudio(){
 }
 openingScene.querySelector("#opening-audio-unlock").addEventListener("click",unlockIntroAudio);
 openingScene.querySelector("#opening-skip").addEventListener("click",finishOpeningCinematic);
+// Delegated UI feedback covers buttons in every dynamically-created game panel.
+document.addEventListener("click",event=>{
+ const button=event.target.closest("button,[role='button'],[data-menu]");
+ if(!button||button.disabled||button.id==="opening-audio-unlock"||button.id==="audio-toggle")return;
+ playUiTap();
+},true);
 function setIntroBeat(copy,phase){
  openingScene.querySelector("#opening-cinematic-copy").textContent=copy;
  openingScene.dataset.phase=phase;
