@@ -1155,7 +1155,9 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
     car,
     visual: { root: new pc.Entity("Race vehicle " + (index + 1)), model: null, wheels: [], frontWheels: [], wheelSpin: 0 }
   }));
-  let settledAssets = 0;\n  const reportAsset = (error) => { settledAssets++; onAssetProgress(settledAssets, vehicles.length, error || null); };\n  vehicles.forEach(({ visual, car }, index) => {
+  let settledAssets = 0;
+  const reportAsset = (error) => { settledAssets++; onAssetProgress(settledAssets, vehicles.length, error || null); };
+  vehicles.forEach(({ visual, car }, index) => {
     parent.addChild(visual.root);
     const playerAssetByKind = {
       sedan: RACE_VEHICLE_ASSETS[1],
@@ -1183,7 +1185,8 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
       visual.wheelRestAngles = attached.wheelRestAngles;
       visual.steeringWheel = attached.steeringWheel;
       visual.steeringRestAngles = attached.steeringRestAngles;
-      console.info("KENNIX realistic race vehicle loaded:", spec.name);\n      reportAsset(null);
+      console.info("KENNIX realistic race vehicle loaded:", spec.name);
+      reportAsset(null);
     });
   });
   return { parent, vehicles };
