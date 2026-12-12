@@ -193,7 +193,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, p
   const names = ["NOVA", "BLAZE", "VECTOR", "GHOST", "ACE"];
   const cars = Array.from({ length: aiCount + 1 }, (_, index) => {
     // Circuit races use a six-car staggered grid; time trials start alone.
-    const gridSlot = aiCount === 0 ? 0 : index === 0 ? 5 : index - 1;
+    const gridSlot = aiCount === 0 ? 0 : aiCount === 3 ? (index === 0 ? 3 : index - 1) : index === 0 ? 5 : index - 1;
     const gridRow = Math.floor(gridSlot / 2);
     const gridSide = gridSlot % 2 === 0 ? -1 : 1;
     const lane = gridSide * Math.min(3.15, track.width * 0.23);
