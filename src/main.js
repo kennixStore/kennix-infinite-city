@@ -3062,6 +3062,7 @@ function showRaceSetup(mode="circuit"){
  showGarage(mode==="time-trial"?"TIME TRIAL SETUP":"CIRCUIT RACE SETUP",mode==="time-trial"?"Choose a circuit and lap count. You will race the clock alone, with no AI opponents.":"Choose a circuit and race length. Your grid has six cars: you versus five AI drivers.");
  gameOverlay.classList.add("race-setup-mode");
  raceSetup.hidden=false;raceMenuReturn.hidden=false;
+ raceSetup.querySelector("#circuit-laps").value=mode==="time-trial"?"1":"3";
  gameOverlay.querySelector("#start-drive").hidden=true;
  gameOverlay.querySelector("#repair-car").hidden=true;
  gameOverlay.querySelector("#start-race").textContent="START RACE";
@@ -3075,7 +3076,7 @@ function hideGarage(){exitGarageShowroom();gameOverlay.classList.add("hidden");g
 // when the player exits the circuit.
 const raceSetup=document.createElement("div");
 raceSetup.className="race-setup-panel";
-raceSetup.innerHTML=`<label>CIRCUIT <select id="circuit-choice">${DEFAULT_CIRCUITS.map(track=>`<option value="${track.id}">${track.name} — ${track.district}</option>`).join("")}</select></label><label>LAPS <select id="circuit-laps"><option>3</option><option>5</option><option>10</option></select></label>`;
+raceSetup.innerHTML=`<label>CIRCUIT <select id="circuit-choice">${DEFAULT_CIRCUITS.map(track=>`<option value="${track.id}">${track.name} — ${track.district}</option>`).join("")}</select></label><label>LAPS <select id="circuit-laps"><option>1</option><option>3</option><option>5</option><option>10</option></select></label>`;
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
 const raceMenuReturn=document.createElement("button");
 raceMenuReturn.id="race-menu-return";raceMenuReturn.className="secondary-action";raceMenuReturn.textContent="MAIN MENU";raceMenuReturn.hidden=true;
@@ -3174,7 +3175,7 @@ function startCircuitRace(mode=selectedCircuitMode){
  selectedCircuitMode=mode;activeCityMode=mode;
  const definition=DEFAULT_CIRCUITS.find(item=>item.id===raceSetup.querySelector("#circuit-choice").value)||DEFAULT_CIRCUITS[0];
  const track=buildCircuit(definition,6);
- const laps=Number(raceSetup.querySelector("#circuit-laps").value)||3;
+ const laps=Number(raceSetup.querySelector("#circuit-laps").value)||(mode==="time-trial"?1:3);
  profileRecordedCircuit=false;
  clearCircuitRace();
  circuitSceneHidden=[...app.root.children].filter(entity=>entity!==camera);
@@ -3774,6 +3775,7 @@ function setMissionMarker(x,z){
  missionMarker.setPosition(x,.1,z);
 }
 function startStoryMission(index){
+ clearCircuitRace();raceActive=false;raceGates.forEach(gate=>gate.enabled=false);
  activeCityMode="story";missionIndex=index;missionElapsed=0;missionComplete=false;retryMissionButton.hidden=true;missionEscapeTimer=0;policeCloseTimer=0;policeLostTimer=0;policeSpeed=0;
  const mission=storyMissions[index];wantedLevel=mission.wanted;
  setMissionMarker(mission.target[0],mission.target[1]);
@@ -3957,6 +3959,7 @@ function renderGameModeHub(){
  '<button class="profile-back" data-mode="back">BACK TO MAIN MENU</button></section>';
 }
 async function startStreetSprint(){
+ clearCircuitRace();raceActive=false;raceGates.forEach(gate=>gate.enabled=false);
  activeCityMode="sprint";
  await requestLandscapeMode();
  raceActive=false;raceGates.forEach(gate=>gate.enabled=false);
