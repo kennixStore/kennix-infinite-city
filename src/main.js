@@ -3931,6 +3931,18 @@ function renderPlayerProfile(){
  mainMenu.querySelector("#kx-menu-actions").innerHTML=html;
 }
 
+function renderGameModeHub(){
+ mainMenu.classList.remove("profile-view");
+ mainMenu.querySelector("#kx-menu-caption").textContent="SELECT YOUR DRIVING EXPERIENCE";
+ mainMenu.querySelector("#kx-menu-actions").innerHTML=
+ '<section class="kx-mode-hub">'+
+ '<button data-mode="circuit" class="kx-mode-card mode-available"><span class="mode-state">AVAILABLE</span><strong>CIRCUIT RACING</strong><small>Race five AI drivers across dedicated circuits. Choose your track and lap count.</small><b>ENTER CIRCUIT ›</b></button>'+
+ '<button data-mode="story" class="kx-mode-card mode-available"><span class="mode-state">AVAILABLE</span><strong>STORY CAMPAIGN</strong><small>Take on city missions, pursuits and driving objectives.</small><b>CONTINUE CAMPAIGN ›</b></button>'+
+ '<button data-mode="freeroam" class="kx-mode-card mode-available"><span class="mode-state">AVAILABLE</span><strong>FREE ROAM</strong><small>Explore the open city and drive at your own pace.</small><b>ENTER CITY ›</b></button>'+
+ '<button data-mode="online" class="kx-mode-card mode-online"><span class="mode-state">ONLINE</span><strong>ONLINE CITY</strong><small>Open the driver account and online room features.</small><b>CONNECT ›</b></button>'+
+ '<div class="kx-mode-coming"><strong>MORE RACE MODES IN DEVELOPMENT</strong><span>TIME TRIAL • DRIFT • DRAG • CHAMPIONSHIP • MULTIPLAYER MATCHMAKING</span></div>'+
+ '<button class="profile-back" data-mode="back">BACK TO MAIN MENU</button></section>';
+}
 function showMainMenu(){
   exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
   document.body.classList.add("kx-menu-active");
@@ -3941,6 +3953,16 @@ function showMainMenu(){
   mainMenu.querySelector("#kx-menu-actions").innerHTML='<button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore the city at your pace</small><b aria-hidden="true">›</b></button><button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button><button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button><button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button><button data-menu="profile"><strong>PLAYER PROFILE</strong><small>Your level, records and achievements</small><b aria-hidden="true">›</b></button>';
 }
 mainMenu.addEventListener("click",event=>{
+  const modeButton=event.target.closest("[data-mode]");
+  if(modeButton){
+   const mode=modeButton.dataset.mode;
+   if(mode==="circuit"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");showRaceSetup();return}
+   if(mode==="freeroam"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");gameOverlay.querySelector("#start-drive").click();return}
+   if(mode==="story"){const saved=Number(localStorage.getItem("kxic-story-progress")||0);const next=Math.min(saved,storyMissions.length-1);mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");startStoryMission(next);return}
+   if(mode==="online"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");onlinePanel.classList.remove("hidden");return}
+   if(mode==="back"){showMainMenu();return}
+  }
+
   const avatarButton=event.target.closest("[data-profile-avatar]");
   if(avatarButton){
    playerProfileStore.avatar=avatarButton.dataset.profileAvatar;
@@ -3998,7 +4020,7 @@ mainMenu.addEventListener("click",event=>{
    actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
   }else if(action==="back"){showMainMenu()}
   else if(action==="explore"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");gameOverlay.querySelector("#start-drive").click()}
-  else if(action==="race"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");showRaceSetup()}
+  else if(action==="race"){renderGameModeHub()}
 });
  
 let introFinished=false,introTimers=[],openingCinematicActive=false,openingFlightElapsed=0;
