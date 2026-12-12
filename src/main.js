@@ -705,6 +705,7 @@ function registerBuildingCollider(x,z,width,depth){
 function buildDistrictBuilding(row,col,x,z,w,h,depth){
  const style=(row*3+col)%5;
  const root=new pc.Entity("NOVA international district building");
+ root._visualTargetHeight=h;root._visualTargetWidth=w;root._visualTargetDepth=depth;
  root.setPosition(x,0,z);
  app.root.addChild(root);
  const paletteIndex=(row*5+col*3+(row%2)*2)%districtPalettes.length;
@@ -1142,6 +1143,7 @@ landmarkWarm.update();
 
 function buildNovaLandmark(name, x, z, width, depth, height, style = 0) {
   const root = new pc.Entity(name);
+  root._visualTargetHeight=height;root._visualTargetWidth=width;root._visualTargetDepth=depth;
   root.setPosition(x, 0, z);
   app.root.addChild(root);
 
@@ -1228,6 +1230,57 @@ function buildNovaLandmark(name, x, z, width, depth, height, style = 0) {
 novaLandmarkRoots.set("-30,-105",buildNovaLandmark("NOVA FINANCIAL TOWER",-30,-105,23,20,47,0));
 novaLandmarkRoots.set("30,105",buildNovaLandmark("MARINA RESIDENCES",30,105,23,20,37,1));
 novaLandmarkRoots.set("-150,35",buildNovaLandmark("NOVA EXCHANGE",-150,35,22,19,34,2));
+
+// Authored first-district architecture: pinned CC0 building models from tevy.dev.
+// The detailed procedural meshes remain as offline fallbacks until each GLB loads.
+const authoredBuildingAssets = [
+  { key: "mixed-tenant-block", url: "https://tevy.dev/models/mixed-tenant-block/v1/lod1.glb", dimensions: [12.28,25.45,11.62] },
+  { key: "pencil-building", url: "https://tevy.dev/models/pencil-building/v1/lod1.glb", dimensions: [8.24,36.45,13.81] },
+  { key: "concrete-frame-build", url: "https://tevy.dev/models/concrete-frame-build/v1/lod1.glb", dimensions: [28.89,19.93,21.46] }
+];
+function loadAuthoredDistrictBuildings(){
+  const cache=new Map();
+  authoredBuildingAssets.forEach(item=>{
+    cache.set(item.key,new Promise(resolve=>{
+      app.assets.loadFromUrl(item.url,"container",(error,asset)=>{
+        if(error||!asset?.resource){
+          console.warn("CC0 architecture unavailable; retaining detailed local fallback:",item.key,error);
+          resolve(null);
+        }else resolve({resource:asset.resource,dimensions:item.dimensions});
+      });
+    }));
+  });
+  const targets=[...cityBuildingPlaceholders.entries(),...novaLandmarkRoots.entries()];
+  targets.forEach(([key,fallback],index)=>{
+    const asset=authoredBuildingAssets[index%authoredBuildingAssets.length];
+    cache.get(asset.key).then(loaded=>{
+      if(!loaded||!fallback||fallback._destroyed)return;
+      const model=loaded.resource.instantiateRenderEntity({castShadows:true});
+      model.name="Authored CC0 city architecture — "+asset.key;
+      const [baseWidth,baseHeight,baseDepth]=loaded.dimensions;
+      const width=fallback._visualTargetWidth||22;
+      const height=fallback._visualTargetHeight||30;
+      const depth=fallback._visualTargetDepth||20;
+      // Fit the asset to its reserved city plot while preserving its authored proportions.
+      model.setLocalScale(
+        Math.max(.55,Math.min(2.1,width/baseWidth)),
+        Math.max(.72,Math.min(1.9,height/baseHeight)),
+        Math.max(.65,Math.min(2.0,depth/baseDepth))
+      );
+      model.setLocalEulerAngles(0,(index%2)*180,0);
+      const position=fallback.getPosition();
+      model.setPosition(position.x,0,position.z);
+      app.root.addChild(model);
+      model.findComponents("render").forEach(render=>{
+        render.castShadows=true;render.receiveShadows=true;
+        render.meshInstances.forEach(mesh=>{mesh.castShadow=true;mesh.receiveShadow=true;});
+      });
+      fallback.enabled=false;
+      registerStreamedVisualAsset(model);
+    });
+  });
+}
+loadAuthoredDistrictBuildings();
 
 const authoredStreetBuildingSlots = new Set([2,3,6,7,10,11]);
 
