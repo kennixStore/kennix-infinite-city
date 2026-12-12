@@ -3990,7 +3990,7 @@ function renderStoryCampaignHub(){
  const progress=Math.max(0,Number(localStorage.getItem("kxic-story-progress")||0));
  mainMenu.classList.remove("profile-view");
  mainMenu.querySelector("#kx-menu-caption").textContent="STORY CAMPAIGN • "+Math.min(progress,storyMissions.length)+" / "+storyMissions.length+" COMPLETED";
- mainMenu.querySelector("#kx-menu-actions").innerHTML='<section class="kx-mode-hub story-mode-hub">'+storyMissions.map((mission,index)=>{const unlocked=index<=progress;const completed=index<progress;return '<button data-story-mission="'+index+'" class="kx-mode-card '+(unlocked?"mode-available":"mode-locked")+'" '+(unlocked?"":"disabled")+'><span class="mode-state">'+(completed?"COMPLETED":unlocked?"UNLOCKED":"LOCKED")+'</span><strong>'+mission.title+'</strong><small>'+mission.brief+'</small><b>'+(completed?"REPLAY MISSION":unlocked?"START MISSION":"COMPLETE PREVIOUS MISSION FIRST")+'</b></button>'}).join("")+'<button class="profile-back" data-mode="back">BACK TO GAME MODES</button></section>';
+ mainMenu.querySelector("#kx-menu-actions").innerHTML='<section class="kx-mode-hub story-mode-hub">'+storyMissions.map((mission,index)=>{const unlocked=index<=progress;const completed=index<progress;return '<button data-story-mission="'+index+'" class="kx-mode-card '+(unlocked?"mode-available":"mode-locked")+'" '+(unlocked?"":"disabled")+'><span class="mode-state">'+(completed?"COMPLETED":unlocked?"UNLOCKED":"LOCKED")+'</span><strong>'+mission.title+'</strong><small>'+mission.brief+'</small><b>'+(completed?"REPLAY MISSION":unlocked?"START MISSION":"COMPLETE PREVIOUS MISSION FIRST")+'</b></button>'}).join("")+'<button class="profile-back" data-mode="modes-back">BACK TO GAME MODES</button></section>';
 }
 function showMainMenu(){
   exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
@@ -4011,6 +4011,7 @@ mainMenu.addEventListener("click",event=>{
    if(mode==="freeroam"||mode==="practice"){activeCityMode=mode;mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");gameOverlay.querySelector("#start-drive").click();return}
    if(mode==="story"){renderStoryCampaignHub();return}
    if(mode==="online"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");onlinePanel.classList.remove("hidden");return}
+   if(mode==="modes-back"){renderGameModeHub();return}
    if(mode==="back"){showMainMenu();return}
   }
 
