@@ -27,3 +27,19 @@ export function parseAudioMix(serialized) {
     return { ...AUDIO_MIX_DEFAULTS };
   }
 }
+
+/**
+ * Resolve output gain without mutating saved player preferences.
+ * Browser backgrounding silences the master output, then restores the
+ * configured mix when the game becomes visible again.
+ */
+export function getAudioOutputLevels(input = {}, enabled = true, focused = true) {
+  const mix = normalizeAudioMix(input);
+  return {
+    master: enabled && focused ? 1.8 * mix.master : 0,
+    music: mix.music,
+    engine: mix.engine,
+    effects: mix.effects,
+    ambience: mix.ambience
+  };
+}
