@@ -51,6 +51,17 @@
 
 This is a first implementation pass, not a claim that the complete photorealistic rebuild is finished. Browser and Android runtime verification remain required.
 
+## Major 16 — audio and sound controls
+
+- [x] Split game audio into independent master, music, engine, effects and city-ambience buses.
+- [x] Add an in-game audio mixer with five live volume sliders and percentage readouts.
+- [x] Persist player mix preferences locally and restore them safely on startup.
+- [x] Add a reset-to-default mixer action and clamp invalid/out-of-range settings.
+- [x] Route engine/vehicle audio, soundtrack, city ambience, UI cues, tyre squeal, horn, nitro and impact sounds through their respective buses.
+- [x] Add unit tests for defaults, clamping and corrupted saved preferences.
+
+The audio mixer and category routing are implemented. Real-device speaker/headphone balancing and physical Android verification remain outstanding.
+
 ## Major 15 — multiplayer and social
 
 - [x] Add a live online-room driver roster with each driver's display name and selected vehicle.
