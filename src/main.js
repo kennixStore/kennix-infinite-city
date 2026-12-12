@@ -3242,7 +3242,7 @@ async function requestLandscapeMode(){
 gameOverlay.querySelector("#start-drive").addEventListener("click",async()=>{await requestLandscapeMode();raceActive=false;raceGates.forEach(g=>g.enabled=false);hideGarage();resizeGameCanvas()});
 gameOverlay.querySelector("#start-race").addEventListener("click",async()=>{await requestLandscapeMode();startCircuitRace();resizeGameCanvas()});
 raceResultPanel.querySelector("#circuit-retry").addEventListener("click",startCircuitRace);
-raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();showGarage("INFINITE CITY","Choose your ride, then enter the city.")});
+raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();showMainMenu()});
 gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage()});
 
 const fuelLabel=document.createElement("div");fuelLabel.className="fuel-status";fuelLabel.textContent="FUEL 100%";document.querySelector("#game-stage").appendChild(fuelLabel);
