@@ -12,6 +12,7 @@ import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, upd
 import { createMobileResolutionController } from "./mobile-performance.js";
 import { createVisualQualityProfile, shouldRenderVisualAsset, shouldCastVisualAssetShadow, setVisualAssetShadowState } from "./visual-quality.js";
 import { FIRST_DISTRICT_ARCHITECTURE, fitArchitectureScale } from "./architecture-assets.js";
+import { buildRaceResultsViewModel } from "./race-results.js";
 
 // Register mesh and texture decoders before any external GLB starts loading.
 meshoptInitialize({ decoder: MeshoptDecoder });
@@ -3508,14 +3509,25 @@ function renderCircuitRaceHud(){
  }
  if(snapshot.phase==="finished"||snapshot.phase==="destroyed"){
   raceActive=false;
-  const destroyed=snapshot.phase==="destroyed";
-  const resultRows=snapshot.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result":"")+'"><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":(result.carId==="player"&&destroyed?"DNF":"—"))+'</span></p>').join("");
-  const profileReward=recordCircuitProfileResult(snapshot,destroyed,selectedCircuitMode);
-  const playerResult=snapshot.results.find(result=>result.carId==="player");
-  raceResultPanel.querySelector("h1").textContent=destroyed?"VEHICLE DESTROYED":selectedCircuitMode==="time-trial"?"TIME TRIAL RESULTS":"CIRCUIT RESULTS";
-  raceResultPanel.querySelector("#circuit-results").innerHTML=(destroyed?'<div class="race-result-summary race-destroyed-summary">YOUR CAR WAS DESTROYED • RACE OVER</div>':'<div class="race-result-summary">YOU FINISHED '+(playerResult?"P"+playerResult.position:"—")+'</div>')+ '<div class="race-result-summary">+'+profileReward.reward+' XP • PROFILE UPDATED</div>'+resultRows;
-  raceResultPanel.classList.remove("hidden");
-  circuitCountdownLabel.textContent="FINISHED";
+  if(!profileRecordedCircuit){
+   const destroyed=snapshot.phase==="destroyed";
+   const view=buildRaceResultsViewModel(snapshot,{destroyed,mode:selectedCircuitMode});
+   const profileReward=recordCircuitProfileResult(snapshot,destroyed,selectedCircuitMode);
+   const resultRows=view.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result ":"")+(result.position<=3?"podium-place podium-place-"+result.position:"")+'"><strong><b>'+result.position+'</b><span>'+escapeProfileText(result.name)+'</span></strong><span>'+(result.finishTime!==null?result.finishTime.toFixed(2)+"s":(result.carId==="player"&&destroyed?"DNF":"—"))+'</span></p>').join("");
+   const finishLabel=view.destroyed?"RACE TERMINATED":view.mode==="time-trial"?"SOLO TIME TRIAL":"OFFICIAL CLASSIFICATION";
+   const playerLabel=view.destroyed?"DID NOT FINISH":view.playerPosition?"P"+view.playerPosition+" FINISH":"RESULT PENDING";
+   const winnerLabel=view.winner?escapeProfileText(view.winner.name):"NO CLASSIFIED FINISHER";
+   const timeLabel=view.playerFinishTime!==null?view.playerFinishTime.toFixed(2)+"s":view.elapsed.toFixed(2)+"s";
+   const bestLabel=view.fastestFinisher?escapeProfileText(view.fastestFinisher.name)+" • "+view.fastestFinisher.finishTime.toFixed(2)+"s":"—";
+   raceResultPanel.querySelector("h1").textContent=view.destroyed?"VEHICLE DESTROYED":view.mode==="time-trial"?"TIME TRIAL COMPLETE":"RACE COMPLETE";
+   raceResultPanel.querySelector("#circuit-results").innerHTML=
+    '<div class="race-result-hero '+(view.destroyed?"is-dnf":"")+'"><span>'+finishLabel+'</span><strong>'+playerLabel+'</strong><small>'+(view.destroyed?"Your car could not continue.":("Winner • "+winnerLabel))+'</small></div>'+
+    '<div class="race-result-metrics"><div><small>YOUR TIME</small><b>'+timeLabel+'</b></div><div><small>RACE DISTANCE</small><b>'+view.lapLimit+' LAPS</b></div><div><small>CLASSIFIED</small><b>'+view.classifiedCount+'/'+view.gridSize+'</b></div><div><small>FASTEST FINISH</small><b>'+bestLabel+'</b></div></div>'+
+    '<div class="race-result-summary">+'+profileReward.reward+' XP • DRIVER PROFILE UPDATED</div>'+
+    '<div class="race-result-table-heading">FINAL STANDINGS</div>'+resultRows;
+   raceResultPanel.classList.remove("hidden");
+   circuitCountdownLabel.textContent="FINISHED";
+  }
  }
 }
 garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]");if(!b||b.disabled)return;selectedVehicle=vehicleCatalog.find(v=>v.id===b.dataset.vehicle)||vehicleCatalog[0];
