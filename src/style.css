@@ -1398,3 +1398,29 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .race-track-preview strong{color:#e5c98f;font-size:12px;letter-spacing:.12em}
 .race-track-preview span{font-size:9px;color:#c2cbd0;letter-spacing:.07em}
 @media(max-width:700px){.race-setup-panel{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.race-setup-panel label{padding:7px}.race-track-preview{grid-template-columns:1fr;gap:5px}.race-track-preview svg{max-height:100px}}
+
+.race-loading-screen{position:absolute;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:clamp(12px,3vw,34px);background:linear-gradient(145deg,rgba(4,9,14,.94),rgba(9,18,25,.91) 55%,rgba(21,20,17,.94));backdrop-filter:blur(12px);color:#edf1f2}
+.race-loading-screen.visible{display:flex;animation:race-loading-in .32s ease-out both}
+.race-loading-card{width:min(720px,100%);padding:clamp(18px,4vw,34px);border:1px solid rgba(211,179,119,.28);border-radius:14px;background:linear-gradient(150deg,rgba(19,29,36,.96),rgba(8,13,18,.97));box-shadow:0 22px 70px rgba(0,0,0,.45)}
+.race-loading-brand{font-size:13px;font-weight:900;letter-spacing:.2em;color:#f0d49c}
+.race-loading-brand span{color:#9ca9b1;font-size:10px;letter-spacing:.16em}
+.race-loading-kicker{margin-top:28px;color:#b9a071;font-size:9px;letter-spacing:.24em}
+.race-loading-card h1{margin:6px 0 3px;font-size:clamp(25px,5vw,42px);letter-spacing:.08em;color:#f3f4f1}
+.race-loading-card>p{margin:0;color:#aeb9bf;font-size:11px;letter-spacing:.12em}
+.race-loading-scene{height:150px;position:relative;overflow:hidden;margin:22px 0 16px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:radial-gradient(ellipse at 50% 110%,rgba(175,137,74,.22),transparent 58%),linear-gradient(180deg,#162631,#0b1218)}
+.race-loading-road{position:absolute;left:12%;right:12%;bottom:-52px;height:160px;transform:perspective(170px) rotateX(48deg);background:repeating-linear-gradient(90deg,transparent 0 48%,rgba(229,215,183,.55) 49% 50%,transparent 51% 100%),linear-gradient(90deg,#343b40,#171d22 16%,#20272c 84%,#343b40);border:1px solid rgba(230,210,168,.18)}
+.race-loading-car-shape{position:absolute;left:50%;bottom:33px;width:100px;height:32px;transform:translateX(-50%);border-radius:42% 42% 18% 18%;background:linear-gradient(180deg,#d4bd8d,#6e6048 60%,#272d31);box-shadow:0 9px 24px rgba(0,0,0,.65)}
+.race-loading-car-shape:before{content:"";position:absolute;left:23px;right:23px;top:-12px;height:20px;border-radius:48% 48% 12% 12%;background:linear-gradient(145deg,#536773,#17232c);border:1px solid rgba(225,232,235,.32)}
+.race-loading-car-shape i,.race-loading-car-shape b{position:absolute;bottom:-4px;width:17px;height:15px;border-radius:4px;background:#090d10;border:2px solid #687178}
+.race-loading-car-shape i{left:10px}.race-loading-car-shape b{right:10px}
+.race-loading-scene>span{position:absolute;top:12px;right:14px;font-size:8px;letter-spacing:.2em;color:#c9b78e}
+.race-loading-facts{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 20px}
+.race-loading-facts span{padding:7px 9px;border:1px solid rgba(210,185,137,.19);border-radius:5px;background:rgba(255,255,255,.035);font-size:9px;letter-spacing:.1em;color:#d6d9d8}
+.race-loading-progress{height:5px;overflow:hidden;border-radius:8px;background:#293239}
+.race-loading-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#9b7b48,#ead4a2);transition:width .24s ease}
+.race-loading-status{display:flex;justify-content:space-between;gap:12px;margin-top:9px;font-size:9px;letter-spacing:.13em;color:#aab5ba}
+.race-loading-status strong{color:#e8d5ac;font-variant-numeric:tabular-nums}
+.race-loading-tip{margin-top:18px!important;color:#d1c09a!important;font-size:10px!important;letter-spacing:.04em!important}
+.race-loading-screen.ready .race-loading-progress i{box-shadow:0 0 16px rgba(225,195,137,.55)}
+@keyframes race-loading-in{from{opacity:0}to{opacity:1}}
+@media(max-width:600px){.race-loading-card{padding:18px}.race-loading-scene{height:125px;margin:16px 0 12px}.race-loading-facts{gap:5px}.race-loading-facts span{font-size:8px;padding:6px 7px}}
