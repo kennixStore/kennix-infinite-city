@@ -1346,3 +1346,19 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .profile-mode-records>div{display:grid;justify-items:center;gap:5px;padding:10px 4px;border:1px solid rgba(255,255,255,.12);background:rgba(10,19,23,.78)}
 .profile-mode-records strong{color:#f3d9a7;font:900 15px system-ui}
 .profile-mode-records small{color:#aeb9b6;font:800 7px system-ui;letter-spacing:.1em;text-align:center}
+
+/* MAJOR 4 — playable game mode selection. */
+.kx-mode-hub{width:min(570px,100%);max-height:68vh;overflow-y:auto;display:grid;gap:9px;padding:3px 4px 10px;text-align:left;scrollbar-width:thin;scrollbar-color:#927344 transparent}
+.kx-mode-card{position:relative;min-height:94px;display:grid;align-content:center;gap:6px;padding:13px 15px;border:1px solid rgba(216,185,120,.32);background:linear-gradient(110deg,rgba(34,43,43,.95),rgba(7,14,17,.94));color:#f1eee6;text-align:left;overflow:hidden}
+.kx-mode-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:#b08a51}
+.kx-mode-card strong{font:900 14px system-ui;letter-spacing:.1em}
+.kx-mode-card small{max-width:440px;color:#b8c0bb;font:500 10px/1.45 system-ui}
+.kx-mode-card b{color:#e2c58d;font:800 8px system-ui;letter-spacing:.14em}
+.kx-mode-card .mode-state{position:absolute;right:12px;top:12px;color:#c5a66e;font:800 7px system-ui;letter-spacing:.12em}
+.kx-mode-card.mode-online:before{background:#70a5a0}
+.kx-mode-coming{display:grid;gap:5px;padding:12px;border:1px dashed rgba(255,255,255,.16);background:rgba(4,10,13,.62)}
+.kx-mode-coming strong{color:#c5b38e;font:800 8px system-ui;letter-spacing:.12em}
+.kx-mode-coming span{color:#89938f;font:700 7px/1.5 system-ui;letter-spacing:.1em}
+.kx-main-menu .kx-menu-card:has(.kx-mode-hub){width:min(650px,calc(100vw - 30px))}
+@media(max-width:700px){.kx-mode-hub{max-height:65vh;gap:7px}.kx-mode-card{min-height:82px;padding:11px 12px}.kx-mode-card strong{font-size:12px}.kx-mode-card small{font-size:9px}}
+@media(max-height:430px) and (orientation:landscape){.kx-mode-hub{max-height:58vh;grid-template-columns:1fr 1fr}.kx-mode-coming,.kx-mode-hub>.profile-back{grid-column:1/-1}.kx-mode-card{min-height:76px}}
