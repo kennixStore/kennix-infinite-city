@@ -3929,8 +3929,16 @@ openingScene.querySelector("#opening-skip").addEventListener("click",finishOpeni
 // Delegated UI feedback covers buttons in every dynamically-created game panel.
 document.addEventListener("click",event=>{
  const button=event.target.closest("button,[role='button'],[data-menu]");
- if(!button||button.disabled||button.id==="opening-audio-unlock"||button.id==="audio-toggle")return;
- playUiTap();
+ if(!button||button.disabled||button.id==="audio-toggle")return;
+ // The first real player interaction unlocks browser audio. This means
+ // tapping Skip, a menu option, or any other game control also starts the
+ // opening score; players do not have to find a separate sound button first.
+ if(!audioEnabled){
+  try{initialiseVehicleAudio();}catch(error){
+   console.warn("KENNIX audio could not be unlocked:",error);
+  }
+ }
+ if(audioEnabled)playUiTap();
 },true);
 function setIntroBeat(copy,phase){
  openingScene.querySelector("#opening-cinematic-copy").textContent=copy;
