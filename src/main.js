@@ -3211,8 +3211,24 @@ function hideGarage(){exitGarageShowroom();gameOverlay.classList.add("hidden");g
 // when the player exits the circuit.
 const raceSetup=document.createElement("div");
 raceSetup.className="race-setup-panel";
-raceSetup.innerHTML=`<label>CIRCUIT <select id="circuit-choice">${DEFAULT_CIRCUITS.map(track=>`<option value="${track.id}">${track.name} — ${track.district}</option>`).join("")}</select></label><label>LAPS <select id="circuit-laps"><option>1</option><option>3</option><option>5</option><option>10</option></select></label>`;
+raceSetup.innerHTML=`<label>CIRCUIT <select id="circuit-choice">${DEFAULT_CIRCUITS.map(track=>`<option value="${track.id}">${track.name} — ${track.district}</option>`).join("")}</select></label><label>LAPS <select id="circuit-laps"><option>1</option><option>3</option><option>5</option><option>10</option></select></label><label>AI DIFFICULTY <select id="race-difficulty"><option value="0.86">ROOKIE</option><option value="1" selected>STANDARD</option><option value="1.13">EXPERT</option></select></label><label>AI GRID <select id="race-opponents"><option value="3">4 CARS</option><option value="5" selected>6 CARS</option></select></label><label>WEATHER <select id="race-weather"><option value="dry" selected>DRY</option><option value="wet">WET</option></select></label><label>TIME OF DAY <select id="race-time"><option value="day" selected>DAY</option><option value="dusk">DUSK</option><option value="night">NIGHT</option></select></label><div class="race-track-preview" id="race-track-preview"></div>`;
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
+function updateRacePreparationPreview(){
+ const id=raceSetup.querySelector("#circuit-choice").value;
+ const track=DEFAULT_CIRCUITS.find(item=>item.id===id)||DEFAULT_CIRCUITS[0];
+ const xs=track.points.map(p=>p[0]),zs=track.points.map(p=>p[1]);
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+ const points=track.points.map(([x,z])=>`${12+(x-minX)/(maxX-minX||1)*176},${12+(z-minZ)/(maxZ-minZ||1)*86}`).join(" ");
+ const ai=Number(raceSetup.querySelector("#race-opponents").value);
+ const weather=raceSetup.querySelector("#race-weather").value;
+ const difficulty=raceSetup.querySelector("#race-difficulty").selectedOptions[0].textContent;
+ const laps=raceSetup.querySelector("#circuit-laps").value;
+ const time=raceSetup.querySelector("#race-time").value.toUpperCase();
+ raceSetup.querySelector("#race-track-preview").innerHTML=`<svg viewBox="0 0 200 110" role="img" aria-label="${track.name} circuit layout"><polyline points="${points} ${points.split(" ")[0]}" fill="none" stroke="#d4b77e" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" opacity=".22"/><polyline points="${points} ${points.split(" ")[0]}" fill="none" stroke="#e2e7e9" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${12+(track.points[0][0]-minX)/(maxX-minX||1)*176}" cy="${12+(track.points[0][1]-minZ)/(maxZ-minZ||1)*86}" r="4" fill="#e9c681"/></svg><div><strong>${track.name.toUpperCase()}</strong><span>${track.district.toUpperCase()} • ${laps} LAPS • ${ai+1} GRID CARS</span><span>${difficulty} AI • ${weather==="wet"?"WET SURFACE":"DRY SURFACE"} • ${time}</span><span>REWARD PREVIEW • ${(Number(laps)*250+ai*100).toLocaleString()} XP</span></div>`;
+}
+for(const id of ["#circuit-choice","#circuit-laps","#race-difficulty","#race-opponents","#race-weather","#race-time"])raceSetup.querySelector(id).addEventListener("change",updateRacePreparationPreview);
+updateRacePreparationPreview();
+
 const raceMenuReturn=document.createElement("button");
 raceMenuReturn.id="race-menu-return";raceMenuReturn.className="secondary-action";raceMenuReturn.textContent="GAME MODES";raceMenuReturn.hidden=true;
 gameOverlay.querySelector(".panel-actions").appendChild(raceMenuReturn);
@@ -3317,7 +3333,7 @@ function startCircuitRace(mode=selectedCircuitMode){
  selectedCircuitMode=mode;activeCityMode=mode;
  const definition=DEFAULT_CIRCUITS.find(item=>item.id===raceSetup.querySelector("#circuit-choice").value)||DEFAULT_CIRCUITS[0];
  const track=buildCircuit(definition,6);
- const laps=Number(raceSetup.querySelector("#circuit-laps").value)||(mode==="time-trial"?1:3);
+ const laps=Number(raceSetup.querySelector("#circuit-laps").value)||(mode==="time-trial"?1:3);\n const aiCount=mode==="time-trial"?0:Number(raceSetup.querySelector("#race-opponents").value);\n const aiDifficulty=Number(raceSetup.querySelector("#race-difficulty").value);\n const weather=raceSetup.querySelector("#race-weather").value;\n const raceTime=raceSetup.querySelector("#race-time").value;\n worldTime=raceTime==="night"?0:raceTime==="dusk"?.74:.45;updateWorldLighting(0);
  profileRecordedCircuit=false;
  clearCircuitRace();
  circuitSceneHidden=[...app.root.children].filter(entity=>entity!==camera);
@@ -3325,7 +3341,7 @@ function startCircuitRace(mode=selectedCircuitMode){
  circuitScene=createCircuitVisuals(pc,app,track);
  const tunedCircuitStats=getVehiclePerformance(selectedVehicle);
  const playerPerformance={maxSpeed:tunedCircuitStats.maxSpeed/selectedVehicle.maxSpeed,acceleration:tunedCircuitStats.acceleration/selectedVehicle.acceleration,braking:tunedCircuitStats.braking/selectedVehicle.braking,handling:tunedCircuitStats.handling/selectedVehicle.handling,grip:tunedCircuitStats.grip/selectedVehicle.grip};
- circuitRace=createRace({track,laps,playerName:"YOU",aiCount:mode==="time-trial"?0:5,playerPerformance});
+ circuitRace=createRace({track,laps,playerName:"YOU",aiCount,playerPerformance,aiDifficulty,weatherGrip:weather==="wet"?.78:1});
  circuitVisuals=createCircuitVehicles(pc,app,track,circuitRace);
  createRaceDamageEffects();raceProcessedEvents.clear();
  raceDamageWarning.textContent="";raceDamageWarning.classList.remove("critical");
