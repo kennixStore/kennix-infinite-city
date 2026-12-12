@@ -428,5 +428,5 @@ test("race preparation supports selectable four-car grids and wet-weather grip",
   assert.equal(wet.aiDifficulty, 1.13);
   assert.equal(dry.weatherGrip, 1);
   assert.equal(wet.weatherGrip, .78);
-  assert.throws(() => createRace({ track, aiCount: 4 }), /four-car grid or six-car circuit grid/);
+  assert.throws(() => createRace({ track, aiCount: 4 }), /four-car grid or six-car grid/);
 });
