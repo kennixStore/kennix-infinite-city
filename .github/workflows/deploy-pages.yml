@@ -29,6 +29,9 @@ jobs:
       - name: Run syntax checks
         run: npm run check
       - name: Build game for GitHub Pages
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.KENNIX_GAME_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.KENNIX_GAME_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build -- --base=/kennix-infinite-city/
       - name: Configure Pages
         uses: actions/configure-pages@v5
