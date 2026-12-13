@@ -4,6 +4,8 @@
  * closed-loop track geometry, driver intent and lightweight vehicle dynamics.
  */
 
+import { AI_RACER_ROSTER, selectRaceOpponents } from "./race-mode-config.js";
+
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const wrap = (value, length) => ((value % length) + length) % length;
 const distance2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -185,12 +187,13 @@ export function sampleCircuit(track, progress) {
   };
 }
 
-export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, playerPerformance = null, aiDifficulty = 1, weatherGrip = 1 } = {}) {
+export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, playerPerformance = null, aiDifficulty = 1, weatherGrip = 1, opponents = null, opponentMode = "quick", selectedOpponentIds = [] } = {}) {
   if (!track?.length) throw new Error("A built circuit is required.");
   if (![1, 3, 5, 10].includes(laps)) throw new Error("Race length must be 1, 3, 5 or 10 laps.");
   if (![0, 3, 5].includes(aiCount)) throw new Error("Choose a solo time trial, four-car grid or six-car grid.");
-  const styles = ["aggressive", "defensive", "technical", "balanced", "aggressive"];
-  const names = ["NOVA", "BLAZE", "VECTOR", "GHOST", "ACE"];
+  const selectedOpponents = aiCount === 5
+    ? (opponents || selectRaceOpponents(opponentMode, selectedOpponentIds))
+    : AI_RACER_ROSTER.slice(0, aiCount);
   const cars = Array.from({ length: aiCount + 1 }, (_, index) => {
     // Circuit races use a six-car staggered grid; time trials start alone.
     const gridSlot = aiCount === 0 ? 0 : aiCount === 3 ? (index === 0 ? 3 : index - 1) : index === 0 ? 5 : index - 1;
@@ -198,11 +201,14 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, p
     const gridSide = gridSlot % 2 === 0 ? -1 : 1;
     const lane = gridSide * Math.min(3.15, track.width * 0.23);
     const gridProgress = -(gridRow * 7.5 + 4.5);
-    const style = index === 0 ? "player" : styles[index - 1];
+    const opponent = index === 0 ? null : selectedOpponents[index - 1];
+    const style = index === 0 ? "player" : opponent.style;
     const pose = sampleCircuit(track, gridProgress);
     return {
       id: index === 0 ? "player" : `ai-${index}`,
-      name: index === 0 ? playerName : names[index - 1],
+      name: index === 0 ? playerName : opponent.name,
+      vehicleModel: index === 0 ? null : opponent.vehicleModel,
+      vehiclePerformance: index === 0 ? null : { ...opponent.vehiclePerformance },
       isPlayer: index === 0,
       gridSlot: gridSlot + 1,
       gridRow: gridRow + 1,
@@ -245,7 +251,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, p
   // vehicle list agree: pole position first, player in slot six.
   cars.sort((a, b) => a.gridSlot - b.gridSlot);
   return {
-    track, laps, cars, playerPerformance: playerPerformance ? { ...playerPerformance } : null, aiDifficulty: clamp(aiDifficulty, .75, 1.2), weatherGrip: clamp(weatherGrip, .72, 1), phase: "grid", countdown: 3, elapsed: 0,
+    track, laps, cars, opponents: selectedOpponents.map(driver => ({ id: driver.id, name: driver.name, vehicleModel: driver.vehicleModel })), playerPerformance: playerPerformance ? { ...playerPerformance } : null, aiDifficulty: clamp(aiDifficulty, .75, 1.2), weatherGrip: clamp(weatherGrip, .72, 1), phase: "grid", countdown: 3, elapsed: 0,
     raceTime: 0, results: null, events: []
   };
 }
@@ -468,7 +474,7 @@ function updateCar(car, race, dt, playerInput) {
   // Speed-sensitive steering: the same stick movement produces less wheel
   // angle at high speed, while the bicycle model converts wheel angle to yaw.
   const correction = clamp(headingError * 1.05, -0.36, 0.36);
-  const playerTune = car.isPlayer ? (race.playerPerformance || {}) : {};
+  const playerTune = car.isPlayer ? (race.playerPerformance || {}) : (car.vehiclePerformance || {});
   const steeringAuthority = lerp(0.46, 0.22, clamp(car.speed / 55, 0, 1)) * clamp(playerTune.handling ?? 1, .65, 1.55);
   car.handbrake = Boolean(car.isPlayer && playerInput?.handbrake);
   const desiredSteering = clamp(
