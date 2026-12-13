@@ -1170,7 +1170,8 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
     };
     const spec = car.isPlayer
       ? (playerAssetByKind[playerVehicleKind] || RACE_VEHICLE_ASSETS[0])
-      : RACE_VEHICLE_ASSETS[(index - 1 + RACE_VEHICLE_ASSETS.length) % RACE_VEHICLE_ASSETS.length];
+      : (RACE_VEHICLE_ASSETS.find(asset => asset.url.includes("/" + (car.vehicleModel || "") + ".glb")) ||
+         RACE_VEHICLE_ASSETS[(index - 1 + RACE_VEHICLE_ASSETS.length) % RACE_VEHICLE_ASSETS.length]);
     app.assets.loadFromUrl(spec.url, "container", (error, asset) => {
       if (error || !asset?.resource) {
         console.error("KENNIX race vehicle asset failed to load:", spec.name, error);
