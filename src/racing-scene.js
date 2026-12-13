@@ -1173,8 +1173,47 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
       : RACE_VEHICLE_ASSETS[(index - 1 + RACE_VEHICLE_ASSETS.length) % RACE_VEHICLE_ASSETS.length];
     app.assets.loadFromUrl(spec.url, "container", (error, asset) => {
       if (error || !asset?.resource) {
-        console.error("KENNIX race vehicle asset failed to load:", spec.name, error);
-        visual.root.enabled = false;
+        console.error("KENNIX race vehicle asset failed to load; using the built-in race car:", spec.name, error);
+        const paint = makeMaterial(pc, RACE_PAINTS[index % RACE_PAINTS.length], .58, 82);
+        const glass = makeMaterial(pc, [.035,.09,.13], .12, 64);
+        const rubber = makeMaterial(pc, [.018,.022,.028], 0, 18);
+        const alloy = makeMaterial(pc, [.42,.46,.5], .78, 70);
+        const lamp = makeMaterial(pc, [.82,.9,1], .18, 72);
+        const localBox = (name, position, scale, material) => {
+          const part = new pc.Entity(name);
+          part.addComponent("render", { type: "box", material });
+          part.setLocalPosition(position.x, position.y, position.z);
+          part.setLocalScale(scale.x, scale.y, scale.z);
+          visual.root.addChild(part);
+          return part;
+        };
+        localBox("Fallback race chassis", {x:0,y:.48,z:0}, {x:1.9,y:.48,z:4.35}, paint);
+        localBox("Fallback race bonnet", {x:0,y:.72,z:1.22}, {x:1.72,y:.12,z:1.28}, paint);
+        localBox("Fallback race cabin", {x:0,y:.91,z:-.12}, {x:1.48,y:.72,z:1.72}, glass);
+        localBox("Fallback race roof", {x:0,y:1.29,z:-.16}, {x:1.5,y:.1,z:1.62}, paint);
+        localBox("Fallback front splitter", {x:0,y:.25,z:2.17}, {x:1.98,y:.12,z:.24}, alloy);
+        localBox("Fallback rear diffuser", {x:0,y:.25,z:-2.12}, {x:1.86,y:.12,z:.2}, alloy);
+        for (const side of [-1,1]) {
+          for (const z of [-1.35,1.38]) {
+            const wheel = new pc.Entity("Fallback race tyre");
+            wheel.addComponent("render", {type:"cylinder",material:rubber});
+            wheel.setLocalPosition(side*.94,.37,z);
+            wheel.setLocalScale(.31,.22,.66);
+            wheel.setLocalEulerAngles(0,0,90);
+            visual.root.addChild(wheel);
+            const rim = new pc.Entity("Fallback alloy rim");
+            rim.addComponent("render",{type:"cylinder",material:alloy});
+            rim.setLocalPosition(side*1.055,.37,z);
+            rim.setLocalScale(.19,.08,.42);
+            rim.setLocalEulerAngles(0,0,90);
+            visual.root.addChild(rim);
+          }
+          localBox("Fallback LED headlamp", {x:side*.61,y:.65,z:2.19}, {x:.42,y:.1,z:.035}, lamp);
+        }
+        visual.model = null;
+        visual.wheels = [];
+        visual.frontWheels = [];
+        reportAsset(error || new Error(spec.name + " unavailable; fallback vehicle loaded."));
         return;
       }
       const attached = attachRealVehicle(asset.resource, visual.root, spec.name, index);
