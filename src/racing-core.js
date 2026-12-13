@@ -115,6 +115,17 @@ export const DEFAULT_CIRCUITS = Object.freeze([
       [86, 38], [42, 78], [-22, 88], [-82, 55]
     ],
     elevation: [1, 3, 4, 2, 1, 5, 7, 4, 2]
+  },
+  {
+    id: "urban-expressway",
+    name: "Urban Expressway",
+    district: "Urban",
+    width: 18,
+    points: [
+      [-118, -42], [-80, -88], [-12, -92], [58, -82], [112, -34],
+      [118, 26], [72, 82], [4, 96], [-66, 76], [-116, 22]
+    ],
+    elevation: [0, 1, 2, 4, 3, 1, 5, 7, 3, 0]
   }
 ]);
 
