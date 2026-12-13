@@ -1,11 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
+import { sanitizeGameProgress } from "./game-progress.js";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-export const backendConfigured = Boolean(url && anonKey);
+export const backendConfigured = Boolean(url && publishableKey);
 export const supabase = backendConfigured
-  ? createClient(url, anonKey, {
+  ? createClient(url, publishableKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     })
   : null;
@@ -76,16 +77,7 @@ export async function savePlayerProgress(progress) {
   const { data: auth, error: authError } = await db.auth.getUser();
   if (authError) throw authError;
   if (!auth.user) throw new Error("Sign in to save progress online.");
-  const safeProgress = {
-    level: Math.max(1, Math.min(1000, Number(progress.level) || 1)),
-    xp: Math.max(0, Math.min(100000000, Number(progress.xp) || 0)),
-    distance_m: Math.max(0, Math.min(1000000000, Number(progress.distance_m) || 0)),
-    best_race_seconds: Math.max(0, Math.min(86400, Number(progress.best_race_seconds) || 0)),
-    vehicle_damage: Math.max(0, Math.min(100, Number(progress.vehicle_damage) || 0)),
-    selected_vehicle: String(progress.selected_vehicle || "kx-sport").slice(0, 32),
-    paint: String(progress.paint || "#17436b").slice(0, 16),
-    campaign_step: Math.max(0, Math.min(100, Number(progress.campaign_step) || 0))
-  };
+  const safeProgress = sanitizeGameProgress(progress);
   const { error } = await db.from("player_saves").upsert({
     user_id: auth.user.id,
     progress: safeProgress,
@@ -104,7 +96,7 @@ export async function loadPlayerProgress() {
     .eq("user_id", auth.user.id)
     .maybeSingle();
   if (error) throw error;
-  return data?.progress ?? null;
+  return data?.progress ? sanitizeGameProgress(data.progress) : null;
 }
 
 export async function getKXBalance() {
