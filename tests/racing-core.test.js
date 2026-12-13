@@ -399,8 +399,8 @@ test("solo time trial countdown starts without waiting for AI drivers", () => {
 
 test("performance upgrades affect the circuit physics", () => {
   const track = buildCircuit(DEFAULT_CIRCUITS[0]);
-  const stock = createRace({ track });
-  const tuned = createRace({ track, playerPerformance: {
+  const stock = createRace({ track, aiCount: 0 });
+  const tuned = createRace({ track, aiCount: 0, playerPerformance: {
     maxSpeed: 1.25, acceleration: 1.3, braking: 1.4, handling: 1.25, grip: 1.2
   }});
   for (const race of [stock, tuned]) {
@@ -454,5 +454,5 @@ test("custom opponent roster is reflected in the six-car race", async () => {
   const ids = ["blaze", "vector", "ghost", "ace", "atlas"];
   const { selectRaceOpponents } = await import("../src/race-mode-config.js");
   const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[1]), opponents: selectRaceOpponents("custom", ids) });
-  assert.deepEqual(race.cars.filter(car => !car.isPlayer).map(car => car.id.replace("ai-", "")), ids);
+  assert.deepEqual(race.cars.filter(car => !car.isPlayer).map(car => car.opponentId), ids);
 });
