@@ -3274,6 +3274,7 @@ function hideGarage(){exitGarageShowroom();gameOverlay.classList.add("hidden");g
 const raceSetup=document.createElement("div");
 raceSetup.className="race-setup-panel";
 raceSetup.innerHTML=`<label>ENVIRONMENT <select id="race-environment">${RACE_ENVIRONMENTS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>RACE LENGTH <select id="race-length">${RACE_LENGTHS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>AI DIFFICULTY <select id="race-difficulty"><option value="0.86">EASY</option><option value="1" selected>NORMAL</option><option value="1.08">HARD</option><option value="1.15">EXPERT</option></select></label><label>OPPONENT MODE <select id="race-opponent-mode"><option value="quick" selected>QUICK RACE</option><option value="custom">CUSTOM RACE</option></select></label><div class="race-custom-opponents" id="race-custom-opponents" hidden>${[0,1,2,3,4].map(index=>`<label>OPPONENT ${index+1}<select data-opponent-slot="${index}">${AI_RACER_ROSTER.map(driver=>`<option value="${driver.id}">${driver.name} — ${driver.vehicleModel.replaceAll("-"," ").toUpperCase()}</option>`).join("")}</select></label>`).join("")}</div><label>WEATHER <select id="race-weather"><option value="dry" selected>DRY</option><option value="wet">WET</option></select></label><label>TIME OF DAY <select id="race-time"><option value="day" selected>DAY</option><option value="dusk">DUSK</option><option value="night">NIGHT</option></select></label><div class="race-track-preview" id="race-track-preview"></div>`;
+raceSetup.querySelectorAll("[data-opponent-slot]").forEach((select,index)=>{select.selectedIndex=index});
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
 function updateRacePreparationPreview(){
  const environment=RACE_ENVIRONMENTS.find(item=>item.id===raceSetup.querySelector("#race-environment").value)||RACE_ENVIRONMENTS[0];
@@ -3308,7 +3309,7 @@ raceHud.innerHTML='<div class="race-hud-top"><strong id="circuit-name">CIRCUIT</
 document.querySelector("#game-stage").appendChild(raceHud);
 const raceResultPanel=document.createElement("section");
 raceResultPanel.className="game-overlay hidden";
-raceResultPanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX MOTORSPORT</div><h1>CIRCUIT RESULTS</h1><div id="circuit-results"></div><div class="panel-actions"><button id="circuit-retry" class="primary-action">RACE AGAIN</button><button id="circuit-exit">RETURN TO GAME MODES</button></div></div>';
+raceResultPanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX MOTORSPORT</div><h1>RACE RESULTS</h1><div id="circuit-results"></div><div class="panel-actions"><button id="circuit-retry" class="primary-action">RACE AGAIN</button><button id="circuit-exit">RETURN TO OPEN WORLD</button></div></div>';
 document.querySelector("#game-stage").appendChild(raceResultPanel);
 const sprintResultPanel=document.createElement("section");
 sprintResultPanel.className="game-overlay hidden";
@@ -3582,7 +3583,7 @@ async function requestLandscapeMode(){
 gameOverlay.querySelector("#start-drive").addEventListener("click",async()=>{await requestLandscapeMode();raceActive=false;raceGates.forEach(g=>g.enabled=false);hideGarage();resizeGameCanvas()});
 gameOverlay.querySelector("#start-race").addEventListener("click",async()=>{await requestLandscapeMode();startCircuitRace();resizeGameCanvas()});
 raceResultPanel.querySelector("#circuit-retry").addEventListener("click",startCircuitRace);
-raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();showMainMenu();renderGameModeHub()});
+raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();hideGarage();raceActive=false;gamePaused=false;renderGameModeHub()});
 gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage();queueCloudProgressSave()});
 
 const fuelLabel=document.createElement("div");fuelLabel.className="fuel-status";fuelLabel.textContent="FUEL 100%";document.querySelector("#game-stage").appendChild(fuelLabel);
