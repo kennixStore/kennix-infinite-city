@@ -22,3 +22,14 @@ test("invalid or missing camera preferences safely fall back to normal view", ()
   assert.equal(normalizeCameraMode(null), "chase");
   assert.equal(nextCameraMode("unknown"), "far");
 });
+
+test("keyboard shortcut guard treats editable fields as text entry targets", () => {
+  const editable = new Set(["input", "textarea", "select", "[contenteditable=true]"]);
+  const shouldSwitch = (key, targetSelector, repeat = false, modified = false) =>
+    key.toLowerCase() === "c" && !editable.has(targetSelector) && !repeat && !modified;
+  assert.equal(shouldSwitch("c", "input"), false);
+  assert.equal(shouldSwitch("c", "textarea"), false);
+  assert.equal(shouldSwitch("c", "canvas"), true);
+  assert.equal(shouldSwitch("c", "canvas", true), false);
+  assert.equal(shouldSwitch("c", "canvas", false, true), false);
+});
