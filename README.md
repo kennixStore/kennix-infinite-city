@@ -18,17 +18,13 @@ An original browser-first open-world driving and action game prototype built wit
 - Database-side welcome balance and authenticated, row-locked KX transfer RPC.
 - Row-level security prevents direct client writes to wallet balances and transactions.
 
-## Required setup
-1. Apply `supabase/migrations/202611220001_online_accounts_and_kx.sql` in the Supabase SQL Editor.
-2. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as build environment variables.
-3. Complete the account screens, email verification and recovery UI.
-4. Add server-validated mission rewards before granting KX.
-5. Deploy an authoritative multiplayer server before ranked or prize-bearing races.
+## Backend setup and security
 
-Never expose a Supabase service-role key in the browser. The KX transfer RPC is not a cash-out feature.
+Follow [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md) before enabling online accounts, cloud saves or KX transfers. The connected Supabase project must be a dedicated KENNIX game project; never apply game migrations to DATOVA or another production application.
 
-## Honest production status
-The account and KX database foundation is code-complete but not deployed or security-tested. The client service module is present but not yet connected to in-game account screens. Realtime presence alone is not a secure multiplayer simulation. The player-vehicle importer supports optional GLB vehicle models. Four CC0 vehicle models are currently included in `public/models/vehicles/`: `sport-coupe.glb`, `sedan.glb`, `suv.glb`, and `mid-engine-sports.glb`. Imported materials retain their authored textures and surface properties; garage tint is applied only to materials whose names identify them as exterior paint. Imported render components are configured to cast and receive shadows. Road and concrete PBR colour/normal maps are included in `public/textures/pbr/` and applied to the corresponding surfaces. City facade materials also receive subtle normal detail. These upgrades improve surface response but do not yet make the city photorealistic: the city remains a hand-built prototype rather than a streamed detailed world. Police/story systems are prototypes. Browser runtime and Android testing remain outstanding.
+The game backend accepts a Supabase publishable key in the browser. A service-role/secret key must never be placed in Vite variables or shipped to the browser. GitHub Pages builds read `KENNIX_GAME_SUPABASE_URL` and `KENNIX_GAME_SUPABASE_PUBLISHABLE_KEY` from repository Actions secrets.
+
+Online racing remains casual presence only. Client snapshots, XP and achievements are not trusted evidence for competitive outcomes or currency rewards. KX transfers are in-game transfers only and do not support cash-out.
 
 ## Phase 1 repository audit
 The current implementation has been compared against the approved foundation. See [docs/PHASE_1_REPOSITORY_AUDIT.md](docs/PHASE_1_REPOSITORY_AUDIT.md) for what exists, what is partial, what must be replaced, and the recommended order of work. The audit is static; runtime and Android verification remain outstanding.
