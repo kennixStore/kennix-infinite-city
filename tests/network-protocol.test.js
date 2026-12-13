@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeDriverSnapshot } from "../src/network-protocol.js";
+import { sanitizeDriverSnapshot, toVehicleYawDegrees } from "../src/network-protocol.js";
 
 test("valid realtime driver snapshots are normalized into a safe shape", () => {
   assert.deepEqual(sanitizeDriverSnapshot({
@@ -23,4 +23,10 @@ test("invalid, non-finite and out-of-world snapshots are rejected", () => {
 test("older clients remain compatible through timestamp-based packet ordering", () => {
   const packet = sanitizeDriverSnapshot({ user_id: "legacy", x: 0, z: 0, heading: 0, sent_at: 1700000000123 });
   assert.equal(packet.sequence, 1700000000123);
+});
+
+test("remote vehicle yaw uses the same sign convention as the local vehicle", () => {
+  assert.equal(toVehicleYawDegrees(90), -90);
+  assert.equal(toVehicleYawDegrees(-45), 45);
+  assert.equal(toVehicleYawDegrees("invalid"), 0);
 });
