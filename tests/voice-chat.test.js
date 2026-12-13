@@ -38,10 +38,7 @@ test("voice explains when microphone permission is denied", async () => {
     }
   });
   try {
-    await assert.rejects(
-      startRoomVoice({}, "player-1", "Driver"),
-      /Microphone permission was denied/
-    );
+    await assert.rejects(startRoomVoice({}, "player-1", "Driver"), /Microphone permission was denied/);
   } finally {
     restoreNavigator();
     restoreWindow();
