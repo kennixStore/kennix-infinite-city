@@ -3586,7 +3586,21 @@ async function requestLandscapeMode(){
  updateOrientationPrompt();
 }
 gameOverlay.querySelector("#start-drive").addEventListener("click",async()=>{await requestLandscapeMode();raceActive=false;raceGates.forEach(g=>g.enabled=false);hideGarage();resizeGameCanvas()});
-gameOverlay.querySelector("#start-race").addEventListener("click",async()=>{await requestLandscapeMode();startCircuitRace();resizeGameCanvas()});
+gameOverlay.querySelector("#start-race").addEventListener("click",()=>{
+ // Do not hold race startup behind Android fullscreen/orientation promises.
+ // Those browser requests can be delayed or denied inside mobile webviews.
+ requestLandscapeMode();
+ try{
+  startCircuitRace();
+  resizeGameCanvas();
+ }catch(error){
+  console.error("KENNIX circuit race could not start:",error);
+  showRuntimeNotice("RACE COULD NOT START",error?.message||"Please return to the race setup and try again.");
+  raceActive=false;
+  raceHud.classList.remove("visible");
+  raceLoadingScreen.classList.remove("visible","ready");
+ }
+});
 raceResultPanel.querySelector("#circuit-retry").addEventListener("click",startCircuitRace);
 raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();hideGarage();raceActive=false;gamePaused=false;renderGameModeHub()});
 gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage();queueCloudProgressSave()});
