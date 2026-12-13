@@ -26,6 +26,12 @@ basisInitialize({
 });
 
 const canvas = document.querySelector("#application");
+// Keep the player informed if Android loses the WebGL drawing context under GPU pressure.
+canvas.addEventListener("webglcontextlost",event=>{
+ event.preventDefault();
+ showRuntimeNotice("GRAPHICS RECOVERING","Your device paused 3D rendering. Reload the game before starting another race.");
+ raceActive=false;
+});
 
 // Intro video disabled: the opening is handled by one clean lightweight screen.
 // On-device diagnostics: surface WebGL/runtime failures directly in the game
@@ -3461,7 +3467,8 @@ function startCircuitRace(mode=selectedCircuitMode){
  selectedCircuitMode=mode;activeCityMode=mode;
  const environment=RACE_ENVIRONMENTS.find(item=>item.id===raceSetup.querySelector("#race-environment").value)||RACE_ENVIRONMENTS[0];
  const definition=DEFAULT_CIRCUITS.find(item=>item.id===raceSetup.querySelector("#race-track").value&&environment.trackIds.includes(item.id))||DEFAULT_CIRCUITS.find(item=>item.id===environment.trackIds[0])||DEFAULT_CIRCUITS[0];
- const track=buildCircuit(definition,6);
+ // Half-density track sampling on mobile reduces scene objects and GPU work.
+  const track=buildCircuit(definition,mobileDevice?3:6);
  const laps=RACE_LENGTHS.find(item=>item.id===raceSetup.querySelector("#race-length").value)?.laps||3;
  const aiCount=mode==="time-trial"?0:5;
  const opponentMode=raceSetup.querySelector("#race-opponent-mode").value;
