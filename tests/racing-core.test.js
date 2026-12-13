@@ -4,6 +4,7 @@ import {
   DEFAULT_CIRCUITS, buildCircuit, createRace, sampleCircuit,
   stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact, chooseDefensiveLane, assessPlayerPressure, getTrafficSpeedLimit
 } from "../src/racing-core.js";
+import { selectRaceOpponents } from "../src/race-mode-config.js";
 
 test("grip-limited bicycle steering respects the tyre friction budget", () => {
   assert.equal(gripLimitedYawRate(0, 0.3, 2.72, 9.4), 0);
@@ -253,7 +254,7 @@ test("AI passing decisions keep cars inside track limits and change lanes smooth
 });
 
 test("AI driver profiles remain distinct and retain their personalities", () => {
-  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]) });
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]), opponents: selectRaceOpponents("custom", ["nova", "ghost", "vector", "ace", "blaze"]) });
   assert.deepEqual(
     race.cars.filter(car => !car.isPlayer).map(car => car.style),
     ["aggressive", "defensive", "technical", "balanced", "aggressive"]
