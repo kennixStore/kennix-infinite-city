@@ -3144,7 +3144,7 @@ function clearMobileDrivingInputs(){
   mobileTouchBindings?.clear();
   resetVirtualWheel();
 }
-window.addEventListener("keydown",e=>{const key=e.key.toLowerCase();if(key==="c"&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){cycleCameraMode();}if(e.key==="Escape"){if(gamePaused)hideGarage();else showGarage("PAUSED","Take a break or return to the garage.")}if(key==="h")setHorn(true);if(key==="j"&&!keys.has("j"))hazardLights=!hazardLights;keys.add(key)});
+window.addEventListener("keydown",e=>{const key=e.key.toLowerCase();const typingTarget=e.target?.closest?.("input,textarea,select,[contenteditable=true]");if(key==="c"&&!typingTarget&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();cycleCameraMode();}if(e.key==="Escape"){if(gamePaused)hideGarage();else showGarage("PAUSED","Take a break or return to the garage.")}if(key==="h")setHorn(true);if(key==="j"&&!keys.has("j"))hazardLights=!hazardLights;keys.add(key)});
 window.addEventListener("keyup",e=>{if(e.key.toLowerCase()==="h")setHorn(false)});
 window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
 window.addEventListener("blur", clearMobileDrivingInputs);
@@ -4774,12 +4774,13 @@ app.on("update", dt => {
         const playerVisual=circuitVisuals?.vehicles.find(item=>item.car.isPlayer)?.visual;
         const steeringAnchor=playerVisual?.steeringWheel?.getPosition?.()||null;
         const speedRatio=Math.min(1,Math.abs(playerCar.speed||0)/58);
-        if(circuitRace.phase==="grid"){
+        if(circuitRace.phase==="grid"&&cameraMode==="chase"){
          const sweep=Math.sin(circuitRace.elapsed*1.15)*2.1;
          const distance=13-circuitRace.elapsed*.8;
          camera.setPosition(playerCar.x-Math.sin(playerCar.heading)*distance+Math.cos(playerCar.heading)*sweep,5.1+Math.sin(circuitRace.elapsed*1.7)*.35,playerCar.z-Math.cos(playerCar.heading)*distance-Math.sin(playerCar.heading)*sweep);
          camera.lookAt(playerCar.x,1.05,playerCar.z);
         }else{
+         // Let the player-selected camera work during the starting countdown too.
          updateDrivingCamera({x:playerCar.x,y:.04,z:playerCar.z},playerCar.heading,1,speedRatio,dt,steeringAnchor);
         }
       }
