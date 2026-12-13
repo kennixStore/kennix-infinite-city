@@ -232,6 +232,7 @@ export function createRace({ track, laps = 3, playerName = "YOU", aiCount = 5, p
     const pose = sampleCircuit(track, gridProgress);
     return {
       id: index === 0 ? "player" : `ai-${index}`,
+      opponentId: index === 0 ? null : opponent.id,
       name: index === 0 ? playerName : opponent.name,
       vehicleModel: index === 0 ? null : opponent.vehicleModel,
       vehiclePerformance: index === 0 ? null : { ...opponent.vehiclePerformance },
