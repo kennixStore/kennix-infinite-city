@@ -1432,3 +1432,33 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .race-start-grid span.is-player{border-color:rgba(226,194,137,.65);background:rgba(184,145,82,.2);color:#f6e3bd}
 .circuit-race-hud:has(.race-start-grid.grid-active) .race-hud-countdown{z-index:10;text-shadow:0 0 24px rgba(235,202,144,.85)}
 @media(max-width:600px){.race-start-grid{width:94%;gap:4px;padding:7px}.race-start-grid span{min-width:44%;padding:6px 4px;font-size:8px}}
+
+
+/* Major 17 — responsive in-game settings. */
+.kx-settings-panel{display:grid;gap:12px;max-height:min(62vh,650px);overflow:auto;padding:2px 4px 8px;scrollbar-width:thin;scrollbar-color:#8f744b transparent}
+.settings-section{padding:13px;border:1px solid rgba(211,179,119,.2);border-radius:9px;background:linear-gradient(145deg,rgba(17,27,34,.88),rgba(8,14,20,.82))}
+.settings-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.settings-section-heading strong{font-size:10px;letter-spacing:.18em;color:#e8ce9d}
+.settings-section-heading small{font-size:8px;letter-spacing:.1em;color:#8997a2}
+.settings-audio-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.settings-audio-row>div,.settings-volume>span{display:grid;gap:4px}
+.settings-audio-row strong,.settings-setting-block>strong,.settings-volume strong{font-size:10px;letter-spacing:.09em}
+.settings-audio-row small{font-size:9px;color:#9daab4}
+.settings-toggle,.settings-choice,.settings-reset,.settings-back{border:1px solid rgba(211,179,119,.35);border-radius:6px;background:rgba(255,255,255,.035);color:#e8edf0;font-weight:800;letter-spacing:.08em}
+.settings-toggle{min-width:62px;padding:9px 12px;font-size:10px}
+.settings-toggle.is-on,.settings-choice.is-selected{border-color:#d6b678;background:rgba(173,132,67,.2);color:#f1d9aa}
+.settings-volume{display:grid;gap:9px;margin-top:15px}
+.settings-volume>span{display:flex;justify-content:space-between;align-items:center}
+.settings-volume b{font:700 10px monospace;color:#e4c48d}
+.settings-volume input{width:100%;accent-color:#d6b678;touch-action:pan-y}
+.settings-setting-block{display:grid;gap:9px;margin-top:13px}
+.settings-choice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.settings-choice{min-height:43px;padding:8px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9px}
+.settings-choice small{font-size:7px;color:#d7b77e;letter-spacing:.1em}
+.settings-help{margin:10px 0 0;color:#9ca9b3;font-size:9px;line-height:1.5}
+.settings-actions{display:flex;justify-content:space-between;gap:9px}
+.settings-reset,.settings-back{min-height:38px;padding:9px 13px;font-size:9px}
+.settings-reset{color:#d5b989}
+.settings-back{background:#b18a4e;color:#10151a;border-color:#d8b777}
+@media(max-width:560px){.kx-settings-panel{max-height:60vh;gap:8px}.settings-section{padding:10px}.settings-choice-grid{gap:5px}.settings-choice{min-height:39px;font-size:8px}.settings-section-heading small{font-size:7px}.settings-actions button{flex:1}}
+@media(max-height:430px) and (orientation:landscape){.kx-settings-panel{max-height:58vh;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.settings-actions{grid-column:1/-1}.settings-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
