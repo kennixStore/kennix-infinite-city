@@ -78,18 +78,18 @@ test("player steering produces speed-dependent chassis yaw", () => {
 
 test("cornering consumes part of the longitudinal tyre grip budget", () => {
   const track = buildCircuit(DEFAULT_CIRCUITS[1]);
-  const straight = createRace({ track });
-  const cornering = createRace({ track });
+  const straight = createRace({ track, aiCount: 0 });
+  const cornering = createRace({ track, aiCount: 0 });
   for (const race of [straight, cornering]) {
     race.phase = "racing";
     race.countdown = 0;
-    race.cars[0].speed = 28;
+    race.cars.find(car => car.isPlayer).speed = 28;
   }
-  cornering.cars[0].steeringAngle = 0.24;
+  cornering.cars.find(car => car.isPlayer).steeringAngle = 0.24;
   stepRace(straight, 0.05, { throttle: 1 });
   stepRace(cornering, 0.05, { throttle: 1 });
-  assert.ok(cornering.cars[0].speed <= straight.cars[0].speed + 0.001);
-  assert.ok(Number.isFinite(cornering.cars[0].speed));
+  assert.ok(cornering.cars.find(car => car.isPlayer).speed <= straight.cars.find(car => car.isPlayer).speed + 0.001);
+  assert.ok(Number.isFinite(cornering.cars.find(car => car.isPlayer).speed));
 });
 
 test("braking reduces speed and coasting applies drag", () => {
