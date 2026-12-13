@@ -3259,7 +3259,7 @@ function showRaceSetup(mode="circuit"){
  showGarage(mode==="time-trial"?"TIME TRIAL SETUP":"CIRCUIT RACE SETUP",mode==="time-trial"?"Choose a circuit and lap count. You will race the clock alone, with no AI opponents.":"Choose a circuit and race length. Your grid has six cars: you versus five AI drivers.");
  gameOverlay.classList.add("race-setup-mode");
  raceSetup.hidden=false;raceMenuReturn.hidden=false;
- raceSetup.querySelector("#circuit-laps").value=mode==="time-trial"?"1":"3";
+ raceSetup.querySelector("#race-length").value=mode==="time-trial"?"short":"medium";
  gameOverlay.querySelector("#start-drive").hidden=true;
  gameOverlay.querySelector("#repair-car").hidden=true;
  gameOverlay.querySelector("#start-race").textContent="START RACE";
@@ -3458,10 +3458,10 @@ function startCircuitRace(mode=selectedCircuitMode){
  const definition=DEFAULT_CIRCUITS.find(item=>item.id===environment.circuitId)||DEFAULT_CIRCUITS[0];
  const track=buildCircuit(definition,6);
  const laps=RACE_LENGTHS.find(item=>item.id===raceSetup.querySelector("#race-length").value)?.laps||3;
- const aiCount=5;
+ const aiCount=mode==="time-trial"?0:5;
  const opponentMode=raceSetup.querySelector("#race-opponent-mode").value;
  const selectedOpponentIds=[...raceSetup.querySelectorAll("[data-opponent-slot]")].map(select=>select.value);
- const opponents=selectRaceOpponents(opponentMode,selectedOpponentIds);
+ const opponents=aiCount===5?selectRaceOpponents(opponentMode,selectedOpponentIds):[];
  const aiDifficulty=Number(raceSetup.querySelector("#race-difficulty").value);
  const weather=raceSetup.querySelector("#race-weather").value;
  const raceTime=raceSetup.querySelector("#race-time").value;
@@ -4388,7 +4388,7 @@ mainMenu.addEventListener("click",event=>{
   if(modeButton){
    const mode=modeButton.dataset.mode;
    if(mode==="circuit"||mode==="time-trial"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");showRaceSetup(mode);return}
-   if(mode==="quick"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");raceSetup.querySelector("#circuit-choice").value=DEFAULT_CIRCUITS[0].id;raceSetup.querySelector("#circuit-laps").value="3";requestLandscapeMode().then(()=>startCircuitRace("circuit"));return}
+   if(mode==="quick"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");showRaceSetup("circuit");return}
    if(["sprint","seasonal"].includes(mode)){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");if(mode==="seasonal")startSeasonalEvent();else{cityChallengeType="sprint";startStreetSprint()}return}
    if(mode==="drift"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");startDriftAttack();return}
    if(mode==="drag"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");startCityDrag();return}
