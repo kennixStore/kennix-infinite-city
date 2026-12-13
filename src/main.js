@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "meshoptimizer";
 import "./style.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
+import { toVehicleYawDegrees } from "./network-protocol.js";
 import { startRoomVoice } from "./voice-chat.js";
 import { createConnectedWorld } from "./world-districts.js";
 import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, gripLimitedYawRate } from "./racing-core.js";
@@ -3994,7 +3995,7 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
    remoteDrivers.set(snapshot.userId,entity);
   }
   entity.remoteTargetPosition=new pc.Vec3(snapshot.x,.08,snapshot.z);
-  entity.remoteTargetHeading=Number(snapshot.heading)||0;
+  entity.remoteTargetHeading=toVehicleYawDegrees(snapshot.heading);
    entity.remoteLastSeen=performance.now();
   if(!entity.remoteInitialised){
    entity.setPosition(entity.remoteTargetPosition);
