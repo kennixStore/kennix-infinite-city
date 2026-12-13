@@ -24,3 +24,9 @@ export function sanitizeDriverSnapshot(payload) {
     sequence
   };
 }
+
+/** Convert shared driver heading into the PlayCanvas vehicle yaw convention. */
+export function toVehicleYawDegrees(headingDegrees) {
+  const heading = Number(headingDegrees);
+  return Number.isFinite(heading) ? -heading : 0;
+}
