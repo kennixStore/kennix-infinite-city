@@ -44,3 +44,38 @@ test("voice explains when microphone permission is denied", async () => {
     restoreWindow();
   }
 });
+
+test("voice startup failure after microphone permission releases acquired resources", async () => {
+  const stoppedTracks = [];
+  const removedListeners = [];
+  class FakePeerConnection {}
+  const restoreWindow = setGlobal("window", { RTCPeerConnection: FakePeerConnection });
+  const restorePeerConnection = setGlobal("RTCPeerConnection", FakePeerConnection);
+  const restoreNavigator = setGlobal("navigator", {
+    mediaDevices: {
+      getUserMedia: async () => ({
+        getTracks: () => [{ stop: () => stoppedTracks.push(true) }]
+      })
+    }
+  });
+  const channel = {
+    on() {},
+    off(event, filter) { removedListeners.push([event, filter.event]); },
+    presenceState() { throw new Error("presence unavailable"); }
+  };
+  try {
+    await assert.rejects(
+      startRoomVoice(channel, "player-1", "Driver"),
+      /presence unavailable/
+    );
+    assert.deepEqual(stoppedTracks, [true]);
+    assert.deepEqual(removedListeners.sort(), [
+      ["broadcast", "voice_signal"],
+      ["presence", "sync"]
+    ]);
+  } finally {
+    restoreNavigator();
+    restorePeerConnection();
+    restoreWindow();
+  }
+});
