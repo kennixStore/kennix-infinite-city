@@ -13,7 +13,9 @@ Target: Android-first browser game, deployed on GitHub Pages. Keep the existing 
 
 ## Racing mode
 - Six cars line up on a real starting grid; player always starts in slot six behind five AI opponents; countdown 3, 2, 1, GO; all launch together.
-- Before racing, player chooses Rural, City, or Urban and a Quick Race (five randomly selected opponents) or Custom Race (five manually selected opponents).
+- Race mode is a separate dedicated racing experience, not the free-roam open-world view. Before racing, player chooses Rural, City, or Urban, a specific track within that environment, and a Quick Race (five randomly selected opponents) or Custom Race (five manually selected opponents).
+- Each of Rural, City, and Urban has multiple distinct circuit layouts. Current authored set: Rural Ridge, Rural Valley Run, Downtown Loop, City Riverfront, Urban Expressway, and Elevated Ring.
+- Player selects weather (Clear, Rain, Fog, Storm) and time of day (Day, Dusk, Night). Weather changes tyre grip and road appearance; time of day changes lighting and sky presentation.
 - Each AI opponent has a distinct personality, vehicle model, and performance profile affecting speed, acceleration, braking, handling, and grip.
 - Race difficulty options: Easy, Normal, Hard, and Expert.
 - After a race, show the full finishing order and race times, then offer Race Again or Return to Open World.
