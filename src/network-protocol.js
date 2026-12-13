@@ -30,3 +30,20 @@ export function toVehicleYawDegrees(headingDegrees) {
   const heading = Number(headingDegrees);
   return Number.isFinite(heading) ? -heading : 0;
 }
+
+/** Accept room chat only from a current member and use the presence-owned name. */
+export function sanitizeRoomChat(payload, roomMembers, ownUserId = "") {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  const userId = String(payload.user_id || "").trim().slice(0, MAX_ID_LENGTH);
+  if (!userId || userId === ownUserId || !roomMembers?.has?.(userId)) return null;
+  const message = String(payload.message || "").trim().slice(0, 180);
+  if (!message) return null;
+  const member = roomMembers.get(userId);
+  const sentAt = Number(payload.sent_at);
+  return {
+    userId,
+    displayName: String(member?.displayName || "Driver").slice(0, 24),
+    message,
+    sentAt: Number.isFinite(sentAt) && sentAt > 0 ? sentAt : Date.now()
+  };
+}
