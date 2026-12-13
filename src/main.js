@@ -11,6 +11,7 @@ import { VEHICLE_UPGRADES, MAX_UPGRADE_LEVEL, sanitizeUpgradeLevels, upgradeCost
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 import { createMobileResolutionController } from "./mobile-performance.js";
 import { bindTouchControls } from "./mobile-input.js";
+import { sanitizeGameProgress } from "./game-progress.js";
 import { createVisualQualityProfile, shouldRenderVisualAsset, shouldCastVisualAssetShadow, setVisualAssetShadowState } from "./visual-quality.js";
 
 // Register mesh and texture decoders before any external GLB starts loading.
@@ -3928,9 +3929,26 @@ onlinePanel.querySelector("#password-update").addEventListener("click",e=>runOnl
 onlinePanel.querySelector("#account-logout").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{await signOutPlayer();await refreshAccount()}));
 onlinePanel.querySelector("#wallet-refresh").addEventListener("click",e=>runOnline(e.currentTarget,refreshWallet));
 onlinePanel.querySelector("#transfer-kx").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{const recipient=onlinePanel.querySelector("#transfer-recipient").value.trim();const amount=Number(onlinePanel.querySelector("#transfer-amount").value);const key=globalThis.crypto?.randomUUID?.()||("kx-"+Date.now()+"-"+Math.random().toString(36).slice(2));const result=await transferKX(recipient,amount,key);onlineStatus.textContent="Transfer: "+result.status;await refreshWallet()}));
-function cloudProgress(){return {level:playerLevel,xp:playerXP,distance_m:drivenDistance,best_race_seconds:bestRace,vehicle_damage:damage,selected_vehicle:selectedVehicle.id,paint:"#"+selectedPaint.map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join(""),campaign_step:Number(localStorage.getItem("kxic-story-progress")||0),driver_name:playerProfileStore.name,driver_id:playerProfileStore.id,driver_avatar:playerProfileStore.avatar,favourite_vehicle:playerProfileStore.favouriteVehicle,profile_stats:playerProfileStore.stats,profile_achievements:playerProfileStore.achievements}}
+function cloudProgress(){return sanitizeGameProgress({level:playerLevel,xp:playerXP,distance_m:drivenDistance,best_race_seconds:bestRace,vehicle_damage:damage,selected_vehicle:selectedVehicle.id,paint:"#"+selectedPaint.map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join(""),campaign_step:Number(localStorage.getItem("kxic-story-progress")||0),driver_name:playerProfileStore.name,driver_avatar:playerProfileStore.avatar,favourite_vehicle:playerProfileStore.favouriteVehicle,profile_stats:playerProfileStore.stats,profile_achievements:playerProfileStore.achievements})}
+let cloudSaveTimer=0,cloudSaveInFlight=false,cloudSavePending=false;
+function queueCloudProgressSave(){
+ if(!backendConfigured)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(async()=>{
+  if(cloudSaveInFlight){cloudSavePending=true;return}
+  cloudSaveInFlight=true;
+  try{
+   const session=await getPlayerSession();
+   if(session?.user)await savePlayerProgress(cloudProgress());
+  }catch(error){console.warn("KENNIX cloud auto-save:",error.message)}
+  finally{
+   cloudSaveInFlight=false;
+   if(cloudSavePending){cloudSavePending=false;queueCloudProgressSave()}
+  }
+ },1400);
+}
 onlinePanel.querySelector("#cloud-save").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{await savePlayerProgress(cloudProgress());onlineStatus.textContent="Progress saved to your account."}));
-onlinePanel.querySelector("#cloud-load").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{const progress=await loadPlayerProgress();if(!progress){onlineStatus.textContent="No cloud save found.";return}const chosen=vehicleCatalog.find(v=>v.id===progress.selected_vehicle);if(chosen)selectedVehicle=chosen;const match=/^#([0-9a-f]{6})$/i.exec(progress.paint||"");if(match){const hex=match[1];setPlayerPaint([0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255))}localStorage.setItem("kxic-story-progress",String(progress.campaign_step||0));playerXP=Number(progress.xp)||0;playerLevel=Math.max(1,Number(progress.level)||Math.floor(playerXP/1000)+1);drivenDistance=Number(progress.distance_m)||0;bestRace=Number(progress.best_race_seconds)||bestRace;damage=clamp(Number(progress.vehicle_damage)||0,0,100);localStorage.setItem("kxic-damage",String(damage));refreshVehicleDamage();localStorage.setItem("kxic-xp",String(playerXP));localStorage.setItem("kxic-distance",String(drivenDistance));if(progress.driver_name){playerProfileStore.name=String(progress.driver_name).slice(0,20);localStorage.setItem("kxic-player-name",playerProfileStore.name)}if(progress.driver_avatar){playerProfileStore.avatar=progress.driver_avatar;localStorage.setItem("kxic-player-avatar",progress.driver_avatar)}if(progress.favourite_vehicle){playerProfileStore.favouriteVehicle=progress.favourite_vehicle;localStorage.setItem("kxic-favourite-vehicle",progress.favourite_vehicle)}if(progress.profile_stats&&typeof progress.profile_stats==="object"){playerProfileStore.stats={...playerProfileStore.stats,...progress.profile_stats};persistPlayerProfile()}if(Array.isArray(progress.profile_achievements)){playerProfileStore.achievements=progress.profile_achievements;persistPlayerProfile()}refreshGarage();onlineStatus.textContent="Cloud progress loaded."}));
+onlinePanel.querySelector("#cloud-load").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{const progress=await loadPlayerProgress();if(!progress){onlineStatus.textContent="No cloud save found.";return}const chosen=vehicleCatalog.find(v=>v.id===progress.selected_vehicle);if(chosen)selectedVehicle=chosen;const match=/^#([0-9a-f]{6})$/i.exec(progress.paint||"");if(match){const hex=match[1];setPlayerPaint([0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255))}localStorage.setItem("kxic-story-progress",String(progress.campaign_step||0));playerXP=Number(progress.xp)||0;playerLevel=Math.max(1,Number(progress.level)||Math.floor(playerXP/1000)+1);drivenDistance=Number(progress.distance_m)||0;bestRace=Number(progress.best_race_seconds)||bestRace;damage=clamp(Number(progress.vehicle_damage)||0,0,100);localStorage.setItem("kxic-damage",String(damage));refreshVehicleDamage();localStorage.setItem("kxic-xp",String(playerXP));localStorage.setItem("kxic-distance",String(drivenDistance));if(progress.driver_name){playerProfileStore.name=String(progress.driver_name).slice(0,20);localStorage.setItem("kxic-player-name",playerProfileStore.name)}if(progress.driver_avatar){playerProfileStore.avatar=progress.driver_avatar;localStorage.setItem("kxic-player-avatar",progress.driver_avatar)}if(progress.favourite_vehicle){playerProfileStore.favouriteVehicle=progress.favourite_vehicle;localStorage.setItem("kxic-favourite-vehicle",progress.favourite_vehicle)}if(progress.profile_stats&&typeof progress.profile_stats==="object"){playerProfileStore.stats={...playerProfileStore.stats,...progress.profile_stats};persistPlayerProfile()}if(Array.isArray(progress.profile_achievements)){playerProfileStore.achievements=progress.profile_achievements;persistPlayerProfile()}refreshPlayerAchievements();refreshGarage();onlineStatus.textContent="Cloud progress loaded."}));
 
 let cityRoom=null;
 let activePlayerSession=null;
@@ -4140,7 +4158,7 @@ function completeStoryMission(){
  try{localStorage.setItem("kxic-xp",String(playerXP))}catch(error){console.warn("Player XP could not be saved locally:",error)}
  playerProfileStore.stats.storyMissions=(playerProfileStore.stats.storyMissions||0)+1;
  persistPlayerProfile();refreshPlayerAchievements();updateVehicleUnlocks();
- if(backendConfigured)getPlayerSession().then(session=>{if(session?.user)return savePlayerProgress(cloudProgress())}).catch(error=>console.warn("Cloud auto-save:",error.message));
+ queueCloudProgressSave();
 }
 const campaignButton=document.createElement("button");campaignButton.className="secondary-action";campaignButton.textContent="STORY CAMPAIGN";
 gameOverlay.querySelector(".panel-actions").appendChild(campaignButton);
@@ -4251,7 +4269,7 @@ function recordCircuitProfileResult(snapshot,destroyed,mode="circuit"){
  const reward=destroyed?75:mode==="time-trial"?250:(place===1?400:place<=3?250:150);
  playerXP+=reward;playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);
  try{localStorage.setItem("kxic-xp",String(playerXP))}catch{}
- persistPlayerProfile();updateVehicleUnlocks();refreshPlayerAchievements();
+ persistPlayerProfile();updateVehicleUnlocks();refreshPlayerAchievements();queueCloudProgressSave();
  return {reward,place};
 }
 function renderPlayerProfile(){
@@ -5413,6 +5431,7 @@ app.on("update", dt => {
       else profileStats.losses=(profileStats.losses||0)+1;
       persistPlayerProfile();refreshPlayerAchievements();updateVehicleUnlocks();
       if(!bestRace||elapsed<bestRace){bestRace=elapsed;localStorage.setItem("kxic-best-race",String(bestRace))}
+      queueCloudProgressSave();
        let resultTitle=cityChallengeType==="drag"?"DRAG RACE RESULTS":"STREET SPRINT RESULTS";
        let resultHtml='<div class="race-result-summary">YOU FINISHED P'+rank+' / 3</div><div class="race-result-summary">TIME • '+elapsed.toFixed(2)+'s</div><div class="race-result-summary">REWARD • +'+reward+' XP</div><div class="race-result-summary">TOTAL XP • '+playerXP.toLocaleString()+'</div>';
        if(cityChallengeType==="championship"){const points=[15,12,10][rank-1]||8;championshipPoints+=points;championshipResults.push({round:championshipRound+1,rank,time:elapsed,points});championshipRound++;if(championshipRound<3){resultTitle="ROUND "+championshipRound+" COMPLETE";resultHtml='<div class="race-result-summary">ROUND '+championshipRound+' • P'+rank+' • +'+points+' POINTS</div><div class="race-result-summary">SERIES TOTAL • '+championshipPoints+' PTS</div><div class="race-result-summary">NEXT ROUND • '+(championshipRound+1)+'/3</div>';}else{resultTitle="CHAMPIONSHIP FINAL";resultHtml='<div class="race-result-summary">FINAL POINTS • '+championshipPoints+'</div>'+championshipResults.map(item=>'<div class="race-result-summary">ROUND '+item.round+' • P'+item.rank+' • '+item.points+' PTS • '+item.time.toFixed(2)+'s</div>').join("")+'<div class="race-result-summary">'+(championshipPoints>=36?"CHAMPIONSHIP TITLE EARNED":"SERIES COMPLETE")+'</div>';}}
