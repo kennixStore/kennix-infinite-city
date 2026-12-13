@@ -47,3 +47,10 @@ export function sanitizeRoomChat(payload, roomMembers, ownUserId = "") {
     sentAt: Number.isFinite(sentAt) && sentAt > 0 ? sentAt : Date.now()
   };
 }
+
+/** Reject realtime vehicle updates unless their sender is currently in this room. */
+export function sanitizeRoomDriverSnapshot(payload, roomMembers, ownUserId = "") {
+  const snapshot = sanitizeDriverSnapshot(payload);
+  if (!snapshot || snapshot.userId === ownUserId || !roomMembers?.has?.(snapshot.userId)) return null;
+  return snapshot;
+}
