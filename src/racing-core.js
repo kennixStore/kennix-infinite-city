@@ -95,6 +95,21 @@ export const DEFAULT_CIRCUITS = Object.freeze([
     elevation: [0, 2, 7, 5, 1, 4, 9, 3, 1]
   },
   {
+    id: "rural-valley", name: "Rural Valley Run", district: "Countryside", width: 16,
+    points: [[-108,-22],[-82,-78],[-24,-96],[34,-82],[94,-48],[112,8],[78,62],[18,94],[-48,78],[-102,42]],
+    elevation: [1,5,10,6,2,0,4,8,3,1]
+  },
+  {
+    id: "city-riverfront", name: "City Riverfront", district: "Downtown", width: 15,
+    points: [[-104,-62],[-48,-88],[18,-82],[82,-58],[106,-4],[76,54],[22,84],[-46,78],[-100,34]],
+    elevation: [0,0,1,0,0,2,1,0,0]
+  },
+  {
+    id: "elevated-ring", name: "Elevated Ring", district: "Urban", width: 19,
+    points: [[-132,-54],[-88,-104],[-18,-112],[58,-92],[126,-42],[138,28],[88,94],[18,116],[-62,92],[-126,36]],
+    elevation: [2,7,12,10,5,3,9,14,8,3]
+  },
+  {
     id: "downtown-loop",
     name: "Downtown Loop",
     district: "Modern City",
