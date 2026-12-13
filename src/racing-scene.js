@@ -1151,10 +1151,12 @@ export function updateCircuitSignals(visuals, elapsed) {
 export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = "sedan", onAssetProgress = () => {}) {
   const parent = new pc.Entity("Circuit realistic vehicle fleet");
   app.root.addChild(parent);
+  const scene = { parent, vehicles: [], destroyed: false };
   const vehicles = race.cars.map((car, index) => ({
     car,
     visual: { root: new pc.Entity("Race vehicle " + (index + 1)), model: null, wheels: [], frontWheels: [], wheelSpin: 0 }
   }));
+  scene.vehicles = vehicles;
   let settledAssets = 0;
   const reportAsset = (error) => { settledAssets++; onAssetProgress(settledAssets, vehicles.length, error || null); };
   vehicles.forEach(({ visual, car }, index) => {
@@ -1172,6 +1174,9 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
       ? (playerAssetByKind[playerVehicleKind] || RACE_VEHICLE_ASSETS[0])
       : RACE_VEHICLE_ASSETS[(index - 1 + RACE_VEHICLE_ASSETS.length) % RACE_VEHICLE_ASSETS.length];
     app.assets.loadFromUrl(spec.url, "container", (error, asset) => {
+      // A race can be exited while GLB downloads are still in flight. Never
+      // attach late assets to a scene that has already been torn down.
+      if (scene.destroyed) return;
       if (error || !asset?.resource) {
         console.error("KENNIX race vehicle asset failed to load:", spec.name, error);
         visual.root.enabled = false;
@@ -1189,7 +1194,7 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
       reportAsset(null);
     });
   });
-  return { parent, vehicles };
+  return scene;
 }
 
 export function updateCircuitVehicles(visuals, race, dt) {
@@ -1232,5 +1237,7 @@ export function updateCircuitVehicles(visuals, race, dt) {
 }
 
 export function destroyCircuitScene(scene) {
-  if(scene?.root&&!scene.root._destroyed)scene.root.destroy();
+  if (!scene || scene.destroyed) return;
+  scene.destroyed = true;
+  if (scene.parent && !scene.parent._destroyed) scene.parent.destroy();
 }
