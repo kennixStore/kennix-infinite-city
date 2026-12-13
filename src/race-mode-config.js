@@ -1,7 +1,21 @@
 export const RACE_ENVIRONMENTS = Object.freeze([
-  Object.freeze({ id: "rural", label: "RURAL", circuitId: "rural-ridge", description: "Countryside roads, hills and tight bends." }),
-  Object.freeze({ id: "city", label: "CITY", circuitId: "downtown-loop", description: "Downtown streets, blocks and sweeping turns." }),
-  Object.freeze({ id: "urban", label: "URBAN", circuitId: "urban-expressway", description: "Wide urban roads, elevated sections and fast corners." })
+  Object.freeze({ id: "rural", label: "RURAL", trackIds: Object.freeze(["rural-ridge", "rural-valley"]), description: "Countryside roads, hills and tight bends." }),
+  Object.freeze({ id: "city", label: "CITY", trackIds: Object.freeze(["downtown-loop", "city-riverfront"]), description: "Downtown streets, blocks and sweeping turns." }),
+  Object.freeze({ id: "urban", label: "URBAN", trackIds: Object.freeze(["urban-expressway", "elevated-ring"]), description: "Wide urban roads, elevated sections and fast corners." })
+]);
+
+
+export const RACE_WEATHER = Object.freeze([
+  Object.freeze({ id: "clear", label: "CLEAR", grip: 1 }),
+  Object.freeze({ id: "rain", label: "RAIN", grip: 0.78 }),
+  Object.freeze({ id: "fog", label: "FOG", grip: 0.94 }),
+  Object.freeze({ id: "storm", label: "STORM", grip: 0.72 })
+]);
+
+export const RACE_TIMES = Object.freeze([
+  Object.freeze({ id: "day", label: "DAY", daylight: 0.92 }),
+  Object.freeze({ id: "dusk", label: "DUSK", daylight: 0.42 }),
+  Object.freeze({ id: "night", label: "NIGHT", daylight: 0.03 })
 ]);
 
 export const RACE_LENGTHS = Object.freeze([
