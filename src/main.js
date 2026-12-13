@@ -2,6 +2,7 @@ import * as pc from "playcanvas";
 import { meshoptInitialize, basisInitialize } from "playcanvas";
 import { MeshoptDecoder } from "meshoptimizer";
 import "./style.css";
+import "./game-ui.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
 import { toVehicleYawDegrees } from "./network-protocol.js";
@@ -3792,10 +3793,22 @@ const miniMapRefreshInterval = mobileDevice ? 0.18 : 0.12;
 let audioContext=null,masterGain=null,engineOscillator=null,engineGain=null,engineFilter=null,engineHarmonic=null,engineHarmonicGain=null,tireSquealOsc=null,tireSquealGain=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
 let audioPreferenceEnabled=(()=>{try{return localStorage.getItem("kxic-audio-enabled")!=="false"}catch{return true}})();
 let cityAmbienceOsc=null,cityAmbienceGain=null,menuMusicA=null,menuMusicB=null,menuMusicGain=null;
-let gameMasterVolume=(()=>{try{const saved=Number(localStorage.getItem("kxic-master-volume"));return Number.isFinite(saved)?Math.max(0,Math.min(1,saved)):.8}catch{return .8}})();
+let gameMasterVolume=(()=>{
+ try{
+  const current=localStorage.getItem("kxic-master-volume-v2");
+  if(current!==null){const value=Number(current);return Number.isFinite(value)?Math.max(0,Math.min(1,value)):.8}
+  const legacy=localStorage.getItem("kxic-master-volume");
+  // Older builds converted a missing preference (null) into 0, silencing all audio.
+  const migrated=(legacy===null||legacy==="0")?0.8:Number(legacy);
+  const value=Number.isFinite(migrated)?Math.max(0,Math.min(1,migrated)):.8;
+  localStorage.setItem("kxic-master-volume-v2",String(value));
+  localStorage.setItem("kxic-master-volume",String(value));
+  return value;
+ }catch{return .8}
+})();
 function setGameMasterVolume(value){
  gameMasterVolume=Math.max(0,Math.min(1,Number(value)||0));
- try{localStorage.setItem("kxic-master-volume",String(gameMasterVolume))}catch{}
+ try{localStorage.setItem("kxic-master-volume-v2",String(gameMasterVolume));localStorage.setItem("kxic-master-volume",String(gameMasterVolume))}catch{}
  if(masterGain&&audioContext)masterGain.gain.setTargetAtTime(1.8*gameMasterVolume,audioContext.currentTime,.035);
 }
 
@@ -3942,6 +3955,7 @@ accountButton.textContent="ACCOUNT / KX";
 utilityBar.appendChild(accountButton);
 const onlinePanel=document.createElement("section");
 onlinePanel.className="game-overlay hidden";
+onlinePanel.id="online-panel";
 onlinePanel.innerHTML='<div class="game-panel"><div class="panel-kicker">KENNIX ONLINE</div><h1>DRIVER ACCOUNT</h1><p id="online-status">Create an account or sign in.</p><div id="account-form"><label class="online-label">DRIVER NAME<input id="account-name" maxlength="24"></label><label class="online-label">EMAIL<input id="account-email" type="email"></label><label class="online-label">PASSWORD<input id="account-password" type="password" minlength="8"></label><div class="panel-actions"><button id="account-create" class="primary-action">CREATE ACCOUNT</button><button id="account-login">SIGN IN</button><button id="account-reset">RESET PASSWORD</button></div></div><div id="account-tools" hidden><label class="online-label">DRIVER NAME<input id="profile-name" maxlength="24"></label><button id="profile-save">UPDATE DRIVER NAME</button><label class="online-label">NEW PASSWORD<input id="new-password" type="password" minlength="8"></label><button id="password-update">UPDATE PASSWORD</button><h2 id="kx-balance">KX —</h2><button id="wallet-refresh">REFRESH WALLET</button><label class="online-label">RECIPIENT USER ID<input id="transfer-recipient"></label><label class="online-label">AMOUNT<input id="transfer-amount" type="number" min="1" max="100000"></label><button id="transfer-kx">TRANSFER KX</button><button id="cloud-save">SAVE TO CLOUD</button><button id="cloud-load">LOAD CLOUD SAVE</button><label class="online-label">PRIVATE ROOM CODE<input id="room-code" maxlength="32" value="nova-city"></label><button id="room-join">JOIN ONLINE CITY</button><button id="room-leave">LEAVE ONLINE CITY</button><section class="room-voice" aria-label="Voice chat"><h2>LIVE VOICE</h2><p id="voice-status">Join a room, then enable your microphone.</p><div><button type="button" id="voice-enable">ENABLE VOICE</button><button type="button" id="voice-mute" disabled>MIC MUTE</button><button type="button" id="voice-speaker" disabled>SPEAKER ON</button><button type="button" id="voice-stop" disabled>STOP VOICE</button></div></section><section class="room-chat" aria-label="Room chat"><h2>ROOM CHAT</h2><div id="room-chat-log" class="room-chat-log" aria-live="polite"><p>Join a room to chat with other drivers.</p></div><form id="room-chat-form"><input id="room-chat-input" maxlength="180" autocomplete="off" placeholder="Message your room..." aria-label="Chat message"><button type="submit" id="room-chat-send">SEND</button></form></section><button id="account-logout">SIGN OUT</button></div><small id="online-note">Requires the Supabase migration and hosting environment variables. Never share your password.</small><button id="online-close">CLOSE</button></div>';
 document.querySelector("#game-stage").appendChild(onlinePanel);
 const onlineStatus=onlinePanel.querySelector("#online-status");
@@ -4252,7 +4266,7 @@ mainMenu.innerHTML=`<div class="kx-menu-world-label"><span>NOVA CITY</span><i></
    <button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button>
    <button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button>
    <button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button>
-   <button data-menu="profile"><strong>PLAYER PROFILE</strong><small>Your level, records and achievements</small><b aria-hidden="true">›</b></button>
+   <button data-menu="profile"><strong>PLAYER PROFILE</strong><small>Your level, records and achievements</small><b aria-hidden="true">›</b></button><button data-menu="online"><strong>MULTIPLAYER</strong><small>Online rooms, driver chat and voice</small><b aria-hidden="true">›</b></button>
   </div>
   <div class="kx-menu-footer"><span>YOUR CITY. YOUR DRIVE.</span><span>KENNIX GAME STUDIOS</span></div>
  </div>`;
@@ -4402,6 +4416,7 @@ function renderGameSettings(){
  '<div class="settings-section"><div class="settings-section-heading"><strong>GRAPHICS</strong><small>VISUAL QUALITY AND PERFORMANCE</small></div>'+
  '<div class="settings-choice-grid">'+option("PERFORMANCE","performance",quality,"setting-quality")+option("BALANCED","balanced",quality,"setting-quality")+option("HIGH","high",quality,"setting-quality")+'</div>'+
  '<p class="settings-help">Performance prioritises smoother play. High increases visual detail and rendering cost.</p></div>'+
+ '<div class="settings-section settings-online-section"><div class="settings-section-heading"><strong>MULTIPLAYER</strong><small>ONLINE ROOMS AND VOICE CHAT</small></div><p class="settings-help">Sign in, join a shared city room, chat with other drivers and enable live voice.</p><button type="button" class="settings-online-button" data-menu="online">OPEN MULTIPLAYER ›</button></div>'+
  '<div class="settings-actions"><button type="button" class="settings-reset" data-menu="settings-reset">RESET SETTINGS</button><button type="button" class="settings-back" data-menu="back">BACK TO MENU</button></div>'+
  '</section>';
 }
@@ -4465,6 +4480,8 @@ mainMenu.addEventListener("click",event=>{
    const back=document.createElement("button");back.id="return-main-menu";back.className="secondary-action";back.textContent="MAIN MENU";
    gameOverlay.querySelector(".panel-actions").appendChild(back);
    back.addEventListener("click",()=>{back.remove();showMainMenu()},{once:true});
+  }else if(action==="online"){
+   openAccount();
   }else if(action==="settings"){
    renderGameSettings();
   }else if(action==="sound"){
