@@ -10,6 +10,7 @@ import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, 
 import { VEHICLE_UPGRADES, MAX_UPGRADE_LEVEL, sanitizeUpgradeLevels, upgradeCost, calculateUpgradedStats } from "./vehicle-upgrades.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 import { createMobileResolutionController } from "./mobile-performance.js";
+import { bindTouchControls } from "./mobile-input.js";
 import { createVisualQualityProfile, shouldRenderVisualAsset, shouldCastVisualAssetShadow, setVisualAssetShadowState } from "./visual-quality.js";
 
 // Register mesh and texture decoders before any external GLB starts loading.
@@ -3133,10 +3134,23 @@ const cameraAimTarget = new pc.Vec3();
 
 const keys = new Set();
 const held = new Set();
+let mobileTouchBindings=null;
+let resetVirtualWheel=()=>{};
+function clearMobileDrivingInputs(){
+  keys.clear();
+  held.clear();
+  mobileTouchBindings?.clear();
+  resetVirtualWheel();
+}
 window.addEventListener("keydown",e=>{const key=e.key.toLowerCase();if(e.key==="Escape"){if(gamePaused)hideGarage();else showGarage("PAUSED","Take a break or return to the garage.")}if(key==="h")setHorn(true);if(key==="j"&&!keys.has("j"))hazardLights=!hazardLights;keys.add(key)});
 window.addEventListener("keyup",e=>{if(e.key.toLowerCase()==="h")setHorn(false)});
 window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
-window.addEventListener("blur", () => { keys.clear(); held.clear(); });
+window.addEventListener("blur", clearMobileDrivingInputs);
+window.addEventListener("pagehide",clearMobileDrivingInputs);
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){clearMobileDrivingInputs();if(audioEnabled)stopMenuSoundscape();}
+ else{resizeGameCanvas();}
+});
 
 const controls = document.createElement("div");
 controls.className = "touch-controls";
@@ -3541,6 +3555,7 @@ document.body.appendChild(orientationPrompt);
 function updateOrientationPrompt(){orientationPrompt.classList.toggle("visible",window.matchMedia("(orientation: portrait)").matches&&window.innerWidth<900)}
 window.addEventListener("resize",updateOrientationPrompt);
 window.addEventListener("orientationchange",updateOrientationPrompt);
+window.visualViewport?.addEventListener("resize",updateOrientationPrompt,{passive:true});
 updateOrientationPrompt();
 async function requestLandscapeMode(){
  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(error){console.info("Fullscreen request was not available:",error)}
@@ -4533,25 +4548,35 @@ function updateVirtualWheel(e){
   steeringWheelControl.style.setProperty("--wheel-turn",(wheelSteeringInput*135)+"deg");
   steeringWheelControl.setAttribute("aria-valuenow",String(Math.round(wheelSteeringInput*100)));
 }
-steeringWheelControl.addEventListener("pointerdown",e=>{e.preventDefault();steeringWheelControl.setPointerCapture(e.pointerId);updateVirtualWheel(e)});
+steeringWheelControl.addEventListener("pointerdown",e=>{e.preventDefault();wheelPointerId=e.pointerId;steeringWheelControl.setPointerCapture(e.pointerId);updateVirtualWheel(e)});
 steeringWheelControl.addEventListener("pointermove",e=>{if(steeringWheelControl.hasPointerCapture(e.pointerId))updateVirtualWheel(e)});
-const releaseWheel=()=>{wheelSteeringInput=0;steeringWheelControl.style.setProperty("--wheel-turn","0deg");steeringWheelControl.setAttribute("aria-valuenow","0")};
+let wheelPointerId=null;
+const releaseWheel=()=>{
+ const pointerId=wheelPointerId;wheelPointerId=null;
+ wheelSteeringInput=0;steeringWheelControl.style.setProperty("--wheel-turn","0deg");steeringWheelControl.setAttribute("aria-valuenow","0");
+ if(pointerId!==null){try{if(steeringWheelControl.hasPointerCapture(pointerId))steeringWheelControl.releasePointerCapture(pointerId)}catch{}}
+};
+resetVirtualWheel=releaseWheel;
 steeringWheelControl.addEventListener("pointerup",releaseWheel);
 steeringWheelControl.addEventListener("pointercancel",releaseWheel);
 steeringWheelControl.addEventListener("lostpointercapture",releaseWheel);
-controls.querySelectorAll("button[data-control]").forEach(button => {
-  const id = button.dataset.control;
-  button.addEventListener("pointerdown", e => {
-    e.preventDefault();
-    if(id==="hazards"){hazardLights=!hazardLights;button.classList.toggle("is-active",hazardLights);return;}
-    if(id==="signal-left"||id==="signal-right"){manualIndicatorSide=manualIndicatorSide===(id==="signal-left"?-1:1)?0:(id==="signal-left"?-1:1);controls.querySelectorAll('[data-control^="signal-"]').forEach(signal=>signal.classList.toggle("is-active",signal.dataset.control===(manualIndicatorSide<0?"signal-left":"signal-right")));return;}
-    held.add(id);
-    button.setPointerCapture(e.pointerId);
-  });
-  const release = () => held.delete(id);
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointercancel", release);
-  button.addEventListener("lostpointercapture", release);
+steeringWheelControl.addEventListener("keydown",event=>{
+ if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight"&&event.key!=="Home")return;
+ event.preventDefault();
+ wheelSteeringInput=event.key==="Home"?0:clamp(wheelSteeringInput+(event.key==="ArrowLeft"?.12:-.12),-1,1);
+ steeringWheelControl.style.setProperty("--wheel-turn",(wheelSteeringInput*135)+"deg");
+ steeringWheelControl.setAttribute("aria-valuenow",String(Math.round(wheelSteeringInput*100)));
+});
+mobileTouchBindings=bindTouchControls(controls.querySelectorAll("button[data-control]"),held,{
+ onToggle(id,button){
+  if(id==="hazards"){hazardLights=!hazardLights;button.classList.toggle("is-active",hazardLights);return true;}
+  if(id==="signal-left"||id==="signal-right"){
+   manualIndicatorSide=manualIndicatorSide===(id==="signal-left"?-1:1)?0:(id==="signal-left"?-1:1);
+   controls.querySelectorAll('[data-control^="signal-"]').forEach(signal=>signal.classList.toggle("is-active",signal.dataset.control===(manualIndicatorSide<0?"signal-left":"signal-right")));
+   return true;
+  }
+  return false;
+ }
 });
 setSteeringMode(steeringMode);
 
