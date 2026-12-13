@@ -3734,6 +3734,13 @@ const miniMapRefreshInterval = mobileDevice ? 0.18 : 0.12;
 
 let audioContext=null,masterGain=null,engineOscillator=null,engineGain=null,engineFilter=null,engineHarmonic=null,engineHarmonicGain=null,tireSquealOsc=null,tireSquealGain=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
 let cityAmbienceOsc=null,cityAmbienceGain=null,menuMusicA=null,menuMusicB=null,menuMusicGain=null;
+let gameMasterVolume=(()=>{try{const saved=Number(localStorage.getItem("kxic-master-volume"));return Number.isFinite(saved)?Math.max(0,Math.min(1,saved)):.8}catch{return .8}})();
+function setGameMasterVolume(value){
+ gameMasterVolume=Math.max(0,Math.min(1,Number(value)||0));
+ try{localStorage.setItem("kxic-master-volume",String(gameMasterVolume))}catch{}
+ if(masterGain&&audioContext)masterGain.gain.setTargetAtTime(1.8*gameMasterVolume,audioContext.currentTime,.035);
+}
+
 let musicTimer=null,musicStep=0,musicBar=0;
 let impactNoiseBuffer=null;
 function playImpactSound(intensity=1){
@@ -3831,7 +3838,7 @@ function initialiseVehicleAudio(){
  if(!AudioEngine)throw new Error("This browser does not support game audio.");
  if(!audioContext){
   audioContext=new AudioEngine();
-  masterGain=audioContext.createGain();masterGain.gain.value=1.8;masterGain.connect(audioContext.destination);
+  masterGain=audioContext.createGain();masterGain.gain.value=1.8*gameMasterVolume;masterGain.connect(audioContext.destination);
   engineOscillator=audioContext.createOscillator();engineOscillator.type="sawtooth";
   engineFilter=audioContext.createBiquadFilter();engineFilter.type="lowpass";engineFilter.frequency.value=520;
   engineGain=audioContext.createGain();engineGain.gain.value=0;
@@ -4296,6 +4303,27 @@ function renderStoryCampaignHub(){
  mainMenu.querySelector("#kx-menu-caption").textContent="STORY CAMPAIGN • "+Math.min(progress,storyMissions.length)+" / "+storyMissions.length+" COMPLETED";
  mainMenu.querySelector("#kx-menu-actions").innerHTML='<section class="kx-mode-hub story-mode-hub">'+storyMissions.map((mission,index)=>{const unlocked=index<=progress;const completed=index<progress;return '<button data-story-mission="'+index+'" class="kx-mode-card '+(unlocked?"mode-available":"mode-locked")+'" '+(unlocked?"":"disabled")+'><span class="mode-state">'+(completed?"COMPLETED":unlocked?"UNLOCKED":"LOCKED")+'</span><strong>'+mission.title+'</strong><small>'+mission.brief+'</small><b>'+(completed?"REPLAY MISSION":unlocked?"START MISSION":"COMPLETE PREVIOUS MISSION FIRST")+'</b></button>'}).join("")+'<button class="profile-back" data-mode="modes-back">BACK TO GAME MODES</button></section>';
 }
+function renderGameSettings(){
+ const actions=mainMenu.querySelector("#kx-menu-actions");
+ const quality=localStorage.getItem("kxic-quality")||initialGraphicsQuality;
+ const volume=Math.round(gameMasterVolume*100);
+ const option=(label,value,current,action)=>'<button type="button" class="settings-choice '+(value===current?"is-selected":"")+'" data-menu="'+action+'" data-value="'+value+'" aria-pressed="'+(value===current?'true':'false')+'"><strong>'+label+'</strong>'+(value===current?'<small>SELECTED</small>':'')+'</button>';
+ mainMenu.classList.remove("profile-view");
+ mainMenu.querySelector("#kx-menu-caption").textContent="PERSONALISE YOUR DRIVE";
+ actions.innerHTML=
+ '<section class="kx-settings-panel">'+
+ '<div class="settings-section"><div class="settings-section-heading"><strong>AUDIO</strong><small>GAME SOUND AND VOLUME</small></div>'+
+ '<div class="settings-audio-row"><div><strong>GAME SOUND</strong><small>'+(audioEnabled?"Sound is on":"Sound is muted")+'</small></div><button type="button" class="settings-toggle '+(audioEnabled?"is-on":"")+'" data-menu="sound" aria-pressed="'+audioEnabled+'">'+(audioEnabled?"ON":"OFF")+'</button></div>'+
+ '<label class="settings-volume"><span><strong>MASTER VOLUME</strong><b id="settings-volume-value">'+volume+'%</b></span><input id="settings-master-volume" type="range" min="0" max="100" step="1" value="'+volume+'" aria-label="Master volume"></label></div>'+
+ '<div class="settings-section"><div class="settings-section-heading"><strong>DRIVING</strong><small>CAMERA AND TOUCH CONTROLS</small></div>'+
+ '<div class="settings-setting-block"><strong>CAMERA VIEW</strong><div class="settings-choice-grid">'+option("FOLLOW","chase",cameraMode,"setting-camera")+option("FAR","far",cameraMode,"setting-camera")+option("BONNET","bonnet",cameraMode,"setting-camera")+option("COCKPIT","cockpit",cameraMode,"setting-camera")+'</div></div>'+
+ '<div class="settings-setting-block"><strong>STEERING CONTROL</strong><div class="settings-choice-grid">'+option("ARROWS","arrows",steeringMode,"setting-steering")+option("WHEEL","wheel",steeringMode,"setting-steering")+'</div></div></div>'+
+ '<div class="settings-section"><div class="settings-section-heading"><strong>GRAPHICS</strong><small>VISUAL QUALITY AND PERFORMANCE</small></div>'+
+ '<div class="settings-choice-grid">'+option("PERFORMANCE","performance",quality,"setting-quality")+option("BALANCED","balanced",quality,"setting-quality")+option("HIGH","high",quality,"setting-quality")+'</div>'+
+ '<p class="settings-help">Performance prioritises smoother play. High increases visual detail and rendering cost.</p></div>'+
+ '<div class="settings-actions"><button type="button" class="settings-reset" data-menu="settings-reset">RESET SETTINGS</button><button type="button" class="settings-back" data-menu="back">BACK TO MENU</button></div>'+
+ '</section>';
+}
 function showMainMenu(){
   exitGarageShowroom();gamePaused=true;gameOverlay.classList.add("hidden");
   document.body.classList.add("kx-menu-active");
@@ -4357,33 +4385,54 @@ mainMenu.addEventListener("click",event=>{
    gameOverlay.querySelector(".panel-actions").appendChild(back);
    back.addEventListener("click",()=>{back.remove();showMainMenu()},{once:true});
   }else if(action==="settings"){
-   const quality=localStorage.getItem("kxic-quality")||initialGraphicsQuality;
-   mainMenu.querySelector("#kx-menu-caption").textContent="GAME SETTINGS";
-   actions.innerHTML='<button class="menu-setting" data-menu="sound"><strong>SOUND</strong><small>'+(audioEnabled?"Audio enabled":"Audio muted")+'</small><b>'+(audioEnabled?"ON":"OFF")+'</b></button><button class="menu-setting" data-menu="camera"><strong>CAMERA</strong><small>Driving view</small><b>'+cameraModeLabel(cameraMode)+'</b></button><button class="menu-setting" data-menu="steering"><strong>STEERING</strong><small>Touch control style</small><b>'+steeringMode.toUpperCase()+'</b></button><button class="menu-setting" data-menu="quality"><strong>GRAPHICS</strong><small>Visual performance</small><b>'+quality.toUpperCase()+'</b></button><button class="menu-setting menu-back" data-menu="back"><strong>BACK TO MENU</strong><small>Return to the city screen</small><b>‹</b></button>';
+   renderGameSettings();
   }else if(action==="sound"){
-   try{
-    if(!audioEnabled)initialiseVehicleAudio();
-    else{audioEnabled=false;stopMenuSoundscape();if(engineGain)engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF";}
-   }catch(error){mainMenu.querySelector("#kx-menu-caption").textContent=error.message||"Audio unavailable";}
-   actions.innerHTML='<button class="menu-setting" data-menu="sound"><strong>SOUND</strong><small>'+(audioEnabled?"Audio enabled":"Audio muted")+'</small><b>'+(audioEnabled?"ON":"OFF")+'</b></button><button class="menu-setting" data-menu="camera"><strong>CAMERA</strong><small>Driving view</small><b>'+cameraModeLabel(cameraMode)+'</b></button><button class="menu-setting" data-menu="steering"><strong>STEERING</strong><small>Touch control style</small><b>'+steeringMode.toUpperCase()+'</b></button><button class="menu-setting" data-menu="quality"><strong>GRAPHICS</strong><small>Visual performance</small><b>'+(localStorage.getItem("kxic-quality")||"balanced").toUpperCase()+'</b></button><button class="menu-setting menu-back" data-menu="back"><strong>BACK TO MENU</strong><small>Return to the city screen</small><b>‹</b></button>';
-  }else if(action==="camera"){
-   cycleCameraMode();
-   actions.querySelector('[data-menu="camera"]').textContent="CAMERA: "+cameraModeLabel(cameraMode);
-  }else if(action==="steering"){
-   setSteeringMode(steeringMode==="arrows"?"wheel":"arrows");
-   actions.querySelector('[data-menu="steering"]').textContent="STEERING: "+steeringMode.toUpperCase();
-   localStorage.setItem("kxic-steering",steeringMode);
-  }else if(action==="quality"){
-   const current=localStorage.getItem("kxic-quality")||initialGraphicsQuality;
-   const next=current==="balanced"?"high":current==="high"?"performance":"balanced";
-   localStorage.setItem("kxic-quality",next);
-   applyGraphicsQuality(next);
-   actions.querySelector('[data-menu="quality"]').textContent="GRAPHICS: "+next.toUpperCase();
+   utilityBar.querySelector("#audio-toggle").click();
+   renderGameSettings();
+  }else if(action==="camera"||action==="steering"||action==="quality"){
+   renderGameSettings();
+  }else if(action==="setting-camera"){
+   const next=button.dataset.value;
+   if(["chase","far","bonnet","cockpit"].includes(next)){
+    cameraMode=next;try{localStorage.setItem("kxic-camera",next)}catch{}
+    utilityBar.querySelector("#camera-toggle").textContent="VIEW: "+cameraModeLabel(cameraMode);
+   }
+   renderGameSettings();
+  }else if(action==="setting-steering"){
+   const next=button.dataset.value;
+   if(["arrows","wheel"].includes(next)){
+    setSteeringMode(next);try{localStorage.setItem("kxic-steering",next)}catch{}
+   }
+   renderGameSettings();
+  }else if(action==="setting-quality"){
+   const next=button.dataset.value;
+   if(["performance","balanced","high"].includes(next)){
+    try{localStorage.setItem("kxic-quality",next)}catch{}
+    applyGraphicsQuality(next);
+   }
+   renderGameSettings();
+  }else if(action==="settings-reset"){
+   const recommended=lowEndMobile?"performance":"balanced";
+   cameraMode="chase";try{localStorage.setItem("kxic-camera",cameraMode)}catch{}
+   utilityBar.querySelector("#camera-toggle").textContent="VIEW: "+cameraModeLabel(cameraMode);
+   setSteeringMode("arrows");try{localStorage.setItem("kxic-steering","arrows")}catch{}
+   try{localStorage.setItem("kxic-quality",recommended)}catch{}
+   applyGraphicsQuality(recommended);
+   setGameMasterVolume(.8);
+   if(audioEnabled)utilityBar.querySelector("#audio-toggle").click();
+   renderGameSettings();
   }else if(action==="back"){showMainMenu()}
   else if(action==="explore"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");gameOverlay.querySelector("#start-drive").click()}
   else if(action==="race"){renderGameModeHub()}
 });
  
+mainMenu.addEventListener("input",event=>{
+ if(event.target?.id!=="settings-master-volume")return;
+ const value=Math.max(0,Math.min(100,Number(event.target.value)||0))/100;
+ setGameMasterVolume(value);
+ const output=mainMenu.querySelector("#settings-volume-value");
+ if(output)output.textContent=Math.round(value*100)+"%";
+});
 let introFinished=false,introTimers=[],openingCinematicActive=false,openingFlightElapsed=0;
 function updateOpeningFlight(dt){
  if(!openingCinematicActive)return;
