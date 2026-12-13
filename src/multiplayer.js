@@ -1,4 +1,5 @@
 import { supabase } from "./backend.js";
+import { sanitizeDriverSnapshot } from "./network-protocol.js";
 
 // Lightweight room presence for friends and casual meetups.
 // This is NOT an authoritative race server: never use client snapshots to award KX.
@@ -15,6 +16,7 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
     config: { presence: { key: auth.user.id }, broadcast: { self: false } }
   });
 
+  const lastSequenceByUser = new Map();
   channel.on("presence", { event: "sync" }, () => {
     const state = channel.presenceState();
     const players = Object.values(state).flat().map(entry => ({
@@ -23,20 +25,18 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
       vehicle: entry.vehicle || "kx-sport",
       onlineAt: entry.online_at
     }));
+    const presentIds = new Set(players.map(player => player.userId).filter(Boolean));
+    for (const id of lastSequenceByUser.keys()) if (!presentIds.has(id)) lastSequenceByUser.delete(id);
     onPlayersChanged(players);
   });
 
   channel.on("broadcast", { event: "driver_snapshot" }, ({ payload }) => {
-    if (!payload || typeof payload !== "object") return;
-    const x = Number(payload.x), z = Number(payload.z), heading = Number(payload.heading);
-    if (![x, z, heading].every(Number.isFinite)) return;
-    if (Math.abs(x) > 10000 || Math.abs(z) > 10000) return;
-    onSnapshot({
-      userId: String(payload.user_id || "").slice(0, 64),
-      x, z, heading,
-      vehicle: String(payload.vehicle || "kx-sport").slice(0, 32),
-      sentAt: Number(payload.sent_at) || Date.now()
-    });
+    const snapshot = sanitizeDriverSnapshot(payload);
+    if (!snapshot || snapshot.userId === auth.user.id) return;
+    const previousSequence = lastSequenceByUser.get(snapshot.userId) || 0;
+    if (snapshot.sequence <= previousSequence) return;
+    lastSequenceByUser.set(snapshot.userId, snapshot.sequence);
+    onSnapshot(snapshot);
   });
 
   channel.on("broadcast", { event: "room_chat" }, ({ payload }) => {
@@ -102,6 +102,7 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
   });
 
   let lastSent = 0;
+  let snapshotSequence = 0;
   let lastChatSent = 0;
   return {
     room,
@@ -110,11 +111,16 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
       const now = Date.now();
       if (now - lastSent < 100) return; // 10 updates/second maximum
       lastSent = now;
+      const x = Number(snapshot?.x), z = Number(snapshot?.z), heading = Number(snapshot?.heading);
+      if (![x, z, heading].every(Number.isFinite)) {
+        throw new TypeError("Player position and heading must be finite numbers.");
+      }
       const payload = {
         user_id: auth.user.id,
-        x: Math.max(-10000, Math.min(10000, Number(snapshot.x) || 0)),
-        z: Math.max(-10000, Math.min(10000, Number(snapshot.z) || 0)),
-        heading: Number(snapshot.heading) || 0,
+        sequence: ++snapshotSequence,
+        x: Math.max(-10000, Math.min(10000, x)),
+        z: Math.max(-10000, Math.min(10000, z)),
+        heading,
         vehicle: String(snapshot.vehicle || "kx-sport").slice(0, 32),
         sent_at: now
       };
@@ -140,6 +146,7 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
       if (result !== "ok") throw new Error("Could not send your chat message.");
     },
     async leave() {
+      lastSequenceByUser.clear();
       await supabase.removeChannel(channel);
     }
   };
