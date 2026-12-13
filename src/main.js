@@ -3053,7 +3053,7 @@ function setPlayerPaint(rgb){
  model.paintParts.forEach(part=>part.render.material=paint);
  applyImportedPaint(model,rgb);
  selectedVehicle.paint=rgb;
- saveVehicleLook();saveGarage();
+ saveVehicleLook();saveGarage();queueCloudProgressSave();
 }
 function setRimFinish(id=selectedRim){
  const finish=garageRims.find(item=>item.id===id)||garageRims[0];
@@ -3537,7 +3537,7 @@ garageList.addEventListener("click",e=>{const b=e.target.closest("[data-vehicle]
  selectedPaint=Array.isArray(look.paint)?look.paint:selectedVehicle.paint;
  selectedRim=garageRims.some(item=>item.id===look.rim)?look.rim:"silver";
  selectedInterior=interiorFinishes.some(item=>item.id===look.interior)?look.interior:"black";
- setPlayerPaint(selectedPaint);setRimFinish(selectedRim);setInteriorFinish(selectedInterior);refreshGarage()});
+ setPlayerPaint(selectedPaint);setRimFinish(selectedRim);setInteriorFinish(selectedInterior);refreshGarage();queueCloudProgressSave()});
 gameOverlay.querySelector(".paint-list").addEventListener("click",e=>{const b=e.target.closest("[data-paint]");if(!b)return;setPlayerPaint(garagePaints[Number(b.dataset.paint)].rgb);gameOverlay.querySelectorAll(".paint-swatch").forEach(x=>x.classList.toggle("selected",x===b))});
 gameOverlay.querySelector(".rim-list").addEventListener("click",e=>{const b=e.target.closest("[data-rim]");if(!b)return;setRimFinish(b.dataset.rim);gameOverlay.querySelectorAll(".rim-option").forEach(x=>x.classList.toggle("selected",x===b))});
 gameOverlay.addEventListener("click",event=>{
@@ -3570,7 +3570,7 @@ gameOverlay.querySelector("#start-drive").addEventListener("click",async()=>{awa
 gameOverlay.querySelector("#start-race").addEventListener("click",async()=>{await requestLandscapeMode();startCircuitRace();resizeGameCanvas()});
 raceResultPanel.querySelector("#circuit-retry").addEventListener("click",startCircuitRace);
 raceResultPanel.querySelector("#circuit-exit").addEventListener("click",()=>{clearCircuitRace();showMainMenu();renderGameModeHub()});
-gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage()});
+gameOverlay.querySelector("#repair-car").addEventListener("click",()=>{damage=0;try{localStorage.setItem("kxic-damage","0")}catch{}speed=0;lateralSpeed=0;refreshVehicleDamage();refreshGarage();queueCloudProgressSave()});
 
 const fuelLabel=document.createElement("div");fuelLabel.className="fuel-status";fuelLabel.textContent="FUEL 100%";document.querySelector("#game-stage").appendChild(fuelLabel);
 const nitroLabel=document.createElement("div");nitroLabel.className="nitro-status";nitroLabel.innerHTML='<span>NITRO</span><div class="nitro-track"><i></i></div>';document.querySelector("#game-stage").appendChild(nitroLabel);
@@ -4910,7 +4910,7 @@ app.on("update", dt => {
   if(hitTree&&impactSpeed>7){
     hitTree.broken=true;hitTree.age=0;hitTree.angularVelocity=105*clamp(impactSpeed/20,.4,1.8);
     hitTree.tilt=0;speed*=.48;lateralSpeed*=.32;
-    damage=clamp(damage+Math.min(14,impactSpeed*.32),0,100);
+    damage=clamp(damage+Math.min(14,impactSpeed*.32),0,100);queueCloudProgressSave();
     try{localStorage.setItem("kxic-damage",String(damage))}catch{}
     refreshVehicleDamage();
     if(audioEnabled&&audioContext)playImpactSound(clamp(impactSpeed/32,0,1));
@@ -4923,14 +4923,14 @@ app.on("update", dt => {
     spawnPropDebris(hitProp);
     if(audioEnabled&&audioContext)playImpactSound(clamp(impactSpeed/30,0,1));
     speed*=hitProp.kind==="barrier"?.52:.62;lateralSpeed*=.35;
-    damage=clamp(damage+Math.min(8,impactSpeed*.16),0,100);
+    damage=clamp(damage+Math.min(8,impactSpeed*.16),0,100);queueCloudProgressSave();
     localStorage.setItem("kxic-damage",String(damage));refreshVehicleDamage();
   }
   if(hitLamp&&impactSpeed>7.5){
     hitLamp.broken=true;hitLamp.resetTimer=0;hitLamp.glow.enabled=false;
     speed*=.38;lateralSpeed*=.25;
     if(audioEnabled&&audioContext)playImpactSound(clamp(impactSpeed/30,0,1));
-    damage=clamp(damage+Math.min(12,impactSpeed*.28),0,100);
+    damage=clamp(damage+Math.min(12,impactSpeed*.28),0,100);queueCloudProgressSave();
     localStorage.setItem("kxic-damage",String(damage));refreshVehicleDamage();
   }
   const lampBlocked=Boolean(hitLamp&&!hitLamp.broken);
@@ -5316,7 +5316,7 @@ app.on("update", dt => {
       if(audioEnabled&&audioContext)playImpactSound(clamp(collisionSpeed/35,0,1));
       // Damage scales with relative closing speed, not a fixed penalty for
       // every light touch. Severe impacts visibly affect the car's condition.
-      damage=clamp(damage+Math.min(18,2+collisionSpeed*.42),0,100);
+      damage=clamp(damage+Math.min(18,2+collisionSpeed*.42),0,100);queueCloudProgressSave();
       try{localStorage.setItem("kxic-damage",String(damage))}catch{}
       refreshVehicleDamage();refreshGarage();
       lateralSpeed += dx >= 0 ? -1.8 : 1.8;
@@ -5385,7 +5385,7 @@ app.on("update", dt => {
    }
   }
 
-  drivenDistance+=Math.abs(speed)*dt;const distanceBucket=Math.floor(drivenDistance/10);if(distanceBucket!==lastDistanceSave){lastDistanceSave=distanceBucket;try{localStorage.setItem("kxic-distance",String(Math.floor(drivenDistance)))}catch{}}
+  drivenDistance+=Math.abs(speed)*dt;const distanceBucket=Math.floor(drivenDistance/10);if(distanceBucket!==lastDistanceSave){lastDistanceSave=distanceBucket;try{localStorage.setItem("kxic-distance",String(Math.floor(drivenDistance)))}catch{}if(distanceBucket%10===0)queueCloudProgressSave()}
   missionStatusLabel.textContent=activeCityMode==="practice"?"PRACTICE SESSION • NO OBJECTIVES":activeCityMode==="sprint"?"STREET SPRINT • CHECKPOINT RACE":activeCityMode==="story"&&missionIndex>=0?storyMissions[missionIndex].title+" • "+storyMissions[missionIndex].goal:`LEVEL ${playerLevel} • ${playerXP} XP • `+(drivenDistance<500?`CITY DRIVE ${Math.min(500,Math.floor(drivenDistance))}/500 M`:"CITY DRIVE COMPLETE");
    updateRaceOpponents(dt);
 
