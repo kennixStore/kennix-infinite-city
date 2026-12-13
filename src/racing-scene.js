@@ -370,7 +370,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
     facade.update();
   });
   const sun = new pc.Entity("Natural daylight");
-  sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,shadowResolution:mobileRendering?1024:2048,normalOffsetBias:.04});
+  sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,castShadows:!mobileRendering,shadowResolution:mobileRendering?512:2048,normalOffsetBias:.04});
   sun.setEulerAngles(42,32,0);
   root.addChild(sun);
   app.scene.ambientLight = new pc.Color(.38,.42,.48);
@@ -659,7 +659,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   } else {
     // A layered downtown blockout: varied mid-rise silhouettes, recessed
     // glazing bands, roof plant and vertical facade fins.
-    for(let i=0;i<22;i++){
+    for(let i=0;i<(mobileRendering?10:22);i++){
       const p=points[(i*5)%points.length];
       const side=i%2?1:-1;
       const x=p.x+side*(27+(i%3)*7), z=p.z+((i%4)-1.5)*15;
@@ -670,7 +670,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
       // Repeated dark window ribbons and warm occupied rooms break up the
       // monolithic placeholder towers without excessive geometry.
       const floors=Math.floor(h/3.2);
-      for(let floor=1;floor<floors;floor++){
+      for(let floor=1;floor<floors;floor+=(mobileRendering?2:1)){
         const yy=floor*3.05;
         const paneCount=3+(i%3);
         const paneWidth=w*.72/paneCount;
@@ -689,7 +689,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
         box(pc,root,"Facade horizontal floor slab",
           {x,y:yy-1.05,z:z+d/2+.09},{x:w*.88,y:.12,z:.12},concrete);
       }
-      for(let floor=1;floor<floors;floor+=2){
+      for(let floor=1;floor<floors;floor+=(mobileRendering?4:2)){
         const yy=floor*3.05;
         for(const sideSlot of [-1,1]){
           box(pc,root,"Side elevation window",
