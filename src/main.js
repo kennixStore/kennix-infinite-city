@@ -4605,7 +4605,7 @@ function beginOpeningCinematic(){
  introTimers.push(setTimeout(()=>setIntroBeat("THE CITY IS YOURS","final"),5000));
  introTimers.push(setTimeout(finishOpeningCinematic,7400));
 }
-window.setTimeout(beginOpeningCinematic,250);
+// Intro waits for the player's TAP TO START gesture before moving the camera or starting audio.
 
 const steeringModeButton=controls.querySelector(".steering-mode");
 const steeringWheelControl=controls.querySelector(".steering-wheel-control");
