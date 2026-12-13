@@ -232,6 +232,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   };
   const root = new pc.Entity("Circuit environment — " + track.name);
   const trafficSignalGroups = [];
+  const buildingColliders = [];
   app.root.addChild(root);
   const road = makeMaterial(pc,[.105,.108,.11],0,18);
   const edge = makeMaterial(pc,[.38,.39,.37],.02,20);
