@@ -1,5 +1,5 @@
 import { supabase } from "./backend.js";
-import { sanitizeDriverSnapshot, sanitizeRoomChat } from "./network-protocol.js";
+import { sanitizeRoomDriverSnapshot, sanitizeRoomChat } from "./network-protocol.js";
 
 // Lightweight room presence for friends and casual meetups.
 // This is NOT an authoritative race server: never use client snapshots to award KX.
@@ -34,8 +34,8 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
   });
 
   channel.on("broadcast", { event: "driver_snapshot" }, ({ payload }) => {
-    const snapshot = sanitizeDriverSnapshot(payload);
-    if (!snapshot || snapshot.userId === auth.user.id) return;
+    const snapshot = sanitizeRoomDriverSnapshot(payload, roomMembers, auth.user.id);
+    if (!snapshot) return;
     const previousSequence = lastSequenceByUser.get(snapshot.userId) || 0;
     if (snapshot.sequence <= previousSequence) return;
     lastSequenceByUser.set(snapshot.userId, snapshot.sequence);
