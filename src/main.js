@@ -3733,6 +3733,7 @@ const miniMapRefreshInterval = mobileDevice ? 0.18 : 0.12;
 
 
 let audioContext=null,masterGain=null,engineOscillator=null,engineGain=null,engineFilter=null,engineHarmonic=null,engineHarmonicGain=null,tireSquealOsc=null,tireSquealGain=null,hornOscillator=null,hornGain=null,nitroOscillator=null,nitroGain=null,audioEnabled=false;
+let audioPreferenceEnabled=(()=>{try{return localStorage.getItem("kxic-audio-enabled")!=="false"}catch{return true}})();
 let cityAmbienceOsc=null,cityAmbienceGain=null,menuMusicA=null,menuMusicB=null,menuMusicGain=null;
 let gameMasterVolume=(()=>{try{const saved=Number(localStorage.getItem("kxic-master-volume"));return Number.isFinite(saved)?Math.max(0,Math.min(1,saved)):.8}catch{return .8}})();
 function setGameMasterVolume(value){
@@ -3862,6 +3863,7 @@ function initialiseVehicleAudio(){
  }
  if(audioContext.state==="suspended")audioContext.resume();
  audioEnabled=true;
+ audioPreferenceEnabled=true;try{localStorage.setItem("kxic-audio-enabled","true")}catch{}
  utilityBar.querySelector("#audio-toggle").textContent="SOUND: ON";
  startMenuSoundscape();
 }
@@ -3871,7 +3873,7 @@ function setHorn(active){
 }
 utilityBar.querySelector("#audio-toggle").addEventListener("click",()=>{
  try{
-  if(audioEnabled){audioEnabled=false;engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(engineHarmonicGain)engineHarmonicGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(tireSquealGain)tireSquealGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);setHorn(false);stopMenuSoundscape();utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF"}
+  if(audioEnabled){audioEnabled=false;audioPreferenceEnabled=false;try{localStorage.setItem("kxic-audio-enabled","false")}catch{}engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(engineHarmonicGain)engineHarmonicGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(tireSquealGain)tireSquealGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);setHorn(false);stopMenuSoundscape();utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF"}
   else initialiseVehicleAudio();
  }catch(error){onlineStatus.textContent=error.message}
 });
@@ -4419,7 +4421,8 @@ mainMenu.addEventListener("click",event=>{
    try{localStorage.setItem("kxic-quality",recommended)}catch{}
    applyGraphicsQuality(recommended);
    setGameMasterVolume(.8);
-   if(audioEnabled)utilityBar.querySelector("#audio-toggle").click();
+   audioPreferenceEnabled=true;try{localStorage.setItem("kxic-audio-enabled","true")}catch{}
+   if(!audioEnabled){try{initialiseVehicleAudio()}catch{}}
    renderGameSettings();
   }else if(action==="back"){showMainMenu()}
   else if(action==="explore"){mainMenu.classList.add("hidden");document.body.classList.remove("kx-menu-active");gameOverlay.querySelector("#start-drive").click()}
@@ -4481,7 +4484,7 @@ document.addEventListener("click",event=>{
  // The first real player interaction unlocks browser audio. This means
  // tapping Skip, a menu option, or any other game control also starts the
  // opening score; players do not have to find a separate sound button first.
- if(!audioEnabled){
+ if(!audioEnabled&&audioPreferenceEnabled){
   try{initialiseVehicleAudio();}catch(error){
    console.warn("KENNIX audio could not be unlocked:",error);
   }
