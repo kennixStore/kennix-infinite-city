@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeDriverSnapshot, toVehicleYawDegrees } from "../src/network-protocol.js";
+import { sanitizeDriverSnapshot, sanitizeRoomChat, toVehicleYawDegrees } from "../src/network-protocol.js";
 
 test("valid realtime driver snapshots are normalized into a safe shape", () => {
   assert.deepEqual(sanitizeDriverSnapshot({
@@ -29,4 +29,17 @@ test("remote vehicle yaw uses the same sign convention as the local vehicle", ()
   assert.equal(toVehicleYawDegrees(90), -90);
   assert.equal(toVehicleYawDegrees(-45), 45);
   assert.equal(toVehicleYawDegrees("invalid"), 0);
+});
+
+test("room chat accepts only present members and trusts their presence display name", () => {
+  const members = new Map([["member-1", { displayName: "Real Driver" }]]);
+  const chat = sanitizeRoomChat({
+    user_id: "member-1", display_name: "Impersonated Admin",
+    message: "Hello", sent_at: 1700000000000
+  }, members, "me");
+  assert.equal(chat.displayName, "Real Driver");
+  assert.equal(chat.message, "Hello");
+  assert.equal(sanitizeRoomChat({ user_id: "absent", message: "spam" }, members, "me"), null);
+  assert.equal(sanitizeRoomChat({ user_id: "me", message: "self echo" }, members, "me"), null);
+  assert.equal(sanitizeRoomChat({ user_id: "member-1", message: "   " }, members, "me"), null);
 });

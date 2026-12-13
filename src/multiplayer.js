@@ -1,5 +1,5 @@
 import { supabase } from "./backend.js";
-import { sanitizeDriverSnapshot } from "./network-protocol.js";
+import { sanitizeDriverSnapshot, sanitizeRoomChat } from "./network-protocol.js";
 
 // Lightweight room presence for friends and casual meetups.
 // This is NOT an authoritative race server: never use client snapshots to award KX.
@@ -17,15 +17,18 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
   });
 
   const lastSequenceByUser = new Map();
+  const roomMembers = new Map();
   channel.on("presence", { event: "sync" }, () => {
     const state = channel.presenceState();
     const players = Object.values(state).flat().map(entry => ({
       userId: entry.user_id,
-      displayName: entry.display_name || "Driver",
+      displayName: String(entry.display_name || "Driver").slice(0, 24),
       vehicle: entry.vehicle || "kx-sport",
       onlineAt: entry.online_at
-    }));
-    const presentIds = new Set(players.map(player => player.userId).filter(Boolean));
+    })).filter(player => typeof player.userId === "string" && player.userId.length > 0);
+    const presentIds = new Set(players.map(player => player.userId));
+    roomMembers.clear();
+    for (const player of players) roomMembers.set(player.userId, player);
     for (const id of lastSequenceByUser.keys()) if (!presentIds.has(id)) lastSequenceByUser.delete(id);
     onPlayersChanged(players);
   });
@@ -40,16 +43,8 @@ export async function joinCityRoom(roomCode, onPlayersChanged, onSnapshot = () =
   });
 
   channel.on("broadcast", { event: "room_chat" }, ({ payload }) => {
-    if (!payload || typeof payload !== "object") return;
-    const userId = String(payload.user_id || "").slice(0, 64);
-    const message = String(payload.message || "").trim().slice(0, 180);
-    if (!userId || !message) return;
-    onChatMessage({
-      userId,
-      displayName: String(payload.display_name || "Driver").slice(0, 24),
-      message,
-      sentAt: Number(payload.sent_at) || Date.now()
-    });
+    const chat = sanitizeRoomChat(payload, roomMembers, auth.user.id);
+    if (chat) onChatMessage(chat);
   });
 
   await new Promise((resolve, reject) => {
