@@ -10,6 +10,7 @@ import { DEFAULT_CIRCUITS, buildCircuit, createRace, stepRace, getRaceSnapshot, 
 import { VEHICLE_UPGRADES, MAX_UPGRADE_LEVEL, sanitizeUpgradeLevels, upgradeCost, calculateUpgradedStats } from "./vehicle-upgrades.js";
 import { createCircuitVisuals, createCircuitVehicles, updateCircuitVehicles, updateCircuitSignals, updateCityPedestrians, updateCircuitAtmosphere, destroyCircuitScene } from "./racing-scene.js";
 import { createMobileResolutionController } from "./mobile-performance.js";
+import { CAMERA_MODES, cameraModeLabel, nextCameraMode, normalizeCameraMode } from "./camera-modes.js";
 import { bindTouchControls } from "./mobile-input.js";
 import { sanitizeGameProgress } from "./game-progress.js";
 import { createVisualQualityProfile, shouldRenderVisualAsset, shouldCastVisualAssetShadow, setVisualAssetShadowState } from "./visual-quality.js";
@@ -2182,7 +2183,7 @@ let selectedVehicle=vehicleCatalog.find(v=>v.id===savedGarage.vehicle&&v.owned)|
 let selectedPaint=Array.isArray(savedGarage.paint)?savedGarage.paint:selectedVehicle.paint;
 // Migrate the original near-black starter paint to the new pearl-white default.
 if(selectedVehicle.id==="sport"&&selectedPaint.length===3&&selectedPaint[0]<.08&&selectedPaint[1]<.12&&selectedPaint[2]<.18){selectedPaint=[.92,.93,.95];}
-let cameraMode=["chase","far","bonnet","cockpit"].includes(localStorage.getItem("kxic-camera"))?localStorage.getItem("kxic-camera"):"chase",gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);let activeCityMode="freeroam";let selectedCircuitMode="circuit";
+let cameraMode=normalizeCameraMode((()=>{try{return localStorage.getItem("kxic-camera")}catch{return "chase"}})()),gamePaused=true,damage=Math.max(0,Math.min(100,Number(localStorage.getItem("kxic-damage")||0))),raceActive=false,raceStart=0,raceCountdownEnd=0,raceCheckpoint=0,bestRace=Number(localStorage.getItem("kxic-best-race")||0),drivenDistance=Number(localStorage.getItem("kxic-distance")||0),playerXP=Number(localStorage.getItem("kxic-xp")||0),playerLevel=Math.max(1,Math.floor(playerXP/1000)+1);let lastDistanceSave=Math.floor(drivenDistance/10);let activeCityMode="freeroam";let selectedCircuitMode="circuit";
 const garagePaints=[{name:"Pearl White",rgb:[.92,.93,.95]},{name:"Midnight",rgb:[.035,.07,.12]},{name:"Crimson",rgb:[.52,.045,.035]},{name:"Ocean",rgb:[.035,.22,.42]},{name:"Silver",rgb:[.48,.5,.52]},{name:"Gold",rgb:[.55,.34,.08]}];
 const garageRims=[{id:"silver",name:"Machined Silver",rgb:[.48,.52,.56]},{id:"black",name:"Satin Black",rgb:[.055,.065,.075]},{id:"gold",name:"Champagne Gold",rgb:[.58,.39,.16]}];
 let selectedRim=garageRims.some(item=>item.id===savedGarage.rim)?savedGarage.rim:"silver";
@@ -3143,7 +3144,7 @@ function clearMobileDrivingInputs(){
   mobileTouchBindings?.clear();
   resetVirtualWheel();
 }
-window.addEventListener("keydown",e=>{const key=e.key.toLowerCase();if(e.key==="Escape"){if(gamePaused)hideGarage();else showGarage("PAUSED","Take a break or return to the garage.")}if(key==="h")setHorn(true);if(key==="j"&&!keys.has("j"))hazardLights=!hazardLights;keys.add(key)});
+window.addEventListener("keydown",e=>{const key=e.key.toLowerCase();if(key==="c"&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){cycleCameraMode();}if(e.key==="Escape"){if(gamePaused)hideGarage();else showGarage("PAUSED","Take a break or return to the garage.")}if(key==="h")setHorn(true);if(key==="j"&&!keys.has("j"))hazardLights=!hazardLights;keys.add(key)});
 window.addEventListener("keyup",e=>{if(e.key.toLowerCase()==="h")setHorn(false)});
 window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
 window.addEventListener("blur", clearMobileDrivingInputs);
@@ -3583,10 +3584,11 @@ refuelButton.addEventListener("click",()=>{if(fuel<99.5){fuel=100;lastFuelSaved=
 const utilityBar=document.createElement("div");utilityBar.className="utility-bar";utilityBar.innerHTML='<button id="garage-open">GARAGE</button><button id="camera-toggle">VIEW: FOLLOW</button><button id="audio-toggle">SOUND: OFF</button><button id="horn-button">HORN</button><button id="pause-toggle">PAUSE</button>';document.querySelector("#game-stage").appendChild(utilityBar);
 utilityBar.querySelector("#garage-open").addEventListener("click",()=>showGarage("CITY GARAGE","Select a vehicle, choose paint and repair damage."));
 utilityBar.querySelector("#pause-toggle").addEventListener("click",()=>gamePaused?hideGarage():showGarage("PAUSED","Take a break or return to the garage."));
-function cameraModeLabel(mode){return ({chase:"FOLLOW",far:"FAR",bonnet:"BONNET",cockpit:"COCKPIT"})[mode]||"FOLLOW"}
-function cycleCameraMode(){const modes=["chase","far","bonnet","cockpit"];cameraMode=modes[(modes.indexOf(cameraMode)+1)%modes.length];localStorage.setItem("kxic-camera",cameraMode);utilityBar.querySelector("#camera-toggle").textContent="VIEW: "+cameraModeLabel(cameraMode)}
+function persistCameraMode(){try{localStorage.setItem("kxic-camera",cameraMode)}catch{}}
+function syncCameraButton(){const button=utilityBar.querySelector("#camera-toggle");button.textContent="VIEW: "+cameraModeLabel(cameraMode);button.setAttribute("aria-label","Camera view: "+cameraModeLabel(cameraMode)+". Tap to change view.");button.title="Switch camera view (C)"}
+function cycleCameraMode(){cameraMode=nextCameraMode(cameraMode);persistCameraMode();syncCameraButton()}
 utilityBar.querySelector("#camera-toggle").addEventListener("click",cycleCameraMode);
-utilityBar.querySelector("#camera-toggle").textContent="VIEW: "+cameraModeLabel(cameraMode);
+syncCameraButton();
 
 // Live open-world minimap with tap-to-set waypoint navigation.
 const mapLandmarks = [
@@ -4429,8 +4431,7 @@ mainMenu.addEventListener("click",event=>{
   }else if(action==="setting-camera"){
    const next=button.dataset.value;
    if(["chase","far","bonnet","cockpit"].includes(next)){
-    cameraMode=next;try{localStorage.setItem("kxic-camera",next)}catch{}
-    utilityBar.querySelector("#camera-toggle").textContent="VIEW: "+cameraModeLabel(cameraMode);
+    cameraMode=next;persistCameraMode();syncCameraButton();
    }
    renderGameSettings();
   }else if(action==="setting-steering"){
@@ -4448,8 +4449,7 @@ mainMenu.addEventListener("click",event=>{
    renderGameSettings();
   }else if(action==="settings-reset"){
    const recommended=lowEndMobile?"performance":"balanced";
-   cameraMode="chase";try{localStorage.setItem("kxic-camera",cameraMode)}catch{}
-   utilityBar.querySelector("#camera-toggle").textContent="VIEW: "+cameraModeLabel(cameraMode);
+   cameraMode="chase";persistCameraMode();syncCameraButton();
    setSteeringMode("arrows");try{localStorage.setItem("kxic-steering","arrows")}catch{}
    try{localStorage.setItem("kxic-quality",recommended)}catch{}
    applyGraphicsQuality(recommended);
