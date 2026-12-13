@@ -3891,7 +3891,7 @@ function setHorn(active){
 }
 utilityBar.querySelector("#audio-toggle").addEventListener("click",()=>{
  try{
-  if(audioEnabled){audioEnabled=false;audioPreferenceEnabled=false;try{localStorage.setItem("kxic-audio-enabled","false")}catch{}engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(engineHarmonicGain)engineHarmonicGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(tireSquealGain)tireSquealGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);setHorn(false);stopMenuSoundscape();utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF"}
+  if(audioEnabled){audioEnabled=false;audioPreferenceEnabled=false;try{localStorage.setItem("kxic-audio-enabled","false")}catch{}engineGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);if(engineHarmonicGain)engineHarmonicGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(tireSquealGain)tireSquealGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(nitroGain)nitroGain.gain.setTargetAtTime(0,audioContext.currentTime,.05);if(hornGain)hornGain.gain.setTargetAtTime(0,audioContext.currentTime,.035);stopMenuSoundscape();utilityBar.querySelector("#audio-toggle").textContent="SOUND: OFF"}
   else initialiseVehicleAudio();
  }catch(error){onlineStatus.textContent=error.message}
 });
