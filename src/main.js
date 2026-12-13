@@ -3983,7 +3983,13 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
   if(!entity){
    entity=new pc.Entity("Online driver vehicle");
    app.root.addChild(entity);
-   const remoteSpec=vehicleCatalog.find(item=>item.id===snapshot.vehicle)||vehicleCatalog[0];
+   entity.remoteInitialised=false;
+   remoteDrivers.set(snapshot.userId,entity);
+  }
+  const remoteSpec=vehicleCatalog.find(item=>item.id===snapshot.vehicle)||vehicleCatalog[0];
+  if(entity.remoteVehicleId!==remoteSpec.id){
+   // Replace the remote driver's visual if they switch cars while remaining in the room.
+   for(const child of [...entity.children])child.destroy();
    const remoteModel=vehicleModels[remoteSpec.id];
    const visual=(remoteModel?.importedRoot||remoteModel?.root)?.clone();
    if(visual){visual.enabled=true;entity.addChild(visual)}
@@ -3991,8 +3997,7 @@ onlinePanel.querySelector("#room-join").addEventListener("click",e=>runOnline(e.
     block("Online vehicle body",[0,.5,0],[1.9,.55,4],makeMat([.12,.28,.48],.65,.25),entity);
     block("Online vehicle cabin",[0,.9,.1],[1.4,.55,1.8],mats.glass,entity);
    }
-   entity.remoteInitialised=false;
-   remoteDrivers.set(snapshot.userId,entity);
+   entity.remoteVehicleId=remoteSpec.id;
   }
   entity.remoteTargetPosition=new pc.Vec3(snapshot.x,.08,snapshot.z);
   entity.remoteTargetHeading=toVehicleYawDegrees(snapshot.heading);
