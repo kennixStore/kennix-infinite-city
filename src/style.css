@@ -1462,3 +1462,58 @@ body.kx-menu-active .utility-bar #audio-toggle{display:block!important;min-heigh
 .settings-back{background:#b18a4e;color:#10151a;border-color:#d8b777}
 @media(max-width:560px){.kx-settings-panel{max-height:60vh;gap:8px}.settings-section{padding:10px}.settings-choice-grid{gap:5px}.settings-choice{min-height:39px;font-size:8px}.settings-section-heading small{font-size:7px}.settings-actions button{flex:1}}
 @media(max-height:430px) and (orientation:landscape){.kx-settings-panel{max-height:58vh;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.settings-actions{grid-column:1/-1}.settings-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Major 18 — mobile input recovery, full touch-control access and safe-area sizing. */
+html,body,#game-shell{height:100%;min-height:0}
+@supports(height:100dvh){html,body,#game-shell{height:100dvh}}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#game-stage{min-height:0;overscroll-behavior:contain}
+.touch-controls{touch-action:none;-webkit-user-select:none;user-select:none}
+.touch-controls button{touch-action:none;-webkit-touch-callout:none;min-width:0}
+.touch-controls button.is-pressed{outline:2px solid rgba(238,205,145,.72);outline-offset:1px}
+.steering-wheel-control{touch-action:none;user-select:none;-webkit-user-select:none}
+@media (max-width:900px) and (orientation:landscape){
+ .touch-controls{
+  left:max(10px,env(safe-area-inset-left))!important;
+  right:max(10px,env(safe-area-inset-right))!important;
+  bottom:max(8px,env(safe-area-inset-bottom))!important;
+  gap:clamp(5px,1.2vw,12px)!important;
+ }
+ .steering-panel{gap:3px!important}
+ .steering-wheel-control{width:clamp(82px,18vh,108px)!important;height:clamp(82px,18vh,108px)!important;border-width:7px}
+ .steering-mode{height:21px!important;font-size:7px!important}
+ .pedals{gap:clamp(3px,.7vw,7px)!important;min-width:0}
+ .pedals button,
+ .pedals button[data-control="handbrake"],
+ .pedals button[data-control="nitro"],
+ .pedals button[data-control^="signal-"],
+ .pedals button[data-control="hazards"]{
+  display:flex!important;align-items:center;justify-content:center;
+  flex:0 1 auto!important;width:clamp(39px,7.1vw,58px)!important;
+  height:clamp(42px,13vh,54px)!important;padding:2px!important;
+  font-size:clamp(6px,.95vw,8px)!important;line-height:1.1;
+  white-space:normal;text-align:center;letter-spacing:0;
+ }
+ .pedals button[data-control="gas"]{border-color:rgba(216,173,91,.8)!important}
+ .pedals button[data-control="brake"]{border-color:rgba(207,100,87,.75)!important}
+ .hud-speed{bottom:max(82px,calc(env(safe-area-inset-bottom) + 72px))!important}
+}
+@media (max-width:560px) and (orientation:landscape){
+ .touch-controls{left:max(7px,env(safe-area-inset-left))!important;right:max(7px,env(safe-area-inset-right))!important}
+ .steering-wheel-control{width:78px!important;height:78px!important}
+ .pedals{gap:3px!important}
+ .pedals button,
+ .pedals button[data-control="handbrake"],
+ .pedals button[data-control="nitro"],
+ .pedals button[data-control^="signal-"],
+ .pedals button[data-control="hazards"]{width:clamp(35px,6.8vw,43px)!important;height:43px!important;font-size:6px!important}
+ .hud-speed{min-width:58px!important;font-size:17px!important}
+}
+@media (pointer:coarse){
+ .touch-controls button,.settings-toggle,.settings-choice,.settings-reset,.settings-back{min-height:42px}
+ .steering-mode{min-height:28px!important}
+}
+@media (prefers-reduced-motion:reduce){
+ .touch-controls button{transition:none!important}
+}
