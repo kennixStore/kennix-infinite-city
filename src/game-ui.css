@@ -80,3 +80,60 @@ button{touch-action:manipulation}
  .kx-menu-welcome{margin-top:6px!important}.kx-menu-card h1{font-size:22px!important}.kx-menu-card>p{margin:4px 0 8px!important}.kx-menu-footer{display:none!important}.intro-brand-lockup{transform:scale(.7)!important}
 }
 @media(prefers-reduced-motion:reduce){.intro-brand-lockup,.kx-menu-card{animation:none!important}.kx-menu-actions>button,.kx-mode-card{transition:none!important}}
+
+
+/* KENNIX cinematic opening v2 — the live PlayCanvas world is the intro backdrop. */
+.opening-scene{
+ position:fixed!important;inset:0!important;z-index:100000!important;display:grid!important;
+ place-items:center!important;overflow:hidden!important;padding:0!important;
+ background:linear-gradient(180deg,rgba(1,5,8,.30),rgba(1,5,8,.10) 42%,rgba(1,5,8,.72))!important;
+ isolation:isolate!important;opacity:1;transition:opacity 1.15s ease,visibility 1.15s ease
+}
+.opening-scene:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:linear-gradient(90deg,rgba(0,0,0,.48),transparent 45%,rgba(0,0,0,.20)),
+ radial-gradient(ellipse at 50% 48%,transparent 20%,rgba(0,0,0,.48) 100%)!important}
+.intro-film-grain{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.13;
+ background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.25'/%3E%3C/svg%3E")}
+.intro-vignette{position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 18vw 5vw #0009}
+.intro-brand-lockup{position:relative!important;z-index:3;display:grid!important;justify-items:center;
+ width:min(90vw,900px)!important;margin:-5vh 0 0!important;padding:0!important;text-align:center!important;
+ transform:none!important;animation:intro-brand-arrive 1.5s cubic-bezier(.2,.75,.2,1) both!important}
+.intro-emblem{width:clamp(56px,8vh,86px)!important;height:clamp(56px,8vh,86px)!important;
+ margin:0 0 18px!important;border:1px solid rgba(229,194,125,.7)!important;border-radius:50%!important;
+ background:rgba(4,10,14,.38)!important;box-shadow:0 0 45px #d8ad5b35!important}
+.intro-emblem span{font:500 clamp(34px,6vh,56px)/1 Georgia,serif!important;color:#f1d9a8!important}
+.intro-wordmark{font:900 clamp(48px,12vw,116px)/.88 system-ui!important;letter-spacing:.19em!important;
+ padding-left:.19em!important;color:#fff!important;text-shadow:0 5px 38px #000!important}
+.intro-game-title{margin-top:18px!important;color:#e9c987!important;font:700 clamp(10px,1.6vw,15px)/1.5 system-ui!important;
+ letter-spacing:.62em!important;padding-left:.62em!important;text-shadow:0 2px 14px #000}
+.opening-cinematic-copy{position:absolute!important;left:12px!important;right:12px!important;bottom:25%!important;
+ z-index:4;text-align:center!important;color:#f6e6c8!important;font:800 clamp(11px,1.8vw,17px)/1.5 system-ui!important;
+ letter-spacing:.34em!important;opacity:0;transform:translateY(12px)!important;text-shadow:0 3px 24px #000!important;
+ transition:opacity .8s ease,transform .8s ease}
+.opening-scene.opening-title-hold .opening-cinematic-copy{opacity:1!important;transform:none!important;
+ bottom:25%!important;font-size:clamp(12px,2vw,19px)!important;letter-spacing:.34em!important;animation:none!important}
+.opening-scene[data-phase="brand"] .opening-cinematic-copy{opacity:1!important;transform:none!important}
+.opening-scene[data-phase="final"] .intro-brand-lockup{opacity:.22!important;transform:translateY(-13vh) scale(.72)!important;transition:all 1.2s ease}
+.intro-start-prompt{position:absolute;z-index:5;left:50%;bottom:max(7vh,42px);transform:translateX(-50%);
+ display:grid;justify-items:center;gap:10px;min-width:190px;text-align:center;transition:opacity .5s ease}
+.intro-prompt-line{width:1px;height:30px;background:linear-gradient(transparent,#e5c17d)}
+.intro-start-prompt button{min-width:174px;min-height:48px;padding:0 24px;border:1px solid #e3c17e;
+ background:rgba(4,9,13,.72);color:#f5e6c7;font:800 10px system-ui;letter-spacing:.25em;cursor:pointer}
+.intro-start-prompt small{color:#ffffff9c;font:700 8px system-ui;letter-spacing:.2em}
+.intro-prompt-hidden{opacity:0!important;pointer-events:none!important}
+.opening-skip{position:fixed!important;right:max(20px,env(safe-area-inset-right))!important;
+ bottom:max(20px,env(safe-area-inset-bottom))!important;z-index:100003!important;min-height:38px!important;
+ padding:0 15px!important;border:1px solid #ffffff55!important;border-radius:2px!important;
+ background:#050a0dcc!important;color:#fff!important;font:800 9px system-ui!important;letter-spacing:.2em!important}
+.opening-skip[hidden]{display:none!important}
+.opening-scene.opening-hidden{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+@keyframes intro-brand-arrive{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:600px){
+ .intro-brand-lockup{margin:-7vh 0 0!important}
+ .intro-wordmark{font-size:clamp(43px,14vw,78px)!important;letter-spacing:.13em!important;padding-left:.13em!important}
+ .intro-game-title{font-size:9px!important;letter-spacing:.42em!important;padding-left:.42em!important}
+ .opening-cinematic-copy{bottom:27%!important;letter-spacing:.2em!important}
+ .opening-scene.opening-title-hold .opening-cinematic-copy{bottom:27%!important;letter-spacing:.2em!important}
+ .intro-start-prompt{bottom:max(6vh,34px)}
+}
+@media(prefers-reduced-motion:reduce){.intro-brand-lockup{animation:none!important}.opening-scene,.opening-cinematic-copy{transition:none!important}}
