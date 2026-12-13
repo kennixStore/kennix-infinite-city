@@ -246,7 +246,27 @@ export async function startRoomVoice(channel, userId, displayName, onStatus = ()
   };
   channel.on("broadcast", { event: "voice_signal" }, voiceSignalHandler);
   channel.on("presence", { event: "sync" }, presenceSyncHandler);
-  await reconcile(channel.presenceState());
+  try {
+    await reconcile(channel.presenceState());
+  } catch (error) {
+    stopped = true;
+    channel.off("broadcast", { event: "voice_signal" });
+    channel.off("presence", { event: "sync" });
+    for (const [peerId, state] of peers) {
+      if (state.disconnectTimer) clearTimeout(state.disconnectTimer);
+      if (state.meterFrame) cancelAnimationFrame(state.meterFrame);
+      state.source?.disconnect();
+      state.pc.close();
+      state.audio?.pause();
+      state.audio?.remove();
+      peers.delete(peerId);
+    }
+    stream.getTracks().forEach(track => track.stop());
+    if (audioContext && audioContext.state !== "closed") {
+      try { await audioContext.close(); } catch {}
+    }
+    throw error;
+  }
   say("Microphone enabled • connecting to room drivers.");
 
   return {
