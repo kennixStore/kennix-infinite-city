@@ -37,13 +37,22 @@ export const AI_RACER_ROSTER = Object.freeze([
 
 export function selectRaceOpponents(mode = "quick", selectedIds = [], random = Math.random) {
   if (mode === "quick") {
-    const shuffled = [...AI_RACER_ROSTER];
-    for (let index = shuffled.length - 1; index > 0; index--) {
-      const sample = Math.max(0, Math.min(.999999, Number(random()) || 0));
-      const target = Math.floor(sample * (index + 1));
-      [shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]];
+    const draw = max => Math.floor(Math.max(0, Math.min(.999999, Number(random()) || 0)) * max);
+    const remaining = [...AI_RACER_ROSTER];
+    const selected = [];
+    // Quick races always show a varied field: include one driver from each
+    // driving personality before filling the final slot at random.
+    for (const style of [...new Set(AI_RACER_ROSTER.map(driver => driver.style))]) {
+      const candidates = remaining.filter(driver => driver.style === style);
+      if (!candidates.length) continue;
+      const chosen = candidates[draw(candidates.length)];
+      selected.push(chosen);
+      remaining.splice(remaining.indexOf(chosen), 1);
     }
-    return shuffled.slice(0, 5);
+    while (selected.length < 5 && remaining.length) {
+      selected.push(remaining.splice(draw(remaining.length), 1)[0]);
+    }
+    return selected;
   }
   if (mode !== "custom") throw new Error("Race format must be quick or custom.");
   if (!Array.isArray(selectedIds) || selectedIds.length !== 5) {
