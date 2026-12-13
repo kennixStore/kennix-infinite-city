@@ -4238,19 +4238,16 @@ setPlayerPaint(selectedPaint);setRimFinish(selectedRim);refreshGarage();showGara
 // Game-style brand intro: a bold KENNIX identity reveal, not a text-heavy webpage splash.
 const openingScene=document.createElement("section");
 openingScene.className="opening-scene";
-openingScene.innerHTML=`<div class="intro-colour-field" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
-<div class="intro-particles" aria-hidden="true"></div>
+openingScene.innerHTML=`<div class="intro-film-grain" aria-hidden="true"></div>
+<div class="intro-vignette" aria-hidden="true"></div>
 <div class="intro-brand-lockup" id="opening-welcome">
- <div class="intro-emblem"><span>K</span><i></i></div>
+ <div class="intro-emblem"><span>K</span></div>
  <div class="intro-wordmark">KENNIX</div>
  <div class="intro-game-title">INFINITE CITY</div>
- <div class="intro-brand-line"></div>
- <p>YOUR CITY. YOUR DRIVE.</p>
 </div>
-<div class="opening-cinematic-copy" id="opening-cinematic-copy">A NEW WORLD IS WAITING</div>
-<div class="opening-bottomline"><span>KENNIX GAME STUDIOS</span><span>INFINITE CITY</span></div>
-<button id="opening-audio-unlock" class="opening-audio-unlock" type="button">ENABLE SOUND</button>
-<button id="opening-skip" class="opening-skip" type="button">SKIP INTRO</button>`;
+<div class="opening-cinematic-copy" id="opening-cinematic-copy">A WORLD WITHOUT LIMITS</div>
+<div class="intro-start-prompt" id="intro-start-prompt"><span class="intro-prompt-line"></span><button id="opening-start" type="button">TAP TO START</button><small>HEADPHONES RECOMMENDED</small></div>
+<button id="opening-skip" class="opening-skip" type="button" hidden>SKIP</button>`;
 document.body.appendChild(openingScene);
 
 const mainMenu=document.createElement("section");
@@ -4561,15 +4558,17 @@ async function unlockIntroAudio(){
  try{
   initialiseVehicleAudio();
   if(audioContext?.state==="suspended")await audioContext.resume();
-  playAudioCue(180,.22,"sine",.12);
-  const b=openingScene.querySelector("#opening-audio-unlock");
-  b.textContent="SOUND ENABLED";b.classList.add("audio-enabled");b.disabled=true;
+  playAudioCue(92,.7,"sawtooth",.18);
+  startMenuSoundscape();
   utilityBar.querySelector("#audio-toggle").textContent="SOUND: ON";
  }catch(error){
-  openingScene.querySelector("#opening-cinematic-copy").textContent=error.message||"Audio could not start";
+  console.warn("KENNIX intro audio could not start:",error);
  }
 }
-openingScene.querySelector("#opening-audio-unlock").addEventListener("click",unlockIntroAudio);
+openingScene.querySelector("#opening-start").addEventListener("click",()=>{
+ unlockIntroAudio();
+ beginOpeningCinematic();
+});
 openingScene.querySelector("#opening-skip").addEventListener("click",finishOpeningCinematic);
 // Delegated UI feedback covers buttons in every dynamically-created game panel.
 document.addEventListener("click",event=>{
@@ -4597,11 +4596,14 @@ function beginOpeningCinematic(){
  if(openingScene.dataset.playing==="1")return;
  openingScene.dataset.playing="1";
  openingScene.classList.add("opening-ready");
- openingCinematicActive=false;
- setIntroBeat("A NEW WORLD IS WAITING","brand");
- introTimers.push(setTimeout(()=>setIntroBeat("KENNIX: INFINITE CITY","title"),2300));
- introTimers.push(setTimeout(()=>setIntroBeat("YOUR STORY STARTS NOW","final"),3900));
- introTimers.push(setTimeout(finishOpeningCinematic,5600));
+ openingCinematicActive=true;
+ openingFlightElapsed=0;
+ openingScene.querySelector("#intro-start-prompt").classList.add("intro-prompt-hidden");
+ openingScene.querySelector("#opening-skip").hidden=false;
+ setIntroBeat("A WORLD WITHOUT LIMITS","brand");
+ introTimers.push(setTimeout(()=>setIntroBeat("KENNIX: INFINITE CITY","title"),2600));
+ introTimers.push(setTimeout(()=>setIntroBeat("THE CITY IS YOURS","final"),5000));
+ introTimers.push(setTimeout(finishOpeningCinematic,7400));
 }
 window.setTimeout(beginOpeningCinematic,250);
 
