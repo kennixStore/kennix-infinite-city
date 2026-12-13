@@ -220,7 +220,7 @@ function createRoadRibbon(pc, app, parent, points, width, material) {
   return surface;
 }
 
-export function createCircuitVisuals(pc, app, track) {
+export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   const mobileRendering = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
   const textureAnisotropy = mobileRendering ? 4 : 8;
   const tuneTextureSampling = texture => {
@@ -1044,32 +1044,34 @@ export function createCircuitVisuals(pc, app, track) {
   rainMaterial.opacity=.38;rainMaterial.blendType=pc.BLEND_NORMAL;rainMaterial.depthWrite=false;rainMaterial.update();
   const rainDrops=[];
   for(let i=0;i<54;i++)rainDrops.push(box(pc,root,"Rain streak",{x:0,y:-100,z:0},{x:.018,y:.42,z:.018},rainMaterial));
-  return {root, road, edge, trafficSignalGroups, buildingColliders, pedestrians, sun, skyMaterial, rainDrops, scene:app.scene};
+  return {root, road, edge, trafficSignalGroups, buildingColliders, pedestrians, sun, skyMaterial, rainDrops, scene:app.scene, weather: atmosphere.weather || "clear", timeOfDay: atmosphere.timeOfDay || "day"};
 }
 
 // Slow day/night cycle and occasional rain, using a fixed particle pool.
 export function updateCircuitAtmosphere(visuals, elapsed, playerPosition) {
   if(!visuals)return;
-  const t=((elapsed||0)/150)%1;
-  const daylight=clamp((Math.sin(t*Math.PI*2-Math.PI/2)+.12)/.72,0,1);
-  const dusk=1-Math.min(1,Math.abs(daylight-.42)*2.2);
+  const daylightByTime={day:.92,dusk:.42,night:.03};
+  const daylight=daylightByTime[visuals.timeOfDay]??.92;
+  const dusk=visuals.timeOfDay==="dusk"?1:0;
+  const rainPhase=visuals.weather==="rain"||visuals.weather==="storm";
+  const fogPhase=visuals.weather==="fog"||visuals.weather==="storm";
+  const storm=visuals.weather==="storm";
   if(visuals.sun?.light){
-    visuals.sun.light.intensity=.16+daylight*1.42+dusk*.18;
+    visuals.sun.light.intensity=(.16+daylight*1.42+dusk*.18)*(storm?.72:1);
     visuals.sun.light.color.set(1,.68+daylight*.23,.48+daylight*.3);
-    visuals.sun.setEulerAngles(12+daylight*48,32,0);
+    visuals.sun.setEulerAngles(visuals.timeOfDay==="night"?-8:visuals.timeOfDay==="dusk"?12:58,32,0);
   }
   if(visuals.skyMaterial){visuals.skyMaterial.emissiveIntensity=.28+daylight*.66;visuals.skyMaterial.update();}
-  const rainPhase=(Math.floor((elapsed||0)/52)%4)===2;
   if(visuals.road){
-    visuals.road.metalness=.08+(rainPhase ? .38 : 0);
-    visuals.road.shininess=24+(rainPhase ? 58 : 0);
-    visuals.road.clearCoat=rainPhase ? .48 : 0;
-    visuals.road.clearCoatGloss=rainPhase ? .88 : 0;
+    visuals.road.metalness=.08+(rainPhase?.38:0);
+    visuals.road.shininess=24+(rainPhase?58:0);
+    visuals.road.clearCoat=rainPhase?.48:0;
+    visuals.road.clearCoatGloss=rainPhase?.88:0;
     visuals.road.update();
   }
   const center=playerPosition||{x:0,z:0};
   visuals.rainDrops?.forEach((drop,index)=>{
-    drop.enabled=!!rainPhase;
+    drop.enabled=rainPhase;
     if(!rainPhase)return;
     drop.setPosition(center.x+Math.sin(index*17.13+(elapsed||0)*.7)*24,
       2+((index*7.31+(elapsed||0)*13)%17),
@@ -1077,10 +1079,12 @@ export function updateCircuitAtmosphere(visuals, elapsed, playerPosition) {
   });
   const world=visuals.scene;
   if(world){
-    const rainFog=rainPhase ? .06 : 0;
+    const dim=visuals.timeOfDay==="night";
+    const rainFog=rainPhase?.06:0;
     world.ambientLight.set(.16+daylight*.24-rainFog,.19+daylight*.25-rainFog*.8,.27+daylight*.21-rainFog*.6);
-    world.fog.color.set(.16+daylight*.41,.2+daylight*.46,.29+daylight*.42);
-    world.fog.start=rainPhase?85:170;world.fog.end=rainPhase?330:620;
+    world.fog.color.set(dim?.035:.16+daylight*.41,dim?.055:.2+daylight*.46,dim?.1:.29+daylight*.42);
+    world.fog.start=fogPhase?38:rainPhase?85:170;
+    world.fog.end=fogPhase?210:rainPhase?330:620;
   }
 }
 
@@ -1172,7 +1176,8 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
     };
     const spec = car.isPlayer
       ? (playerAssetByKind[playerVehicleKind] || RACE_VEHICLE_ASSETS[0])
-      : RACE_VEHICLE_ASSETS[(index - 1 + RACE_VEHICLE_ASSETS.length) % RACE_VEHICLE_ASSETS.length];
+      : (RACE_VEHICLE_ASSETS.find(asset => asset.url.includes("/" + (car.vehicleModel || "") + ".glb")) ||
+         RACE_VEHICLE_ASSETS[(index - 1 + RACE_VEHICLE_ASSETS.length) % RACE_VEHICLE_ASSETS.length]);
     app.assets.loadFromUrl(spec.url, "container", (error, asset) => {
       // A race can be exited while GLB downloads are still in flight. Never
       // attach late assets to a scene that has already been torn down.

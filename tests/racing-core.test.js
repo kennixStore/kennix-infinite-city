@@ -4,6 +4,7 @@ import {
   DEFAULT_CIRCUITS, buildCircuit, createRace, sampleCircuit,
   stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact, chooseDefensiveLane, assessPlayerPressure, getTrafficSpeedLimit
 } from "../src/racing-core.js";
+import { selectRaceOpponents } from "../src/race-mode-config.js";
 
 test("grip-limited bicycle steering respects the tyre friction budget", () => {
   assert.equal(gripLimitedYawRate(0, 0.3, 2.72, 9.4), 0);
@@ -253,7 +254,7 @@ test("AI passing decisions keep cars inside track limits and change lanes smooth
 });
 
 test("AI driver profiles remain distinct and retain their personalities", () => {
-  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]) });
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]), opponents: selectRaceOpponents("custom", ["nova", "ghost", "vector", "ace", "blaze"]) });
   assert.deepEqual(
     race.cars.filter(car => !car.isPlayer).map(car => car.style),
     ["aggressive", "defensive", "technical", "balanced", "aggressive"]
@@ -438,4 +439,20 @@ test("four-car starting grid keeps the player in the last row", () => {
   assert.equal(player.gridSlot, 4);
   assert.equal(player.gridRow, 2);
   assert.equal(new Set(race.cars.map(car => car.gridSlot)).size, 4);
+});
+
+test("five AI racers receive different vehicle models and individual performance profiles", () => {
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[0]) });
+  const opponents = race.cars.filter(car => !car.isPlayer);
+  assert.equal(opponents.length, 5);
+  assert.ok(opponents.every(car => car.vehicleModel && car.vehiclePerformance));
+  assert.ok(new Set(opponents.map(car => car.vehicleModel)).size >= 3);
+  assert.ok(new Set(opponents.map(car => car.vehiclePerformance.maxSpeed)).size > 1);
+});
+
+test("custom opponent roster is reflected in the six-car race", async () => {
+  const ids = ["blaze", "vector", "ghost", "ace", "atlas"];
+  const { selectRaceOpponents } = await import("../src/race-mode-config.js");
+  const race = createRace({ track: buildCircuit(DEFAULT_CIRCUITS[1]), opponents: selectRaceOpponents("custom", ids) });
+  assert.deepEqual(race.cars.filter(car => !car.isPlayer).map(car => car.id.replace("ai-", "")), ids);
 });
