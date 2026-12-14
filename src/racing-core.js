@@ -656,9 +656,9 @@ function updateCar(car, race, dt, playerInput) {
   }
   car.progress = projectProgress(track, car);
   const center = sampleCircuit(track, car.progress);
-  const rightX = Math.cos(center.tangent), rightZ = -Math.sin(center.tangent);
+  const barrierRightX = Math.cos(center.tangent), barrierRightZ = -Math.sin(center.tangent);
   const offsetX = car.x - center.x, offsetZ = car.z - center.z;
-  const signedLateral = offsetX * rightX + offsetZ * rightZ;
+  const signedLateral = offsetX * barrierRightX + offsetZ * barrierRightZ;
   const roadEdge = track.width * .5;
   const barrierContact = roadEdge + 1.55;
   car.offTrack = Math.abs(signedLateral) > roadEdge + .45;
@@ -669,8 +669,8 @@ function updateCar(car, race, dt, playerInput) {
   if (Math.abs(signedLateral) > barrierContact) {
     const side = Math.sign(signedLateral) || 1;
     const excess = Math.abs(signedLateral) - barrierContact;
-    car.x -= rightX * side * excess;
-    car.z -= rightZ * side * excess;
+    car.x -= barrierRightX * side * excess;
+    car.z -= barrierRightZ * side * excess;
     const headingError = Math.atan2(
       Math.sin(car.heading - center.tangent),
       Math.cos(car.heading - center.tangent)
