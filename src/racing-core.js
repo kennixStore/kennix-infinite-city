@@ -375,7 +375,7 @@ function projectProgress(track, car) {
   // recover its projection against the whole circuit. Without this fallback
   // the car can remain attached to an unrelated nearby segment and escape
   // the physical guardrails, leaving the visible track behind.
-  if (best.distance > 38 * 38) {
+  if (best.distance > 16 * 16) {
     for (let index = 0; index < track.samples.length; index++) {
       const candidate = track.samples[index];
       const distance = (car.x - candidate.x) ** 2 + (car.z - candidate.z) ** 2;
