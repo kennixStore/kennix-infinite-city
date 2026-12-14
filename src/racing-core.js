@@ -656,8 +656,39 @@ function updateCar(car, race, dt, playerInput) {
   }
   car.progress = projectProgress(track, car);
   const center = sampleCircuit(track, car.progress);
-  const lateral = Math.hypot(car.x - center.x, car.z - center.z);
-  car.offTrack = lateral > track.width * 0.72;
+  const rightX = Math.cos(center.tangent), rightZ = -Math.sin(center.tangent);
+  const offsetX = car.x - center.x, offsetZ = car.z - center.z;
+  const signedLateral = offsetX * rightX + offsetZ * rightZ;
+  const roadEdge = track.width * .5;
+  const barrierContact = roadEdge + 1.55;
+  car.offTrack = Math.abs(signedLateral) > roadEdge + .45;
+
+  // Guardrails are physical track boundaries, not just decoration. Keep the
+  // vehicle body outside the rail mesh, absorb most of the lateral impact,
+  // and return it toward the racing surface without a hard teleport.
+  if (Math.abs(signedLateral) > barrierContact) {
+    const side = Math.sign(signedLateral) || 1;
+    const excess = Math.abs(signedLateral) - barrierContact;
+    car.x -= rightX * side * excess;
+    car.z -= rightZ * side * excess;
+    const headingError = Math.atan2(
+      Math.sin(car.heading - center.tangent),
+      Math.cos(car.heading - center.tangent)
+    );
+    const impactSpeed = Math.max(
+      Math.abs(car.lateralVelocity || 0),
+      car.speed * Math.abs(Math.sin(headingError))
+    );
+    car.speed *= impactSpeed > 5 ? .68 : .88;
+    car.lateralVelocity *= -.2;
+    car.heading = center.tangent + clamp(headingError * .48, -.28, .28);
+    if (car.collisionCooldown <= 0) {
+      race.events.push({type:"guardrail-collision",carId:car.id,impact:impactSpeed,time:race.raceTime});
+      applyRaceImpact(race,car,impactSpeed,1.05,"guardrail");
+      car.collisionCooldown = .42;
+      if (race.phase === "destroyed") return;
+    }
+  }
   if (car.offTrack) {
     car.speed = Math.min(car.speed, 12);
     car.lateralVelocity *= Math.max(0, 1 - dt * 3.5);
