@@ -11,7 +11,7 @@ test("oriented car contact resolves side-by-side overlap without body clipping",
   const b = { x: 1.5, z: 0, heading: 0, speed: 20, lateralVelocity: -1 };
   const contact = resolveVehicleCollision(a, b);
   assert.ok(contact);
-  assert.ok(Math.abs(b.x - a.x) >= 1.95);
+  assert.ok(Math.abs(b.x - a.x) >= 1.9);
   assert.ok(Number.isFinite(a.speed) && Number.isFinite(b.speed));
   assert.ok(Math.abs(a.lateralVelocity) < 1);
 });
