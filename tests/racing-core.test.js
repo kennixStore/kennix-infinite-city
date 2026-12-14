@@ -2,9 +2,37 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_CIRCUITS, buildCircuit, createRace, sampleCircuit,
-  stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact, chooseDefensiveLane, assessPlayerPressure, getTrafficSpeedLimit
+  stepRace, getRaceSnapshot, gripLimitedYawRate, applyRaceImpact, chooseDefensiveLane, assessPlayerPressure, getTrafficSpeedLimit, resolveVehicleCollision
 } from "../src/racing-core.js";
 import { selectRaceOpponents } from "../src/race-mode-config.js";
+
+test("oriented car contact resolves side-by-side overlap without body clipping", () => {
+  const a = { x: 0, z: 0, heading: 0, speed: 20, lateralVelocity: 1 };
+  const b = { x: 1.5, z: 0, heading: 0, speed: 20, lateralVelocity: -1 };
+  const contact = resolveVehicleCollision(a, b);
+  assert.ok(contact);
+  assert.ok(Math.abs(b.x - a.x) >= 1.95);
+  assert.ok(Number.isFinite(a.speed) && Number.isFinite(b.speed));
+  assert.ok(Math.abs(a.lateralVelocity) < 1);
+});
+
+test("oriented car contact separates a head-on impact and reduces closing speed", () => {
+  const a = { x: 0, z: 0, heading: 0, speed: 18 };
+  const b = { x: 0, z: 3, heading: Math.PI, speed: 18 };
+  const contact = resolveVehicleCollision(a, b);
+  assert.ok(contact);
+  assert.ok(contact.impact > 0);
+  assert.ok(a.speed < 18 && b.speed < 18);
+  assert.ok(Math.abs(b.z - a.z) >= 4.35);
+});
+
+test("oriented car contact leaves separated vehicles untouched", () => {
+  const a = { x: 0, z: 0, heading: 0, speed: 12 };
+  const b = { x: 5, z: 0, heading: 0, speed: 12 };
+  assert.equal(resolveVehicleCollision(a, b), null);
+  assert.equal(a.x, 0);
+  assert.equal(b.x, 5);
+});
 
 test("grip-limited bicycle steering respects the tyre friction budget", () => {
   assert.equal(gripLimitedYawRate(0, 0.3, 2.72, 9.4), 0);
