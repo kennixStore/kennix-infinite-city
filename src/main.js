@@ -4548,11 +4548,25 @@ function updateOpeningFlight(dt){
 }
 function finishOpeningCinematic(){
  if(introFinished)return;
- introFinished=true;openingCinematicActive=false;
- introTimers.forEach(timer=>clearTimeout(timer));introTimers=[];
- openingScene.classList.add("opening-hidden");
+ introFinished=true;
+ openingCinematicActive=false;
+ introTimers.forEach(timer=>clearTimeout(timer));
+ introTimers=[];
+ // Hard hand-off: remove the full-screen intro layer instead of relying on
+ // a CSS fade/visibility transition that can leave Android browsers black.
+ openingScene.remove();
+ // Restore a known, unobstructed world camera before presenting the menu.
+ camera.setPosition(0,5.2,29);
+ camera.camera.fov=68;
+ smoothedCameraAim.set(0,.9,19);
+ camera.lookAt(smoothedCameraAim);
  showMainMenu();
+ gameOverlay.classList.add("hidden");
  gamePaused=true;
+ mainMenu.classList.remove("hidden");
+ mainMenu.style.position="fixed";
+ mainMenu.style.inset="0";
+ mainMenu.style.zIndex="100001";
 }
 async function unlockIntroAudio(){
  try{
