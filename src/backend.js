@@ -1,8 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { sanitizeGameProgress } from "./game-progress.js";
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+// The Supabase publishable key is designed for public browser clients.
+// Keep these safe public defaults so GitHub Pages does not silently ship with
+// online services disabled when optional Actions secrets are absent.
+const url = import.meta.env.VITE_SUPABASE_URL || "https://uvlawwlxagjlmvhdfmbb.supabase.co";
+const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_kHvB7q5AXB9sclj2nTXg0Q_Si8I6kgg" || import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const backendConfigured = Boolean(url && publishableKey);
 export const supabase = backendConfigured
