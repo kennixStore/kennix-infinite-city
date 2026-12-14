@@ -6,6 +6,7 @@ import { sanitizeGameProgress } from "./game-progress.js";
 // online services disabled when optional Actions secrets are absent.
 const url = import.meta.env.VITE_SUPABASE_URL || "https://uvlawwlxagjlmvhdfmbb.supabase.co";
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_kHvB7q5AXB9sclj2nTXg0Q_Si8I6kgg" || import.meta.env.VITE_SUPABASE_ANON_KEY;
+const authRedirectUrl = "https://kennixstore.github.io/kennix-infinite-city/";
 
 export const backendConfigured = Boolean(url && publishableKey);
 export const supabase = backendConfigured
@@ -24,7 +25,10 @@ export async function createPlayerAccount(email, password, displayName) {
   const { data, error } = await db.auth.signUp({
     email,
     password,
-    options: { data: { display_name: displayName.trim().slice(0, 24) } }
+    options: {
+      data: { display_name: displayName.trim().slice(0, 24) },
+      emailRedirectTo: authRedirectUrl
+    }
   });
   if (error) throw error;
   return data;
