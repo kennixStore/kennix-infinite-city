@@ -119,11 +119,11 @@ window.addEventListener("orientationchange",()=>{resizeGameCanvas();setTimeout(r
 window.visualViewport?.addEventListener("resize",resizeGameCanvas,{passive:true});
 window.addEventListener("fullscreenchange",resizeGameCanvas,{passive:true});
 requestAnimationFrame(resizeGameCanvas);
-app.scene.ambientLight = new pc.Color(0.58, 0.62, 0.68);
+app.scene.ambientLight = new pc.Color(0.32, 0.37, 0.43);
 // PlayCanvas 2.x stores fog parameters in a read-only FogParams object.
 // Configure its fields rather than assigning the old Engine 1 scene setters.
 app.scene.fog.type = pc.FOG_LINEAR;
-app.scene.fog.color = new pc.Color(0.66, 0.78, 0.9);
+app.scene.fog.color = new pc.Color(0.43, 0.54, 0.63);
 app.scene.fog.start = 185;
 app.scene.fog.end = 700;
 
