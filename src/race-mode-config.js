@@ -13,9 +13,10 @@ export const RACE_WEATHER = Object.freeze([
 ]);
 
 export const RACE_TIMES = Object.freeze([
-  Object.freeze({ id: "day", label: "DAY", daylight: 0.92 }),
-  Object.freeze({ id: "dusk", label: "DUSK", daylight: 0.42 }),
-  Object.freeze({ id: "night", label: "NIGHT", daylight: 0.03 })
+  Object.freeze({ id: "morning", label: "MORNING", daylight: 0.72 }),
+  Object.freeze({ id: "noon", label: "NOON", daylight: 1 }),
+  Object.freeze({ id: "evening", label: "EVENING", daylight: 0.34 }),
+  Object.freeze({ id: "night", label: "NIGHT", daylight: 0.025 })
 ]);
 
 export const RACE_LENGTHS = Object.freeze([
