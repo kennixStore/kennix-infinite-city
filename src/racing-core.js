@@ -671,12 +671,16 @@ function updateCar(car, race, dt, playerInput) {
   const offsetX = car.x - center.x, offsetZ = car.z - center.z;
   const signedLateral = offsetX * barrierRightX + offsetZ * barrierRightZ;
   const roadEdge = track.width * .5;
-  const barrierContact = roadEdge + 1.55;
+  // The rendered guardrail inner face is roadEdge + 2.045 m. Reserve the
+  // vehicle body's half-width before that face; the old centre threshold
+  // allowed the body to overlap the rail and ride up its sloped mesh joins.
+  const vehicleHalfWidth = 1.05;
+  const railInnerFace = roadEdge + 2.045;
+  const barrierContact = railInnerFace - vehicleHalfWidth - 0.12;
   car.offTrack = Math.abs(signedLateral) > roadEdge + .45;
 
-  // Guardrails are physical track boundaries, not just decoration. Keep the
-  // vehicle body outside the rail mesh, absorb most of the lateral impact,
-  // and return it toward the racing surface without a hard teleport.
+  // Stop the vehicle body before the visible rail instead of letting it
+  // climb onto the rail geometry.
   if (Math.abs(signedLateral) > barrierContact) {
     const side = Math.sign(signedLateral) || 1;
     const excess = Math.abs(signedLateral) - barrierContact;
