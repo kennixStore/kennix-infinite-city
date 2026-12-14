@@ -3280,7 +3280,7 @@ function hideGarage(){exitGarageShowroom();gameOverlay.classList.add("hidden");g
 // Dedicated circuit-racing mode: temporarily suspends the city scene while
 // keeping its camera and UI alive. The original free-drive world is restored
 // when the player exits the circuit.
-let raceLobby=null,raceLobbyReady=false,raceLobbySnapshotTimer=0;
+let raceLobby=null,raceLobbyReady=false,raceLobbySnapshotTimer=0,onlineRaceStartAt=0,raceFinishBroadcast=false;
 const remoteRaceDrivers=new Map();
 const raceSetup=document.createElement("div");
 raceSetup.className="race-setup-panel";
@@ -3305,6 +3305,8 @@ raceSetup.querySelector("#race-room-join").addEventListener("click",async event=
   onLobby:renderRaceLobby,
   onConnectionState:status=>{if(status!=="SUBSCRIBED")raceRoomStatus.textContent="Lobby connection: "+status},
   onRaceStart:({config,startedAt})=>{
+   onlineRaceStartAt=startedAt;
+   raceFinishBroadcast=false;
    const matchingEnvironment=RACE_ENVIRONMENTS.find(item=>item.trackIds.includes(config.track));
    if(matchingEnvironment)raceSetup.querySelector("#race-environment").value=matchingEnvironment.id;
    raceSetup.querySelector("#race-track").value=config.track;
@@ -3312,7 +3314,7 @@ raceSetup.querySelector("#race-room-join").addEventListener("click",async event=
    raceSetup.querySelector("#race-time").value=config.time;
    const length=RACE_LENGTHS.find(item=>item.laps===config.laps);if(length)raceSetup.querySelector("#race-length").value=length.id;
    updateRacePreparationPreview();raceRoomStatus.textContent="ONLINE RACE STARTING…";
-   setTimeout(()=>{try{startCircuitRace()}catch(error){raceRoomStatus.textContent="Race start failed: "+error.message}},Math.max(0,startedAt-Date.now()));
+   try{startCircuitRace()}catch(error){raceRoomStatus.textContent="Race start failed: "+error.message}
   },
   onDriverSnapshot:updateRemoteRaceDriver,
   onRaceFinish:result=>{raceRoomStatus.textContent="Driver "+result.userId.slice(0,6)+" finished P"+result.position}
@@ -3501,11 +3503,12 @@ function finishRaceLoading(){
  raceLoadingMessage.textContent="GRID READY • GET SET";
  raceLoadingScreen.classList.add("ready");
  clearInterval(raceLoadingTipsTimer);
+ const waitForSharedStart=onlineRaceStartAt?Math.max(0,onlineRaceStartAt-Date.now()-3000-520):0;
  setTimeout(()=>{
   raceLoadingScreen.classList.remove("visible","ready");
   raceActive=true;gamePaused=false;
   circuitCountdownLabel.textContent="3";
- },520);
+ },520+waitForSharedStart);
 }
 
 function clearCircuitRace(){
@@ -3611,7 +3614,7 @@ function renderCircuitRaceHud(){
  }
  if(snapshot.phase==="finished"||snapshot.phase==="destroyed"){
   raceActive=false;
-  if(raceLobby&&playerResultPlaceholder(snapshot))raceLobby.finish(snapshot.elapsed||0,snapshot.standings.find(car=>car.id==="player")?.position||1).catch(error=>{raceRoomStatus.textContent=error.message});
+  if(raceLobby&&!raceFinishBroadcast&&playerResultPlaceholder(snapshot)){raceFinishBroadcast=true;raceLobby.finish(snapshot.elapsed||0,snapshot.standings.find(car=>car.id==="player")?.position||1).catch(error=>{raceRoomStatus.textContent=error.message})}
   const destroyed=snapshot.phase==="destroyed";
   const resultRows=snapshot.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result":"")+'"><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":(result.carId==="player"&&destroyed?"DNF":"—"))+'</span></p>').join("");
   const profileReward=recordCircuitProfileResult(snapshot,destroyed,selectedCircuitMode);
