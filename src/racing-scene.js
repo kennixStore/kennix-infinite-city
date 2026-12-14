@@ -49,7 +49,7 @@ const RACE_PAINTS = [
   [0.58, 0.27, 0.055]   // burnt amber
 ];
 
-function cloneRaceMaterials(entity, liveryIndex = 0) {
+function cloneRaceMaterials(pc, entity, liveryIndex = 0) {
   const paint = RACE_PAINTS[liveryIndex % RACE_PAINTS.length];
   entity.findComponents("render").forEach(component => {
     component.castShadows = true;
@@ -103,7 +103,7 @@ function cloneRaceMaterials(entity, liveryIndex = 0) {
   });
 }
 
-function attachRealVehicle(resource, parent, name, liveryIndex = 0) {
+function attachRealVehicle(pc, resource, parent, name, liveryIndex = 0) {
   const model = resource.instantiateRenderEntity({ castShadows: true });
   model.name = name;
   // tevy vehicle assets are authored at real-world scale, Y-up, front +Z.
@@ -112,7 +112,7 @@ function attachRealVehicle(resource, parent, name, liveryIndex = 0) {
   // Bundled GLBs face local +Z, the same forward axis used by the race core.
   model.setLocalPosition(0, 0, 0);
   parent.addChild(model);
-  cloneRaceMaterials(model, liveryIndex);
+  cloneRaceMaterials(pc, model, liveryIndex);
   // Imported vehicle packs use several naming conventions. Discover wheel
   // nodes by semantic names rather than assuming one exact exporter format.
   const allNodes = [];
@@ -1228,7 +1228,7 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
         reportAsset(error || new Error(spec.name + " unavailable; fallback vehicle loaded."));
         return;
       }
-      const attached = attachRealVehicle(asset.resource, visual.root, spec.name, index);
+      const attached = attachRealVehicle(pc, asset.resource, visual.root, spec.name, index);
       visual.model = attached.model;
       visual.modelBaseY = attached.model.getLocalPosition().y;
       visual.wheels = attached.wheels;
