@@ -23,6 +23,43 @@ function box(pc, parent, name, position, scale, material) {
   return entity;
 }
 
+function createNaturalTree(pc, parent, position, scale, trunkMaterial, foliageMaterial, lightFoliageMaterial) {
+  const tree = new pc.Entity("Natural roadside tree");
+  tree.setPosition(position.x, position.y || 0, position.z);
+  tree.setLocalScale(scale, scale, scale);
+  parent.addChild(tree);
+
+  const trunk = new pc.Entity("Tapered tree trunk");
+  trunk.addComponent("render", { type: "cylinder", material: trunkMaterial });
+  trunk.setLocalPosition(0, 2.05, 0);
+  trunk.setLocalScale(.34, 2.15, .34);
+  tree.addChild(trunk);
+
+  for (const side of [-1, 1]) {
+    const branch = new pc.Entity("Angled tree branch");
+    branch.addComponent("render", { type: "cylinder", material: trunkMaterial });
+    branch.setLocalPosition(side * .42, 2.75, 0);
+    branch.setLocalEulerAngles(0, 0, side * -42);
+    branch.setLocalScale(.13, .95, .13);
+    tree.addChild(branch);
+  }
+
+  const clusters = [
+    { x: 0, y: 4.05, z: 0, sx: 1.75, sy: 2.05, sz: 1.62, mat: foliageMaterial },
+    { x: -.92, y: 3.72, z: .18, sx: 1.22, sy: 1.48, sz: 1.28, mat: lightFoliageMaterial },
+    { x: .88, y: 3.86, z: -.12, sx: 1.28, sy: 1.58, sz: 1.18, mat: foliageMaterial },
+    { x: .12, y: 5.12, z: .08, sx: 1.18, sy: 1.42, sz: 1.16, mat: lightFoliageMaterial }
+  ];
+  for (const cluster of clusters) {
+    const crown = new pc.Entity("Irregular layered foliage");
+    crown.addComponent("render", { type: "sphere", material: cluster.mat });
+    crown.setLocalPosition(cluster.x, cluster.y, cluster.z);
+    crown.setLocalScale(cluster.sx, cluster.sy, cluster.sz);
+    tree.addChild(crown);
+  }
+  return tree;
+}
+
 function roadSegment(pc, parent, a, b, width, material, name) {
   const dx = b.x - a.x, dz = b.z - a.z;
   const length = Math.hypot(dx, dz);
@@ -364,6 +401,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   const darkGlass = makeMaterial(pc,[.025,.065,.085],.18,72);
   const warmGlass = makeMaterial(pc,[.58,.39,.19],.08,48);
   const lampMat = makeMaterial(pc,[.95,.78,.48],.05,80);
+  const signFace = makeMaterial(pc,track.district==="Downtown"?[.035,.16,.22]:[.10,.22,.13],.12,34);
   lampMat.emissive = new pc.Color(.95,.68,.32);
   lampMat.emissiveIntensity = .55;
   lampMat.update();
@@ -735,32 +773,17 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
       box(pc,root,"Lakeside rock",{x:bounds.maxX+4,y:.1,z},{x:3,y:1.8,z:5},rock);
     }
   } else if(track.district==="Countryside"){
-    for(let i=0;i<26;i++){
-      const p=points[(i*7)%points.length];
-      const tree=new pc.Entity("Countryside tree");
-      root.addChild(tree);
-      box(pc,tree,"Tree trunk",{x:0,y:1.35,z:0},{x:.34,y:2.7,z:.34},soil);
-      const crown=new pc.Entity("Main tree canopy");
-      crown.addComponent("render",{type:"sphere",material:foliage});
-      crown.setLocalPosition(0,3.65,0);
-      crown.setLocalScale(2.65+(i%3)*.42,3.2+(i%4)*.3,2.7+(i%2)*.38);
-      tree.addChild(crown);
-      // Offset canopy lobes create a less geometric, layered tree silhouette.
-      for(let lobe=0;lobe<3;lobe++){
-        const cluster=new pc.Entity("Tree foliage cluster");
-        cluster.addComponent("render",{type:"sphere",material:foliage});
-        const angle=lobe*Math.PI*2/3+(i%5)*.12;
-        cluster.setLocalPosition(Math.cos(angle)*1.25,3.15+(lobe%2)*.72,Math.sin(angle)*1.2);
-        cluster.setLocalScale(1.65,1.75,1.6);
-        tree.addChild(cluster);
-      }
-      // Visible branch forks break up the straight trunk silhouette.
-      for(const branchSide of [-1,1]){
-        const branch=box(pc,tree,"Tree branch",
-          {x:branchSide*.48,y:2.45,z:0},{x:.16,y:.16,z:1.35},soil);
-        branch.setEulerAngles(0,0,branchSide*24);
-      }
-      tree.setPosition(p.x+30+(i%4)*8,0,p.z+26);
+    const treeCount=mobileRendering?30:54;
+    const greenAlt=makeMaterial(pc,[.16,.25,.12],0,7);
+    for(let i=0;i<treeCount;i++){
+      const index=Math.floor(i*points.length/treeCount);
+      const p=points[index],previous=points[(index-1+points.length)%points.length],next=points[(index+1)%points.length];
+      const dx=next.x-previous.x,dz=next.z-previous.z,length=Math.max(.001,Math.hypot(dx,dz));
+      const side=i%2?1:-1;
+      const offset=track.width*.5+20+(i%5)*7;
+      const x=p.x+(dz/length)*side*offset;
+      const z=p.z-(dx/length)*side*offset;
+      createNaturalTree(pc,root,{x,y:p.y,z},.82+(i%4)*.13,soil,foliage,greenAlt);
     }
   } else {
     // A layered downtown blockout: varied mid-rise silhouettes, recessed
@@ -876,19 +899,10 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
     box(pc,root,"Streetlight outreach",{x:x-side*1.15,y:6.05,z},{x:2.3,y:.13,z:.13},edge);
     box(pc,root,"Streetlight luminaire",{x:x-side*2.1,y:5.9,z},{x:.62,y:.16,z:.34},lampMat);
     if(track.district!=="Downtown"){
-      for(let crown=0;crown<3;crown++){
-        const treeX=x+side*(8+crown*3.8), treeZ=z+(crown-1)*5;
-        box(pc,root,"Tree trunk",{x:treeX,y:1.5,z:treeZ},{x:.38,y:3,z:.38},soil);
-        const canopy=new pc.Entity("Layered roadside canopy");
-        canopy.addComponent("render",{type:"sphere",material:foliage});
-        canopy.setPosition(treeX,4.05,z+(crown-1)*5);
-        canopy.setLocalScale(2.8,3.2,2.7);
-        root.addChild(canopy);
-        const upper=new pc.Entity("Upper tree canopy");
-        upper.addComponent("render",{type:"sphere",material:grass});
-        upper.setPosition(treeX+.35,5.1,z+(crown-1)*5-.25);
-        upper.setLocalScale(2.05,2.3,2.0);
-        root.addChild(upper);
+      const lighterLeaves=makeMaterial(pc,[.17,.27,.14],0,7);
+      for(let crown=0;crown<2;crown++){
+        const treeX=x+side*(9+crown*5.2), treeZ=z+(crown-.5)*8;
+        createNaturalTree(pc,root,{x:treeX,y:p.y,z:treeZ},.72+(crown*.12),soil,foliage,lighterLeaves);
       }
     }
   }
@@ -897,7 +911,6 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   const sidewalk = makeMaterial(pc,[.49,.49,.45],0,16);
   const curbStone = makeMaterial(pc,[.62,.61,.56],0,14);
   const drainMetal = makeMaterial(pc,[.19,.22,.23],.58,44);
-  const signFace = makeMaterial(pc,track.district==="Downtown"?[.035,.16,.22]:[.10,.22,.13],.12,34);
   const signBack = makeMaterial(pc,[.17,.20,.20],.3,30);
   for(let i=0;i<points.length;i+=4){
     const a=points[i],b=points[(i+4)%points.length];
