@@ -3614,7 +3614,8 @@ function startCircuitRace(mode=selectedCircuitMode){
  const environment=RACE_ENVIRONMENTS.find(item=>item.id===raceSetup.querySelector("#race-environment").value)||RACE_ENVIRONMENTS[0];
  const definition=DEFAULT_CIRCUITS.find(item=>item.id===raceSetup.querySelector("#race-track").value&&environment.trackIds.includes(item.id))||DEFAULT_CIRCUITS.find(item=>item.id===environment.trackIds[0])||DEFAULT_CIRCUITS[0];
  // Half-density track sampling on mobile reduces scene objects and GPU work.
-  const track=buildCircuit(definition,mobileDevice?3:6);
+  // Higher mobile sampling smooths road edges and guardrails without a heavy physics cost.
+ const track=buildCircuit(definition,mobileDevice?8:12);
  const laps=RACE_LENGTHS.find(item=>item.id===raceSetup.querySelector("#race-length").value)?.laps||3;
  const aiCount=mode==="time-trial"?0:5;
  const opponentMode=raceSetup.querySelector("#race-opponent-mode").value;
