@@ -137,3 +137,15 @@ button{touch-action:manipulation}
  .intro-start-prompt{bottom:max(6vh,34px)}
 }
 @media(prefers-reduced-motion:reduce){.intro-brand-lockup{animation:none!important}.opening-scene,.opening-cinematic-copy{transition:none!important}}
+
+
+/* Online circuit-racing lobby */
+.race-online-panel{grid-column:1/-1;margin-top:12px;padding:14px;border:1px solid rgba(212,183,126,.42);border-radius:14px;background:rgba(7,12,18,.78);display:grid;gap:10px}
+.race-online-panel h3{margin:0;color:#e5c98e;font-size:.82rem;letter-spacing:.16em}
+.race-online-panel label{display:grid;gap:6px;font-size:.72rem;letter-spacing:.1em}
+.race-online-panel input{width:100%;min-width:0}
+.race-online-actions{display:flex;flex-wrap:wrap;gap:8px}
+.race-online-actions button{flex:1 1 125px;min-height:42px}
+.race-online-panel p{margin:0;font-size:.78rem;line-height:1.45;color:#d6dce2}
+.race-online-panel ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:5px 18px;margin:0;padding-left:20px;font-size:.76rem;color:#eef1f4}
+.race-online-actions button:disabled{opacity:.42;cursor:not-allowed}
