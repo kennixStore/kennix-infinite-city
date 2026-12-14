@@ -129,7 +129,7 @@ export async function joinRaceLobby(roomCode, callbacks = {}) {
       const currentPlayers = [...players.keys()];
       if (currentPlayers.length < 2) throw new Error("At least two drivers must join the lobby.");
       if (currentPlayers.some(id => !ready.has(id))) throw new Error("Every driver must be ready before the race starts.");
-      const payload = {host_id:userId,config:safeConfig,started_at:Date.now()+3500};
+      const payload = {host_id:userId,config:safeConfig,started_at:Date.now()+15000};
       const result = await channel.send({type:"broadcast",event:"race_start",payload});
       if (result !== "ok") throw new Error("Could not start the online race.");
       callbacks.onRaceStart?.({config:safeConfig,hostId:userId,startedAt:payload.started_at});
