@@ -3305,6 +3305,8 @@ raceSetup.querySelector("#race-room-join").addEventListener("click",async event=
   onLobby:renderRaceLobby,
   onConnectionState:status=>{if(status!=="SUBSCRIBED")raceRoomStatus.textContent="Lobby connection: "+status},
   onRaceStart:({config,startedAt})=>{
+   const matchingEnvironment=RACE_ENVIRONMENTS.find(item=>item.trackIds.includes(config.track));
+   if(matchingEnvironment)raceSetup.querySelector("#race-environment").value=matchingEnvironment.id;
    raceSetup.querySelector("#race-track").value=config.track;
    raceSetup.querySelector("#race-weather").value=config.weather;
    raceSetup.querySelector("#race-time").value=config.time;
