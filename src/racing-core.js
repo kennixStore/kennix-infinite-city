@@ -371,6 +371,17 @@ function projectProgress(track, car) {
     const d = (car.x - p.x) ** 2 + (car.z - p.z) ** 2;
     if (!best || d < best.distance) best = { index, distance: d, point: p };
   }
+  // If the vehicle has wandered well beyond the local search window,
+  // recover its projection against the whole circuit. Without this fallback
+  // the car can remain attached to an unrelated nearby segment and escape
+  // the physical guardrails, leaving the visible track behind.
+  if (best.distance > 38 * 38) {
+    for (let index = 0; index < track.samples.length; index++) {
+      const candidate = track.samples[index];
+      const distance = (car.x - candidate.x) ** 2 + (car.z - candidate.z) ** 2;
+      if (distance < best.distance) best = { index, distance, point: candidate };
+    }
+  }
   const p = best.point;
   const next = track.samples[(best.index + 1) % track.samples.length];
   const dx = next.x - p.x, dz = next.z - p.z;
