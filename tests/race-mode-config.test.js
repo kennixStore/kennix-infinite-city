@@ -40,6 +40,6 @@ test("race format rejects unknown values", () => {
 
 test("weather and time-of-day selections expose supported presets", () => {
   assert.deepEqual(RACE_WEATHER.map(item => item.id), ["clear", "rain", "fog", "storm"]);
-  assert.deepEqual(RACE_TIMES.map(item => item.id), ["day", "dusk", "night"]);
+  assert.deepEqual(RACE_TIMES.map(item => item.id), ["morning", "noon", "evening", "night"]);
   assert.ok(RACE_WEATHER.every(item => item.grip > 0 && item.grip <= 1));
 });
