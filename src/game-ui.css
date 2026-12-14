@@ -149,3 +149,13 @@ button{touch-action:manipulation}
 .race-online-panel p{margin:0;font-size:.78rem;line-height:1.45;color:#d6dce2}
 .race-online-panel ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:5px 18px;margin:0;padding-left:20px;font-size:.76rem;color:#eef1f4}
 .race-online-actions button:disabled{opacity:.42;cursor:not-allowed}
+
+/* Online circuit voice controls. */
+.race-voice{display:grid;gap:8px;margin-top:8px;padding:12px;border:1px solid rgba(115,169,166,.32);border-radius:9px;background:rgba(13,26,30,.72)}
+.race-voice h4{margin:0;color:#a8d4cc;font-size:10px;letter-spacing:.16em}
+.race-voice p{margin:0;color:#c3d0d0;font-size:10px;line-height:1.45}
+#race-voice-peers{display:grid;gap:4px}
+.race-voice-peer{padding:6px 8px;border-left:2px solid #63757b;background:rgba(255,255,255,.035);font-size:8px!important;letter-spacing:.1em}
+.race-voice-peer.is-speaking{border-color:#70d7a4;color:#b9f4d3!important;background:rgba(45,145,96,.14)}
+.race-voice-peer.is-connecting{border-color:#d6b678;color:#e6d1a5!important}
+.race-voice-peer.is-failed{border-color:#d56d62;color:#f0aaa3!important}
