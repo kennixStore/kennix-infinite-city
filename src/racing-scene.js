@@ -584,7 +584,10 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   // Continuous metal safety rails sit beyond the kerbs. Short curved
   // sections follow the sampled centreline; regularly spaced posts and
   // reflective plates make the circuit edge readable at racing speed.
-  const railStride=3;
+  // Tighter rail sections follow the sampled centreline closely around
+  // hairpins and S-bends. Support posts are spaced independently so they
+  // remain regular without duplicating a post at every mesh joint.
+  const railStride=1;
   for(let i=0;i<points.length;i+=railStride){
     const a=points[i],b=points[(i+railStride)%points.length];
     const dx=b.x-a.x,dz=b.z-a.z;
@@ -596,16 +599,15 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
       const x=midX+Math.cos(angle)*side*offset;
       const z=midZ-Math.sin(angle)*side*offset;
       const rail=box(pc,root,"Metal circuit safety rail",
-        {x,y:midY+1.08,z},{x:.22,y:.24,z:length+1.1},guardrailMetal);
+        {x,y:midY+1.08,z},{x:.22,y:.24,z:length+.22},guardrailMetal);
       rail.setEulerAngles(0,angle*180/Math.PI,0);
-      for(const endpoint of [0,1]){
-        const p=endpoint?b:a;
-        const postX=p.x+Math.cos(angle)*side*offset;
-        const postZ=p.z-Math.sin(angle)*side*offset;
+      if(i%3===0){
+        const postX=midX+Math.cos(angle)*side*offset;
+        const postZ=midZ-Math.sin(angle)*side*offset;
         box(pc,root,"Guardrail support post",
-          {x:postX,y:p.y+.57,z:postZ},{x:.2,y:1.14,z:.2},guardrailPost);
+          {x:postX,y:midY+.57,z:postZ},{x:.2,y:1.14,z:.2},guardrailPost);
       }
-      if(i%(railStride*2)===0){
+      if(i%9===0){
         const plate=box(pc,root,"Guardrail reflective marker",
           {x:x+Math.cos(angle)*side*.16,y:midY+1.1,z},
           {x:.035,y:.16,z:.42},reflector);
