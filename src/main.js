@@ -3287,7 +3287,7 @@ raceSetup.className="race-setup-panel";
 raceSetup.innerHTML=`<label>ENVIRONMENT <select id="race-environment">${RACE_ENVIRONMENTS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>TRACK <select id="race-track"></select></label><label>RACE LENGTH <select id="race-length">${RACE_LENGTHS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>AI DIFFICULTY <select id="race-difficulty"><option value="0.86">EASY</option><option value="1" selected>NORMAL</option><option value="1.08">HARD</option><option value="1.15">EXPERT</option></select></label><label>OPPONENT MODE <select id="race-opponent-mode"><option value="quick" selected>QUICK RACE</option><option value="custom">CUSTOM RACE</option></select></label><div class="race-custom-opponents" id="race-custom-opponents" hidden>${[0,1,2,3,4].map(index=>`<label>OPPONENT ${index+1}<select data-opponent-slot="${index}">${AI_RACER_ROSTER.map(driver=>`<option value="${driver.id}">${driver.name} — ${driver.vehicleModel.replaceAll("-"," ").toUpperCase()}</option>`).join("")}</select></label>`).join("")}</div><label>WEATHER <select id="race-weather">${RACE_WEATHER.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>TIME OF DAY <select id="race-time">${RACE_TIMES.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><div class="race-track-preview" id="race-track-preview"></div>`;
 raceSetup.querySelectorAll("[data-opponent-slot]").forEach((select,index)=>{select.selectedIndex=index});
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
-raceSetup.insertAdjacentHTML("beforeend",'<section class="race-online-panel"><h3>ONLINE RACE LOBBY</h3><label>ROOM CODE <input id="race-room-code" maxlength="32" value="kennix-race"></label><div class="race-online-actions"><button type="button" id="race-room-join">JOIN LOBBY</button><button type="button" id="race-room-ready" disabled>READY UP</button><button type="button" id="race-room-start" disabled>START ONLINE RACE</button></div><p id="race-room-status" aria-live="polite">Sign in, then join a lobby with another driver.</p><ol id="race-room-players"></ol></section>');
+raceSetup.insertAdjacentHTML("beforeend",'<section class="race-online-panel"><h3>ONLINE RACE LOBBY</h3><label>ROOM CODE <input id="race-room-code" maxlength="32" value="kennix-race"></label><div class="race-online-actions"><button type="button" id="race-room-join">JOIN LOBBY</button><button type="button" id="race-room-ready" disabled>READY UP</button><button type="button" id="race-room-start" disabled>START ONLINE RACE</button><button type="button" id="race-room-leave" disabled>LEAVE LOBBY</button></div><p id="race-room-status" aria-live="polite">Sign in, then join a lobby with another driver.</p><ol id="race-room-players"></ol></section>');
 const raceRoomStatus=raceSetup.querySelector("#race-room-status"),raceRoomPlayers=raceSetup.querySelector("#race-room-players");
 const raceRoomReadyButton=raceSetup.querySelector("#race-room-ready"),raceRoomStartButton=raceSetup.querySelector("#race-room-start");
 function renderRaceLobby(lobby){
@@ -3317,7 +3317,7 @@ raceSetup.querySelector("#race-room-join").addEventListener("click",async event=
   onDriverSnapshot:updateRemoteRaceDriver,
   onRaceFinish:result=>{raceRoomStatus.textContent="Driver "+result.userId.slice(0,6)+" finished P"+result.position}
  });
- raceRoomReadyButton.disabled=false;raceRoomStatus.textContent="Connected. Waiting for lobby roster…";
+ raceRoomReadyButton.disabled=false;raceSetup.querySelector("#race-room-leave").disabled=false;raceRoomStatus.textContent="Connected. Waiting for lobby roster…";
 })});
 raceRoomReadyButton.addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{
  if(!raceLobby)throw new Error("Join a race lobby first.");
@@ -3327,6 +3327,7 @@ raceRoomStartButton.addEventListener("click",async event=>{await runOnline(event
  if(!raceLobby)throw new Error("Join a race lobby first.");
  await raceLobby.start({track:raceSetup.querySelector("#race-track").value,weather:raceSetup.querySelector("#race-weather").value,time:raceSetup.querySelector("#race-time").value,laps:RACE_LENGTHS.find(item=>item.id===raceSetup.querySelector("#race-length").value)?.laps||3});
 })});
+raceSetup.querySelector("#race-room-leave").addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{if(raceLobby)await raceLobby.leave();raceLobby=null;raceLobbyReady=false;clearRemoteRaceDrivers();raceRoomReadyButton.disabled=true;raceRoomStartButton.disabled=true;raceSetup.querySelector("#race-room-leave").disabled=true;raceRoomStatus.textContent="You left the race lobby.";raceRoomPlayers.replaceChildren()})});
 
 function updateRacePreparationPreview(){
  const environment=RACE_ENVIRONMENTS.find(item=>item.id===raceSetup.querySelector("#race-environment").value)||RACE_ENVIRONMENTS[0];
