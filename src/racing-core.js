@@ -161,6 +161,25 @@ export function buildCircuit(definition, samplesPerEdge = 12) {
       });
     }
   }
+  // Limit abrupt elevation changes before building the rendered road and
+  // before the vehicle follows the sampled centreline. The old Catmull-Rom
+  // height curve could create sharp crests/valleys that looked like jumps.
+  const maxGrade = 0.055;
+  for (let pass = 0; pass < 8; pass++) {
+    for (let i = 0; i < samples.length; i++) {
+      const next = (i + 1) % samples.length;
+      const horizontal = Math.max(0.001, distance2(samples[i], samples[next]));
+      const maxRise = horizontal * maxGrade;
+      samples[next].y = clamp(samples[next].y, samples[i].y - maxRise, samples[i].y + maxRise);
+    }
+    for (let i = samples.length - 1; i >= 0; i--) {
+      const next = (i + 1) % samples.length;
+      const horizontal = Math.max(0.001, distance2(samples[i], samples[next]));
+      const maxRise = horizontal * maxGrade;
+      samples[i].y = clamp(samples[i].y, samples[next].y - maxRise, samples[next].y + maxRise);
+    }
+  }
+
   let length = 0;
   for (let i = 0; i < samples.length; i++) {
     const next = samples[(i + 1) % samples.length];
