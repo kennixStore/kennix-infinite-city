@@ -45,10 +45,13 @@ function createNaturalTree(pc, parent, position, scale, trunkMaterial, foliageMa
   }
 
   const clusters = [
-    { x: 0, y: 4.05, z: 0, sx: 1.75, sy: 2.05, sz: 1.62, mat: foliageMaterial },
-    { x: -.92, y: 3.72, z: .18, sx: 1.22, sy: 1.48, sz: 1.28, mat: lightFoliageMaterial },
-    { x: .88, y: 3.86, z: -.12, sx: 1.28, sy: 1.58, sz: 1.18, mat: foliageMaterial },
-    { x: .12, y: 5.12, z: .08, sx: 1.18, sy: 1.42, sz: 1.16, mat: lightFoliageMaterial }
+    { x: 0, y: 4.05, z: 0, sx: 1.55, sy: 1.85, sz: 1.5, mat: foliageMaterial },
+    { x: -.92, y: 3.72, z: .18, sx: 1.08, sy: 1.34, sz: 1.12, mat: lightFoliageMaterial },
+    { x: .88, y: 3.86, z: -.12, sx: 1.12, sy: 1.42, sz: 1.08, mat: foliageMaterial },
+    { x: .12, y: 5.12, z: .08, sx: 1.02, sy: 1.25, sz: 1.02, mat: lightFoliageMaterial },
+    { x: -.48, y: 4.48, z: .82, sx: .92, sy: 1.12, sz: .94, mat: foliageMaterial },
+    { x: .62, y: 4.36, z: -.78, sx: .98, sy: 1.18, sz: .9, mat: lightFoliageMaterial },
+    { x: .18, y: 3.48, z: -.92, sx: .86, sy: .98, sz: .92, mat: foliageMaterial }
   ];
   for (const cluster of clusters) {
     const crown = new pc.Entity("Irregular layered foliage");
@@ -261,7 +264,7 @@ function createCircuitTerrain(pc, app, parent, points, trackWidth, material, bou
   // A single low-poly heightfield gives the circuit a real rolling landscape
   // instead of the old flat green box. Terrain stays low beside the road,
   // then rises gradually into distant hills so it cannot swallow the track.
-  const segments = 56;
+  const segments = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ? 72 : 104;
   const margin = 180;
   const minX = bounds.minX - margin;
   const maxX = bounds.maxX + margin;
@@ -444,6 +447,13 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   grassCtx.fillStyle="#53634a"; grassCtx.fillRect(0,0,256,256);
   let grassSeed=84217;
   const grassRand=()=>{grassSeed=(grassSeed*1664525+1013904223)>>>0;return grassSeed/4294967296;};
+  for(let i=0;i<210;i++){
+    const shade=grassRand();
+    grassCtx.fillStyle=shade>.55?"rgba(112,119,67,.10)":"rgba(34,43,28,.12)";
+    grassCtx.beginPath();
+    grassCtx.ellipse(grassRand()*256,grassRand()*256,2+grassRand()*13,1+grassRand()*8,grassRand()*Math.PI,0,Math.PI*2);
+    grassCtx.fill();
+  }
   for(let i=0;i<5200;i++){
     const shade=Math.floor(grassRand()*54);
     const green=72+shade;
@@ -463,7 +473,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   grassTexture.setSource(grassCanvas);
   tuneTextureSampling(grassTexture);
   grass.diffuseMap=grassTexture;
-  grass.diffuseMapTiling=new pc.Vec2(18,18);
+  grass.diffuseMapTiling=new pc.Vec2(12,12);
   grass.shininess=5;
   grass.update();
 
@@ -522,7 +532,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
     facade.update();
   });
   const sun = new pc.Entity("Natural daylight");
-  sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,castShadows:!mobileRendering,shadowResolution:mobileRendering?512:2048,normalOffsetBias:.04});
+  sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,castShadows:!mobileRendering,shadowResolution:mobileRendering?1024:2048,normalOffsetBias:.04});
   sun.setEulerAngles(42,32,0);
   root.addChild(sun);
   app.scene.ambientLight = new pc.Color(.24,.28,.34);
