@@ -5,6 +5,7 @@ import "./style.css";
 import "./game-ui.css";
 import { backendConfigured, createPlayerAccount, signInPlayer, signOutPlayer, getPlayerSession, savePlayerProgress, loadPlayerProgress, getKXBalance, transferKX, requestPasswordReset, updatePlayerPassword, updatePlayerDisplayName } from "./backend.js";
 import { joinCityRoom } from "./multiplayer.js";
+import { joinRaceLobby } from "./race-multiplayer.js";
 import { toVehicleYawDegrees } from "./network-protocol.js";
 import { startRoomVoice } from "./voice-chat.js";
 import { createConnectedWorld } from "./world-districts.js";
@@ -3279,11 +3280,52 @@ function hideGarage(){exitGarageShowroom();gameOverlay.classList.add("hidden");g
 // Dedicated circuit-racing mode: temporarily suspends the city scene while
 // keeping its camera and UI alive. The original free-drive world is restored
 // when the player exits the circuit.
+let raceLobby=null,raceLobbyReady=false,raceLobbySnapshotTimer=0;
+const remoteRaceDrivers=new Map();
 const raceSetup=document.createElement("div");
 raceSetup.className="race-setup-panel";
 raceSetup.innerHTML=`<label>ENVIRONMENT <select id="race-environment">${RACE_ENVIRONMENTS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>TRACK <select id="race-track"></select></label><label>RACE LENGTH <select id="race-length">${RACE_LENGTHS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>AI DIFFICULTY <select id="race-difficulty"><option value="0.86">EASY</option><option value="1" selected>NORMAL</option><option value="1.08">HARD</option><option value="1.15">EXPERT</option></select></label><label>OPPONENT MODE <select id="race-opponent-mode"><option value="quick" selected>QUICK RACE</option><option value="custom">CUSTOM RACE</option></select></label><div class="race-custom-opponents" id="race-custom-opponents" hidden>${[0,1,2,3,4].map(index=>`<label>OPPONENT ${index+1}<select data-opponent-slot="${index}">${AI_RACER_ROSTER.map(driver=>`<option value="${driver.id}">${driver.name} — ${driver.vehicleModel.replaceAll("-"," ").toUpperCase()}</option>`).join("")}</select></label>`).join("")}</div><label>WEATHER <select id="race-weather">${RACE_WEATHER.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>TIME OF DAY <select id="race-time">${RACE_TIMES.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><div class="race-track-preview" id="race-track-preview"></div>`;
 raceSetup.querySelectorAll("[data-opponent-slot]").forEach((select,index)=>{select.selectedIndex=index});
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
+raceSetup.insertAdjacentHTML("beforeend",'<section class="race-online-panel"><h3>ONLINE RACE LOBBY</h3><label>ROOM CODE <input id="race-room-code" maxlength="32" value="kennix-race"></label><div class="race-online-actions"><button type="button" id="race-room-join">JOIN LOBBY</button><button type="button" id="race-room-ready" disabled>READY UP</button><button type="button" id="race-room-start" disabled>START ONLINE RACE</button></div><p id="race-room-status" aria-live="polite">Sign in, then join a lobby with another driver.</p><ol id="race-room-players"></ol></section>');
+const raceRoomStatus=raceSetup.querySelector("#race-room-status"),raceRoomPlayers=raceSetup.querySelector("#race-room-players");
+const raceRoomReadyButton=raceSetup.querySelector("#race-room-ready"),raceRoomStartButton=raceSetup.querySelector("#race-room-start");
+function renderRaceLobby(lobby){
+ raceRoomPlayers.replaceChildren();
+ for(const player of lobby.players){const item=document.createElement("li");item.textContent=(player.displayName||"DRIVER")+(player.userId===lobby.hostId?" • HOST":"")+(player.ready?" • READY":" • NOT READY");raceRoomPlayers.appendChild(item)}
+ raceRoomStatus.textContent=lobby.players.length+" driver(s) in "+lobby.room.toUpperCase()+(lobby.isHost?" • YOU ARE HOST":" • WAITING FOR HOST");
+ raceRoomReadyButton.disabled=false;
+ raceRoomStartButton.disabled=!lobby.isHost||lobby.players.length<2||lobby.players.some(player=>!player.ready);
+ raceRoomReadyButton.textContent=raceLobbyReady?"CANCEL READY":"READY UP";
+}
+raceSetup.querySelector("#race-room-join").addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{
+ if(raceLobby){await raceLobby.leave();raceLobby=null;raceLobbyReady=false}
+ raceRoomStatus.textContent="Connecting to race lobby…";
+ raceLobby=await joinRaceLobby(raceSetup.querySelector("#race-room-code").value,{
+  onLobby:renderRaceLobby,
+  onConnectionState:status=>{if(status!=="SUBSCRIBED")raceRoomStatus.textContent="Lobby connection: "+status},
+  onRaceStart:({config,startedAt})=>{
+   raceSetup.querySelector("#race-track").value=config.track;
+   raceSetup.querySelector("#race-weather").value=config.weather;
+   raceSetup.querySelector("#race-time").value=config.time;
+   const length=RACE_LENGTHS.find(item=>item.laps===config.laps);if(length)raceSetup.querySelector("#race-length").value=length.id;
+   updateRacePreparationPreview();raceRoomStatus.textContent="ONLINE RACE STARTING…";
+   setTimeout(()=>{try{startCircuitRace()}catch(error){raceRoomStatus.textContent="Race start failed: "+error.message}},Math.max(0,startedAt-Date.now()));
+  },
+  onDriverSnapshot:updateRemoteRaceDriver,
+  onRaceFinish:result=>{raceRoomStatus.textContent="Driver "+result.userId.slice(0,6)+" finished P"+result.position}
+ });
+ raceRoomReadyButton.disabled=false;raceRoomStatus.textContent="Connected. Waiting for lobby roster…";
+})});
+raceRoomReadyButton.addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{
+ if(!raceLobby)throw new Error("Join a race lobby first.");
+ raceLobbyReady=!raceLobbyReady;await raceLobby.setReady(raceLobbyReady);
+})});
+raceRoomStartButton.addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{
+ if(!raceLobby)throw new Error("Join a race lobby first.");
+ await raceLobby.start({track:raceSetup.querySelector("#race-track").value,weather:raceSetup.querySelector("#race-weather").value,time:raceSetup.querySelector("#race-time").value,laps:RACE_LENGTHS.find(item=>item.id===raceSetup.querySelector("#race-length").value)?.laps||3});
+})});
+
 function updateRacePreparationPreview(){
  const environment=RACE_ENVIRONMENTS.find(item=>item.id===raceSetup.querySelector("#race-environment").value)||RACE_ENVIRONMENTS[0];
  const trackSelect=raceSetup.querySelector("#race-track");
@@ -3331,6 +3373,19 @@ sprintResultPanel.querySelector("#sprint-retry").addEventListener("click",()=>{s
 sprintResultPanel.querySelector("#sprint-exit").addEventListener("click",()=>{sprintResultPanel.classList.add("hidden");raceActive=false;raceGates.forEach(g=>g.enabled=false);showMainMenu();renderGameModeHub()});
 
 let circuitRace=null,circuitVisuals=null,circuitScene=null,circuitSceneHidden=[],circuitRaceHudClock=0,circuitPreviousPosition=null,circuitCalloutUntil=0;
+function updateRemoteRaceDriver(snapshot){
+ let entity=remoteRaceDrivers.get(snapshot.userId);
+ if(!entity){
+  entity=new pc.Entity("Online race driver "+snapshot.userId.slice(0,6));app.root.addChild(entity);
+  block("Online race car body",[0,.5,0],[1.9,.55,4],makeMat([.12,.34,.72],.55,.28),entity);
+  block("Online race car cabin",[0,.91,.05],[1.35,.52,1.85],mats.glass,entity);
+  entity.remoteTargetPosition=new pc.Vec3(snapshot.x,.12,snapshot.z);entity.remoteTargetYaw=toVehicleYawDegrees(snapshot.heading);
+  entity.setPosition(entity.remoteTargetPosition);entity.setEulerAngles(0,entity.remoteTargetYaw,0);remoteRaceDrivers.set(snapshot.userId,entity);
+ }
+ entity.remoteTargetPosition.set(snapshot.x,.12,snapshot.z);entity.remoteTargetYaw=toVehicleYawDegrees(snapshot.heading);
+}
+function clearRemoteRaceDrivers(){for(const entity of remoteRaceDrivers.values())entity.destroy();remoteRaceDrivers.clear()}
+
 const raceDamageWarning=raceHud.querySelector("#race-damage-warning");
 let raceProcessedEvents=new Set(),raceVfxClock=0,raceSmokePuffs=[],raceFirePuffs=[],raceExplosion=null;
 const raceSmokeMat=makeMat([.19,.205,.21],0,.98);
@@ -5458,6 +5513,22 @@ app.on("update", dt => {
   }
 
 
+  if(raceLobby&&raceActive&&circuitRace){
+   raceLobbySnapshotTimer+=dt;
+   if(raceLobbySnapshotTimer>=.1){
+    raceLobbySnapshotTimer=0;
+    const car=circuitRace.cars.find(item=>item.isPlayer);
+    if(car)raceLobby.sendSnapshot({x:car.x,z:car.z,heading:car.heading,speed:car.speed,lap:car.lap,progress:car.progress}).catch(error=>{raceRoomStatus.textContent=error.message});
+   }
+  }
+  for(const entity of remoteRaceDrivers.values()){
+   if(entity.remoteTargetPosition){
+    const current=entity.getPosition(),factor=Math.min(1,dt*12);
+    entity.setPosition(current.x+(entity.remoteTargetPosition.x-current.x)*factor,.12,current.z+(entity.remoteTargetPosition.z-current.z)*factor);
+    const yaw=entity.getEulerAngles().y,delta=((entity.remoteTargetYaw-yaw+540)%360)-180;
+    entity.setEulerAngles(0,yaw+delta*Math.min(1,dt*10),0);
+   }
+  }
   if(cityRoom){
    roomSnapshotTimer+=dt;
    if(roomSnapshotTimer>=.1){
