@@ -525,7 +525,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   sun.addComponent("light",{type:"directional",color:new pc.Color(1,.91,.78),intensity:1.55,castShadows:true,castShadows:!mobileRendering,shadowResolution:mobileRendering?512:2048,normalOffsetBias:.04});
   sun.setEulerAngles(42,32,0);
   root.addChild(sun);
-  app.scene.ambientLight = new pc.Color(.38,.42,.48);
+  app.scene.ambientLight = new pc.Color(.24,.28,.34);
   app.scene.fog.type = pc.FOG_LINEAR;
   app.scene.fog.color = new pc.Color(.57,.66,.73);
   app.scene.fog.start = 170;
@@ -535,20 +535,30 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   const skyCanvas = document.createElement("canvas");
   skyCanvas.width = 512; skyCanvas.height = 256;
   const skyContext = skyCanvas.getContext("2d");
+  const timePreset = atmosphere.timeOfDay || "noon";
+  const skyPalettes = {
+    morning: ["#315b83","#8eafc8","#e8bd91","#9caa9b"],
+    noon: ["#1767a5","#58a0d0","#c8dce7","#829a83"],
+    evening: ["#302c58","#bd684d","#f1a56c","#6e5960"],
+    night: ["#050b20","#101d3b","#293d5a","#182536"],
+    day: ["#1767a5","#58a0d0","#c8dce7","#829a83"],
+    dusk: ["#302c58","#bd684d","#f1a56c","#6e5960"]
+  };
+  const skyStops = skyPalettes[timePreset] || skyPalettes.noon;
   const skyGradient = skyContext.createLinearGradient(0,0,0,256);
-  skyGradient.addColorStop(0,"#52718e");
-  skyGradient.addColorStop(.48,"#a8bdc8");
-  skyGradient.addColorStop(.82,"#e5c7a2");
-  skyGradient.addColorStop(1,"#a2a99c");
+  skyGradient.addColorStop(0,skyStops[0]);
+  skyGradient.addColorStop(.48,skyStops[1]);
+  skyGradient.addColorStop(.82,skyStops[2]);
+  skyGradient.addColorStop(1,skyStops[3]);
   skyContext.fillStyle = skyGradient; skyContext.fillRect(0,0,512,256);
   const skyTexture = new pc.Texture(app.graphicsDevice,{width:512,height:256,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
   skyTexture.name = "KENNIX race atmospheric sky";
   skyTexture.setSource(skyCanvas);
   const skyMaterial = new pc.StandardMaterial();
   skyMaterial.diffuse = new pc.Color(1,1,1);
-  skyMaterial.emissive = new pc.Color(.8,.86,.92);
+  skyMaterial.emissive = new pc.Color(.58,.64,.72);
   skyMaterial.emissiveMap = skyTexture;
-  skyMaterial.emissiveIntensity = .82;
+  skyMaterial.emissiveIntensity = timePreset==="night"?.42:timePreset==="evening"?.58:.68;
   skyMaterial.cull = pc.CULLFACE_FRONT;
   skyMaterial.depthWrite = false;
   skyMaterial.update();
@@ -1164,24 +1174,24 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   rainMaterial.opacity=.38;rainMaterial.blendType=pc.BLEND_NORMAL;rainMaterial.depthWrite=false;rainMaterial.update();
   const rainDrops=[];
   for(let i=0;i<54;i++)rainDrops.push(box(pc,root,"Rain streak",{x:0,y:-100,z:0},{x:.018,y:.42,z:.018},rainMaterial));
-  return {root, road, edge, trafficSignalGroups, buildingColliders, pedestrians, sun, skyMaterial, rainDrops, scene:app.scene, weather: atmosphere.weather || "clear", timeOfDay: atmosphere.timeOfDay || "day"};
+  return {root, road, edge, trafficSignalGroups, buildingColliders, pedestrians, sun, skyMaterial, rainDrops, scene:app.scene, weather: atmosphere.weather || "clear", timeOfDay: timePreset};
 }
 
 // Slow day/night cycle and occasional rain, using a fixed particle pool.
 export function updateCircuitAtmosphere(visuals, elapsed, playerPosition) {
   if(!visuals)return;
-  const daylightByTime={day:.92,dusk:.42,night:.03};
-  const daylight=daylightByTime[visuals.timeOfDay]??.92;
-  const dusk=visuals.timeOfDay==="dusk"?1:0;
+  const daylightByTime={morning:.68,noon:1,evening:.32,night:.018,day:.92,dusk:.42};
+  const daylight=daylightByTime[visuals.timeOfDay]??1;
+  const dusk=visuals.timeOfDay==="evening"||visuals.timeOfDay==="dusk"?1:0;
   const rainPhase=visuals.weather==="rain"||visuals.weather==="storm";
   const fogPhase=visuals.weather==="fog"||visuals.weather==="storm";
   const storm=visuals.weather==="storm";
   if(visuals.sun?.light){
-    visuals.sun.light.intensity=(.16+daylight*1.42+dusk*.18)*(storm?.72:1);
-    visuals.sun.light.color.set(1,.68+daylight*.23,.48+daylight*.3);
-    visuals.sun.setEulerAngles(visuals.timeOfDay==="night"?-8:visuals.timeOfDay==="dusk"?12:58,32,0);
+    visuals.sun.light.intensity=(.06+daylight*1.08+dusk*.12)*(storm?.68:1);
+    visuals.sun.light.color.set(1,.58+daylight*.34,.38+daylight*.48);
+    visuals.sun.setEulerAngles(visuals.timeOfDay==="night"?-8:dusk?12:visuals.timeOfDay==="morning"?28:68,32,0);
   }
-  if(visuals.skyMaterial){visuals.skyMaterial.emissiveIntensity=.28+daylight*.66;visuals.skyMaterial.update();}
+  if(visuals.skyMaterial){visuals.skyMaterial.emissiveIntensity=visuals.timeOfDay==="night"?.42:visuals.timeOfDay==="evening"?.58:.68;visuals.skyMaterial.update();}
   if(visuals.road){
     visuals.road.metalness=.08+(rainPhase?.38:0);
     visuals.road.shininess=24+(rainPhase?58:0);
@@ -1201,8 +1211,8 @@ export function updateCircuitAtmosphere(visuals, elapsed, playerPosition) {
   if(world){
     const dim=visuals.timeOfDay==="night";
     const rainFog=rainPhase?.06:0;
-    world.ambientLight.set(.16+daylight*.24-rainFog,.19+daylight*.25-rainFog*.8,.27+daylight*.21-rainFog*.6);
-    world.fog.color.set(dim?.035:.16+daylight*.41,dim?.055:.2+daylight*.46,dim?.1:.29+daylight*.42);
+    world.ambientLight.set(.075+daylight*.19-rainFog,.085+daylight*.2-rainFog*.8,.13+daylight*.22-rainFog*.6);
+    world.fog.color.set(dim?.018:.12+daylight*.28,dim?.028:.15+daylight*.31,dim?.055:.22+daylight*.34);
     world.fog.start=fogPhase?38:rainPhase?85:170;
     world.fog.end=fogPhase?210:rainPhase?330:620;
   }
