@@ -3624,7 +3624,7 @@ function startCircuitRace(mode=selectedCircuitMode){
  const aiDifficulty=Number(raceSetup.querySelector("#race-difficulty").value);
  const weather=raceSetup.querySelector("#race-weather").value;
  const raceTime=raceSetup.querySelector("#race-time").value;
- worldTime=raceTime==="night"?0:raceTime==="dusk"?.74:.45;updateWorldLighting(0);
+ worldTime=raceTime==="night"?0:raceTime==="evening"?.74:raceTime==="morning"?.29:.5;updateWorldLighting(0);
  profileRecordedCircuit=false;
  clearCircuitRace();
  circuitSceneHidden=[...app.root.children].filter(entity=>entity!==camera);
