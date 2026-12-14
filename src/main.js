@@ -3336,6 +3336,7 @@ const raceVoiceStatus=raceSetup.querySelector("#race-voice-status");
 const raceVoicePeers=raceSetup.querySelector("#race-voice-peers");
 let raceVoice=null,raceSpeakerMuted=false;
 function resetRaceVoiceControls(){
+ raceVoiceDockStatus.textContent="VOICE OFF";
  ["race-voice-mute","race-voice-speaker","race-voice-stop"].forEach(id=>raceSetup.querySelector("#"+id).disabled=true);
  raceSetup.querySelector("#race-voice-enable").disabled=!raceLobby;
  raceSetup.querySelector("#race-voice-enable").textContent="ENABLE MIC";
@@ -3343,6 +3344,7 @@ function resetRaceVoiceControls(){
  raceSetup.querySelector("#race-voice-speaker").textContent="SPEAKER ON";
  raceVoicePeers.replaceChildren();
  raceVoiceStatus.textContent="Voice chat is off.";
+ syncRaceVoiceDock();
 }
 raceSetup.querySelector("#race-voice-enable").addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{
  if(!raceLobby)throw new Error("Join a race lobby first.");
@@ -3363,6 +3365,7 @@ raceSetup.querySelector("#race-voice-enable").addEventListener("click",async eve
  raceSetup.querySelector("#race-voice-mute").disabled=false;
  raceSetup.querySelector("#race-voice-speaker").disabled=false;
  raceSetup.querySelector("#race-voice-stop").disabled=false;
+ syncRaceVoiceDock();
 })});
 raceSetup.querySelector("#race-voice-mute").addEventListener("click",()=>{
  if(!raceVoice)return;
@@ -3378,6 +3381,35 @@ raceSetup.querySelector("#race-voice-stop").addEventListener("click",async()=>{
  if(raceVoice){await raceVoice.stop();raceVoice=null}
  resetRaceVoiceControls();
 });
+
+const raceVoiceDock=document.createElement("section");
+raceVoiceDock.className="race-voice-dock";
+raceVoiceDock.setAttribute("aria-label","Live race voice controls");
+raceVoiceDock.innerHTML='<span id="race-voice-dock-status">VOICE OFF</span><button type="button" id="race-voice-dock-mute" disabled>MIC MUTE</button><button type="button" id="race-voice-dock-speaker" disabled>SPEAKER ON</button>';
+document.querySelector("#game-stage").appendChild(raceVoiceDock);
+const raceVoiceDockStatus=raceVoiceDock.querySelector("#race-voice-dock-status");
+function syncRaceVoiceDock(){
+ const visible=Boolean(raceActive&&raceLobby);
+ raceVoiceDock.classList.toggle("visible",visible);
+ raceVoiceDockStatus.textContent=raceVoice?(raceVoice.muted?"MIC MUTED":"VOICE LIVE"):"VOICE OFF";
+ raceVoiceDock.querySelector("#race-voice-dock-mute").disabled=!raceVoice;
+ raceVoiceDock.querySelector("#race-voice-dock-speaker").disabled=!raceVoice;
+ raceVoiceDock.querySelector("#race-voice-dock-mute").textContent=raceVoice?.muted?"MIC UNMUTE":"MIC MUTE";
+ raceVoiceDock.querySelector("#race-voice-dock-speaker").textContent=raceSpeakerMuted?"SPEAKER OFF":"SPEAKER ON";
+}
+raceVoiceDock.querySelector("#race-voice-dock-mute").addEventListener("click",()=>{
+ if(!raceVoice)return;
+ const muted=raceVoice.setMuted(!raceVoice.muted);
+ raceSetup.querySelector("#race-voice-mute").textContent=muted?"MIC UNMUTE":"MIC MUTE";
+ syncRaceVoiceDock();
+});
+raceVoiceDock.querySelector("#race-voice-dock-speaker").addEventListener("click",()=>{
+ raceSpeakerMuted=!raceSpeakerMuted;
+ raceVoice?.setSpeakerEnabled(!raceSpeakerMuted);
+ raceSetup.querySelector("#race-voice-speaker").textContent=raceSpeakerMuted?"SPEAKER OFF":"SPEAKER ON";
+ syncRaceVoiceDock();
+});
+
 
 function updateRacePreparationPreview(){
  const environment=RACE_ENVIRONMENTS.find(item=>item.id===raceSetup.querySelector("#race-environment").value)||RACE_ENVIRONMENTS[0];
