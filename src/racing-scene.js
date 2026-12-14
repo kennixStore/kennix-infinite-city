@@ -220,6 +220,57 @@ function createRoadRibbon(pc, app, parent, points, width, material) {
   return surface;
 }
 
+function createGuardrailRibbon(pc, app, parent, points, trackWidth, material, side) {
+  // One continuous formed-steel ribbon follows the full circuit edge.
+  // A closed rectangular cross-section avoids the disconnected block look
+  // and replaces hundreds of individual rail render entities.
+  const positions = [];
+  const indices = [];
+  const lateralOffset = trackWidth * .5 + 2.15;
+  const halfDepth = .105;
+  const lowerHeight = .78;
+  const upperHeight = 1.22;
+
+  for (let i = 0; i < points.length; i++) {
+    const previous = points[(i - 1 + points.length) % points.length];
+    const current = points[i];
+    const next = points[(i + 1) % points.length];
+    const dx = next.x - previous.x;
+    const dz = next.z - previous.z;
+    const length = Math.max(.001, Math.hypot(dx, dz));
+    const normalX = dz / length * side;
+    const normalZ = -dx / length * side;
+    const centerX = current.x + normalX * lateralOffset;
+    const centerZ = current.z + normalZ * lateralOffset;
+    const yBase = (current.y || 0);
+    positions.push(
+      centerX - normalX * halfDepth, yBase + lowerHeight, centerZ - normalZ * halfDepth,
+      centerX + normalX * halfDepth, yBase + lowerHeight, centerZ + normalZ * halfDepth,
+      centerX + normalX * halfDepth, yBase + upperHeight, centerZ + normalZ * halfDepth,
+      centerX - normalX * halfDepth, yBase + upperHeight, centerZ - normalZ * halfDepth
+    );
+  }
+
+  for (let i = 0; i < points.length; i++) {
+    const next = (i + 1) % points.length;
+    const a = i * 4, b = next * 4;
+    for (let face = 0; face < 4; face++) {
+      const faceNext = (face + 1) % 4;
+      indices.push(a + face, b + face, b + faceNext, a + face, b + faceNext, a + faceNext);
+    }
+  }
+
+  const mesh = new pc.Mesh(app.graphicsDevice);
+  mesh.setPositions(positions);
+  mesh.setNormals(pc.calculateNormals(positions, indices));
+  mesh.setIndices(indices);
+  mesh.update();
+  const rail = new pc.Entity(side < 0 ? "Continuous inner steel guardrail" : "Continuous outer steel guardrail");
+  rail.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, material, rail)] });
+  parent.addChild(rail);
+  return rail;
+}
+
 export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   const mobileRendering = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
   const textureAnisotropy = mobileRendering ? 4 : 8;
@@ -239,8 +290,8 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
   const grass = makeMaterial(pc,track.district==="Lakeside"?[.19,.27,.20]:track.district==="Countryside"?[.24,.29,.17]:[.27,.28,.25],0,9);
   const line = makeMaterial(pc,[.78,.75,.66],0,22);
   const kerbRed = makeMaterial(pc,[.72,.075,.045],.02,20);
-  const guardrailMetal = makeMaterial(pc,[.34,.39,.42],.78,72);
-  const guardrailPost = makeMaterial(pc,[.22,.26,.29],.68,48);
+  const guardrailMetal = makeMaterial(pc,[.56,.60,.63],.84,84);
+  const guardrailPost = makeMaterial(pc,[.27,.31,.34],.72,58);
   const reflector = makeMaterial(pc,[.92,.82,.55],.04,52);
   const water = makeMaterial(pc,[.075,.19,.23],.12,58);
   const rock = makeMaterial(pc,[.29,.29,.27],.02,14);
@@ -581,37 +632,29 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
     }
   }
 
-  // Continuous metal safety rails sit beyond the kerbs. Short curved
-  // sections follow the sampled centreline; regularly spaced posts and
-  // reflective plates make the circuit edge readable at racing speed.
-  // Tighter rail sections follow the sampled centreline closely around
-  // hairpins and S-bends. Support posts are spaced independently so they
-  // remain regular without duplicating a post at every mesh joint.
-  const railStride=1;
-  for(let i=0;i<points.length;i+=railStride){
-    const a=points[i],b=points[(i+railStride)%points.length];
-    const dx=b.x-a.x,dz=b.z-a.z;
-    const length=Math.hypot(dx,dz);
-    const angle=Math.atan2(dx,dz);
-    const midX=(a.x+b.x)/2,midZ=(a.z+b.z)/2,midY=(a.y+b.y)/2;
+  // Continuous formed-steel rails replace the old short box segments.
+  // The rail surface follows every sampled bend while support posts and
+  // reflectors remain independently spaced for a believable circuit edge.
+  for(const side of [-1,1]){
+    createGuardrailRibbon(pc,app,root,points,track.width,guardrailMetal,side);
+  }
+  for(let i=0;i<points.length;i+=3){
+    const p=points[i],previous=points[(i-1+points.length)%points.length],next=points[(i+1)%points.length];
+    const dx=next.x-previous.x,dz=next.z-previous.z;
+    const length=Math.max(.001,Math.hypot(dx,dz));
+    const tangentX=dx/length,tangentZ=dz/length;
+    const midY=p.y||0;
     for(const side of [-1,1]){
       const offset=track.width*.5+2.15;
-      const x=midX+Math.cos(angle)*side*offset;
-      const z=midZ-Math.sin(angle)*side*offset;
-      const rail=box(pc,root,"Metal circuit safety rail",
-        {x,y:midY+1.08,z},{x:.22,y:.24,z:length+.22},guardrailMetal);
-      rail.setEulerAngles(0,angle*180/Math.PI,0);
-      if(i%3===0){
-        const postX=midX+Math.cos(angle)*side*offset;
-        const postZ=midZ-Math.sin(angle)*side*offset;
-        box(pc,root,"Guardrail support post",
-          {x:postX,y:midY+.57,z:postZ},{x:.2,y:1.14,z:.2},guardrailPost);
-      }
+      const x=p.x+tangentZ*side*offset;
+      const z=p.z-tangentX*side*offset;
+      box(pc,root,"Guardrail support post",
+        {x,y:midY+.48,z},{x:.18,y:.96,z:.18},guardrailPost);
       if(i%9===0){
         const plate=box(pc,root,"Guardrail reflective marker",
-          {x:x+Math.cos(angle)*side*.16,y:midY+1.1,z},
-          {x:.035,y:.16,z:.42},reflector);
-        plate.setEulerAngles(0,angle*180/Math.PI,0);
+          {x:x+tangentZ*side*.12,y:midY+1.05,z:z-tangentX*side*.12},
+          {x:.045,y:.16,z:.38},reflector);
+        plate.setEulerAngles(0,Math.atan2(dx,dz)*180/Math.PI,0);
       }
     }
   }
