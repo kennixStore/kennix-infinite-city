@@ -1,6 +1,6 @@
 import { supabase } from "./backend.js";
 
-const SAFE_TRACKS = new Set(["rural-ridge","rural-valley","city-circuit","urban-loop","lake-run","coastal-run"]);
+const SAFE_TRACKS = new Set(["rural-ridge","rural-valley","downtown-loop","city-riverfront","urban-expressway","elevated-ring"]);
 const SAFE_WEATHER = new Set(["clear","rain","fog","storm"]);
 const SAFE_TIMES = new Set(["day","dusk","night"]);
 
