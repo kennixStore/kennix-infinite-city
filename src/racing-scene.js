@@ -1364,7 +1364,10 @@ export function createCircuitVehicles(pc, app, track, race, playerVehicleKind = 
 export function updateCircuitVehicles(visuals, race, dt) {
   visuals.vehicles.forEach(({ car, visual }) => {
     const surface = sampleCircuit(race.track, car.progress);
-    visual.root.setPosition(car.x, surface.y + .04, car.z);
+    // The asphalt ribbon is built at sample.y + 0.135 m. Keep the vehicle
+    // origin aligned with that rendered surface instead of placing it below
+    // the road, which made the tyres and chassis look partially sunken.
+    visual.root.setPosition(car.x, surface.y + .16, car.z);
     visual.root.setEulerAngles(0, car.heading * 180 / Math.PI, 0);
     // Spring/damper response is represented visually on the imported chassis;
     // the wheel assemblies remain attached to the suspension pivots.
