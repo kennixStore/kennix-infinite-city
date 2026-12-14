@@ -312,6 +312,52 @@ export function applyRaceImpact(race, car, impactSpeed, severity = 1, kind = "ve
   return car.damage;
 }
 
+// Oriented-rectangle contact keeps full vehicle bodies from clipping through
+// one another during side-by-side racing. The separating axis test checks both
+// cars' forward and lateral axes, then resolves only along the shallowest overlap.
+export function resolveVehicleCollision(a, b) {
+  const forwardA = { x: Math.sin(a.heading), z: Math.cos(a.heading) };
+  const rightA = { x: Math.cos(a.heading), z: -Math.sin(a.heading) };
+  const forwardB = { x: Math.sin(b.heading), z: Math.cos(b.heading) };
+  const rightB = { x: Math.cos(b.heading), z: -Math.sin(b.heading) };
+  const axes = [forwardA, rightA, forwardB, rightB];
+  const dx = b.x - a.x, dz = b.z - a.z;
+  let minimumOverlap = Infinity, normal = null;
+  const halfLengthA = a.halfLength || 2.2, halfWidthA = a.halfWidth || .98;
+  const halfLengthB = b.halfLength || 2.2, halfWidthB = b.halfWidth || .98;
+  for (const axis of axes) {
+    const radiusA = halfLengthA * Math.abs(forwardA.x * axis.x + forwardA.z * axis.z) +
+      halfWidthA * Math.abs(rightA.x * axis.x + rightA.z * axis.z);
+    const radiusB = halfLengthB * Math.abs(forwardB.x * axis.x + forwardB.z * axis.z) +
+      halfWidthB * Math.abs(rightB.x * axis.x + rightB.z * axis.z);
+    const overlap = radiusA + radiusB - Math.abs(dx * axis.x + dz * axis.z);
+    if (overlap <= 0) return null;
+    if (overlap < minimumOverlap) {
+      minimumOverlap = overlap;
+      const sign = dx * axis.x + dz * axis.z >= 0 ? 1 : -1;
+      normal = { x: axis.x * sign, z: axis.z * sign };
+    }
+  }
+  if (!normal || !Number.isFinite(minimumOverlap)) return null;
+  const correction = Math.max(0, minimumOverlap - .012) * .5;
+  a.x -= normal.x * correction; a.z -= normal.z * correction;
+  b.x += normal.x * correction; b.z += normal.z * correction;
+  let avx = Math.sin(a.heading) * a.speed, avz = Math.cos(a.heading) * a.speed;
+  let bvx = Math.sin(b.heading) * b.speed, bvz = Math.cos(b.heading) * b.speed;
+  const relativeNormal = (bvx - avx) * normal.x + (bvz - avz) * normal.z;
+  const restitution = .12;
+  const impulse = relativeNormal < 0 ? -(1 + restitution) * relativeNormal * .5 : 0;
+  avx -= impulse * normal.x; avz -= impulse * normal.z;
+  bvx += impulse * normal.x; bvz += impulse * normal.z;
+  a.speed = Math.hypot(avx, avz); b.speed = Math.hypot(bvx, bvz);
+  if (a.speed > .05) a.heading = Math.atan2(avx, avz);
+  if (b.speed > .05) b.heading = Math.atan2(bvx, bvz);
+  // Small contact damping prevents repeated jitter while preserving momentum.
+  a.lateralVelocity = (a.lateralVelocity || 0) * .94;
+  b.lateralVelocity = (b.lateralVelocity || 0) * .94;
+  return { impact: Math.max(0, -relativeNormal), overlap: minimumOverlap, normal };
+}
+
 function projectProgress(track, car) {
   // Search a local window around the previous progress to avoid jumping to a
   // nearby parallel section of a hairpin or crossing.
@@ -669,41 +715,21 @@ export function stepRace(race, dt, playerInput = {}) {
       }
     }
   }
-  // Lightweight bumper-to-bumper response keeps the six-car pack physical
-  // without allowing vehicles to tunnel through one another.
+  // Oriented vehicle-body contacts resolve front, rear and side impacts.
+  // This is more faithful than circular point contacts and prevents cars from
+  // visually interpenetrating when they run door-to-door through corners.
   for (let i=0;i<race.cars.length;i++) {
     const a=race.cars[i];
     if(a.completed)continue;
     for(let j=i+1;j<race.cars.length;j++){
       const b=race.cars[j];
       if(b.completed)continue;
-      let dx=b.x-a.x,dz=b.z-a.z;
-      let distance=Math.hypot(dx,dz);
-      const minimum=3.15;
-      if(distance>=minimum)continue;
-      if(distance<.001){dx=1;dz=0;distance=1}
-      const nx=dx/distance,nz=dz/distance;
-      const overlap=minimum-distance;
-      a.x-=nx*overlap*.52;a.z-=nz*overlap*.52;
-      b.x+=nx*overlap*.52;b.z+=nz*overlap*.52;
-      // Resolve the contact along the bumper-to-bumper normal. This
-      // conserves more of each car's travel direction than applying the same
-      // arbitrary speed penalty to both vehicles.
-      let avx=Math.sin(a.heading)*a.speed, avz=Math.cos(a.heading)*a.speed;
-      let bvx=Math.sin(b.heading)*b.speed, bvz=Math.cos(b.heading)*b.speed;
-      const relativeNormal=(bvx-avx)*nx+(bvz-avz)*nz;
-      const restitution=.18;
-      const impulse=relativeNormal<0?-(1+restitution)*relativeNormal*.5:0;
-      avx-=impulse*nx;avz-=impulse*nz;
-      bvx+=impulse*nx;bvz+=impulse*nz;
-      a.speed=Math.hypot(avx,avz);b.speed=Math.hypot(bvx,bvz);
-      if(a.speed>.05)a.heading=Math.atan2(avx,avz);
-      if(b.speed>.05)b.heading=Math.atan2(bvx,bvz);
-      const impact=Math.max(0,-relativeNormal);
+      const contact=resolveVehicleCollision(a,b);
+      if(!contact)continue;
       if(a.collisionCooldown<=0&&b.collisionCooldown<=0){
-        race.events.push({type:"collision",carIds:[a.id,b.id],impact,time:race.raceTime});
-        applyRaceImpact(race,a,impact,.82,"vehicle");
-        applyRaceImpact(race,b,impact,.82,"vehicle");
+        race.events.push({type:"collision",carIds:[a.id,b.id],impact:contact.impact,time:race.raceTime});
+        applyRaceImpact(race,a,contact.impact,.82,"vehicle");
+        applyRaceImpact(race,b,contact.impact,.82,"vehicle");
         a.collisionCooldown=b.collisionCooldown=.65;
         if(race.phase==="destroyed")return race;
       }
