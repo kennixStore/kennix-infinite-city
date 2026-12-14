@@ -3287,7 +3287,7 @@ raceSetup.className="race-setup-panel";
 raceSetup.innerHTML=`<div class="race-setup-heading"><h2>SET UP YOUR RACE</h2><p>Choose your circuit and conditions. Six cars will line up: you and five opponents.</p></div><label>LOCATION <select id="race-environment">${RACE_ENVIRONMENTS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>RACE TRACK <select id="race-track"></select></label><label>RACE DISTANCE <select id="race-length">${RACE_LENGTHS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>OPPONENT DIFFICULTY <select id="race-difficulty"><option value="0.86">EASY</option><option value="1" selected>NORMAL</option><option value="1.08">HARD</option><option value="1.15">EXPERT</option></select></label><label>OPPONENT SELECTION <select id="race-opponent-mode"><option value="quick" selected>QUICK RACE</option><option value="custom">CUSTOM RACE</option></select></label><div class="race-custom-opponents" id="race-custom-opponents" hidden>${[0,1,2,3,4].map(index=>`<label>OPPONENT ${index+1}<select data-opponent-slot="${index}">${AI_RACER_ROSTER.map(driver=>`<option value="${driver.id}">${driver.name} — ${driver.vehicleModel.replaceAll("-"," ").toUpperCase()}</option>`).join("")}</select></label>`).join("")}</div><label>WEATHER <select id="race-weather">${RACE_WEATHER.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>RACE TIME <select id="race-time">${RACE_TIMES.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><div class="race-track-preview" id="race-track-preview"></div>`;
 raceSetup.querySelectorAll("[data-opponent-slot]").forEach((select,index)=>{select.selectedIndex=index});
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
-raceSetup.insertAdjacentHTML("beforeend",'<section class="race-online-panel"><h3>ONLINE RACE</h3><p>Race with another player. Both drivers must join the same room and be ready before the host starts.</p><label>ROOM CODE <input id="race-room-code" maxlength="32" value="kennix-race"></label><div class="race-online-actions"><button type="button" id="race-room-join">JOIN LOBBY</button><button type="button" id="race-room-ready" disabled>READY UP</button><button type="button" id="race-room-start" disabled>START ONLINE RACE</button><button type="button" id="race-room-leave" disabled>LEAVE LOBBY</button></div><p id="race-room-status" aria-live="polite">Sign in, then enter the same room code as the other driver.</p><ol id="race-room-players"></ol></section>');
+raceSetup.insertAdjacentHTML("beforeend",'<section class="race-online-panel"><h3>ONLINE RACE</h3><p>Race with another player. Both drivers must join the same room and be ready before the host starts.</p><label>ROOM CODE <input id="race-room-code" maxlength="32" value="kennix-race"></label><div class="race-online-actions"><button type="button" id="race-room-join">JOIN LOBBY</button><button type="button" id="race-room-ready" disabled>READY UP</button><button type="button" id="race-room-start" disabled>START ONLINE RACE</button><button type="button" id="race-room-leave" disabled>LEAVE LOBBY</button></div><p id="race-room-status" aria-live="polite">Sign in, then enter the same room code as the other driver.</p><ol id="race-room-players"></ol><section class="race-voice" aria-label="Race voice communication"><h4>LIVE RACE VOICE</h4><p id="race-voice-status" aria-live="polite">Join the lobby, then enable your microphone.</p><div id="race-voice-peers"></div><div class="race-online-actions"><button type="button" id="race-voice-enable" disabled>ENABLE MIC</button><button type="button" id="race-voice-mute" disabled>MIC MUTE</button><button type="button" id="race-voice-speaker" disabled>SPEAKER ON</button><button type="button" id="race-voice-stop" disabled>STOP VOICE</button></div></section></section>');
 const raceRoomStatus=raceSetup.querySelector("#race-room-status"),raceRoomPlayers=raceSetup.querySelector("#race-room-players");
 const raceRoomReadyButton=raceSetup.querySelector("#race-room-ready"),raceRoomStartButton=raceSetup.querySelector("#race-room-start");
 function renderRaceLobby(lobby){
@@ -3299,6 +3299,7 @@ function renderRaceLobby(lobby){
  raceRoomReadyButton.textContent=raceLobbyReady?"CANCEL READY":"READY UP";
 }
 raceSetup.querySelector("#race-room-join").addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{
+ if(raceVoice){await raceVoice.stop();raceVoice=null;resetRaceVoiceControls()}
  if(raceLobby){await raceLobby.leave();raceLobby=null;raceLobbyReady=false}
  raceRoomStatus.textContent="Connecting to race lobby…";
  raceLobby=await joinRaceLobby(raceSetup.querySelector("#race-room-code").value,{
@@ -3319,7 +3320,7 @@ raceSetup.querySelector("#race-room-join").addEventListener("click",async event=
   onDriverSnapshot:updateRemoteRaceDriver,
   onRaceFinish:result=>{raceRoomStatus.textContent="Driver "+result.userId.slice(0,6)+" finished P"+result.position}
  });
- raceRoomReadyButton.disabled=false;raceSetup.querySelector("#race-room-leave").disabled=false;raceRoomStatus.textContent="Connected. Waiting for lobby roster…";
+ raceRoomReadyButton.disabled=false;raceSetup.querySelector("#race-room-leave").disabled=false;raceSetup.querySelector("#race-voice-enable").disabled=false;raceRoomStatus.textContent="Connected. Waiting for lobby roster…";
 })});
 raceRoomReadyButton.addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{
  if(!raceLobby)throw new Error("Join a race lobby first.");
@@ -3329,7 +3330,54 @@ raceRoomStartButton.addEventListener("click",async event=>{await runOnline(event
  if(!raceLobby)throw new Error("Join a race lobby first.");
  await raceLobby.start({track:raceSetup.querySelector("#race-track").value,weather:raceSetup.querySelector("#race-weather").value,time:raceSetup.querySelector("#race-time").value,laps:RACE_LENGTHS.find(item=>item.id===raceSetup.querySelector("#race-length").value)?.laps||3});
 })});
-raceSetup.querySelector("#race-room-leave").addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{if(raceLobby)await raceLobby.leave();raceLobby=null;raceLobbyReady=false;clearRemoteRaceDrivers();raceRoomReadyButton.disabled=true;raceRoomStartButton.disabled=true;raceSetup.querySelector("#race-room-leave").disabled=true;raceRoomStatus.textContent="You left the race lobby.";raceRoomPlayers.replaceChildren()})});
+raceSetup.querySelector("#race-room-leave").addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{if(raceVoice){await raceVoice.stop();raceVoice=null;resetRaceVoiceControls()}if(raceLobby)await raceLobby.leave();raceLobby=null;raceLobbyReady=false;clearRemoteRaceDrivers();raceRoomReadyButton.disabled=true;raceRoomStartButton.disabled=true;raceSetup.querySelector("#race-room-leave").disabled=true;raceSetup.querySelector("#race-voice-enable").disabled=true;raceRoomStatus.textContent="You left the race lobby.";raceRoomPlayers.replaceChildren()})});
+
+const raceVoiceStatus=raceSetup.querySelector("#race-voice-status");
+const raceVoicePeers=raceSetup.querySelector("#race-voice-peers");
+let raceVoice=null,raceSpeakerMuted=false;
+function resetRaceVoiceControls(){
+ ["race-voice-mute","race-voice-speaker","race-voice-stop"].forEach(id=>raceSetup.querySelector("#"+id).disabled=true);
+ raceSetup.querySelector("#race-voice-enable").disabled=!raceLobby;
+ raceSetup.querySelector("#race-voice-enable").textContent="ENABLE MIC";
+ raceSetup.querySelector("#race-voice-mute").textContent="MIC MUTE";
+ raceSetup.querySelector("#race-voice-speaker").textContent="SPEAKER ON";
+ raceVoicePeers.replaceChildren();
+ raceVoiceStatus.textContent="Voice chat is off.";
+}
+raceSetup.querySelector("#race-voice-enable").addEventListener("click",async event=>{await runOnline(event.currentTarget,async()=>{
+ if(!raceLobby)throw new Error("Join a race lobby first.");
+ if(raceVoice)return;
+ raceVoiceStatus.textContent="Requesting microphone permission…";
+ raceVoice=await startRoomVoice(raceLobby.channel,raceLobby.userId,raceLobby.displayName,
+  message=>{raceVoiceStatus.textContent=message},
+  (peerId,speaking,left=false,state="connected")=>{
+   let row=raceVoicePeers.querySelector('[data-race-voice-peer="'+CSS.escape(peerId)+'"]');
+   if(left){row?.remove();return}
+   if(!row){row=document.createElement("p");row.dataset.raceVoicePeer=peerId;row.className="race-voice-peer";raceVoicePeers.appendChild(row)}
+   row.classList.toggle("is-speaking",Boolean(speaking));
+   row.classList.toggle("is-connecting",state==="connecting"||state==="reconnecting");
+   row.classList.toggle("is-failed",state==="failed");
+   row.textContent=(speaking?"SPEAKING":state==="failed"?"CONNECTION FAILED":state==="reconnecting"?"RECONNECTING":state==="connecting"?"CONNECTING":"CONNECTED")+" • DRIVER "+peerId.slice(0,6);
+  });
+ raceSetup.querySelector("#race-voice-enable").disabled=true;
+ raceSetup.querySelector("#race-voice-mute").disabled=false;
+ raceSetup.querySelector("#race-voice-speaker").disabled=false;
+ raceSetup.querySelector("#race-voice-stop").disabled=false;
+})});
+raceSetup.querySelector("#race-voice-mute").addEventListener("click",()=>{
+ if(!raceVoice)return;
+ const muted=raceVoice.setMuted(!raceVoice.muted);
+ raceSetup.querySelector("#race-voice-mute").textContent=muted?"MIC UNMUTE":"MIC MUTE";
+});
+raceSetup.querySelector("#race-voice-speaker").addEventListener("click",()=>{
+ raceSpeakerMuted=!raceSpeakerMuted;
+ raceVoice?.setSpeakerEnabled(!raceSpeakerMuted);
+ raceSetup.querySelector("#race-voice-speaker").textContent=raceSpeakerMuted?"SPEAKER OFF":"SPEAKER ON";
+});
+raceSetup.querySelector("#race-voice-stop").addEventListener("click",async()=>{
+ if(raceVoice){await raceVoice.stop();raceVoice=null}
+ resetRaceVoiceControls();
+});
 
 function updateRacePreparationPreview(){
  const environment=RACE_ENVIRONMENTS.find(item=>item.id===raceSetup.querySelector("#race-environment").value)||RACE_ENVIRONMENTS[0];
