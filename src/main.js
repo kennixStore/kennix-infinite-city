@@ -3265,7 +3265,7 @@ function showGarage(title="INFINITE CITY",copy="Choose your ride, then enter the
 }
 function showRaceSetup(mode="circuit"){
  selectedCircuitMode=mode;
- showGarage(mode==="time-trial"?"TIME TRIAL SETUP":"CIRCUIT RACE SETUP",mode==="time-trial"?"Choose a circuit and lap count. You will race the clock alone, with no AI opponents.":"Choose a circuit and race length. Your grid has six cars: you versus five AI drivers.");
+ showGarage(mode==="time-trial"?"TIME TRIAL SETUP":"CIRCUIT RACE SETUP",mode==="time-trial"?"Choose a circuit and lap count. You will race the clock alone, with no AI opponents.":"Choose your track and race length. You will race five AI opponents.");
  gameOverlay.classList.add("race-setup-mode");
  raceSetup.hidden=false;raceMenuReturn.hidden=false;
  raceSetup.querySelector("#race-length").value=mode==="time-trial"?"short":"medium";
@@ -3273,7 +3273,7 @@ function showRaceSetup(mode="circuit"){
  gameOverlay.querySelector("#repair-car").hidden=true;
  gameOverlay.querySelector("#start-race").textContent="START RACE";
  gameOverlay.querySelector("#start-race").textContent=mode==="time-trial"?"START TIME TRIAL":"START CIRCUIT RACE";
- panelNote.textContent=mode==="time-trial"?"Solo lap timing. Set your pace, chase your best time and improve each lap.":"Choose your circuit and laps, then press START RACE. Five AI drivers will join your grid.";
+ panelNote.textContent=mode==="time-trial"?"Solo lap timing. Set your pace, chase your best time and improve each lap.":"Choose your track and race length, then start against five AI opponents.";
 }
 function hideGarage(){exitGarageShowroom();gameOverlay.classList.add("hidden");gamePaused=false}
 
@@ -3284,10 +3284,10 @@ let raceLobby=null,raceLobbyReady=false,raceLobbySnapshotTimer=0,onlineRaceStart
 const remoteRaceDrivers=new Map();
 const raceSetup=document.createElement("div");
 raceSetup.className="race-setup-panel";
-raceSetup.innerHTML=`<label>ENVIRONMENT <select id="race-environment">${RACE_ENVIRONMENTS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>TRACK <select id="race-track"></select></label><label>RACE LENGTH <select id="race-length">${RACE_LENGTHS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>AI DIFFICULTY <select id="race-difficulty"><option value="0.86">EASY</option><option value="1" selected>NORMAL</option><option value="1.08">HARD</option><option value="1.15">EXPERT</option></select></label><label>OPPONENT MODE <select id="race-opponent-mode"><option value="quick" selected>QUICK RACE</option><option value="custom">CUSTOM RACE</option></select></label><div class="race-custom-opponents" id="race-custom-opponents" hidden>${[0,1,2,3,4].map(index=>`<label>OPPONENT ${index+1}<select data-opponent-slot="${index}">${AI_RACER_ROSTER.map(driver=>`<option value="${driver.id}">${driver.name} — ${driver.vehicleModel.replaceAll("-"," ").toUpperCase()}</option>`).join("")}</select></label>`).join("")}</div><label>WEATHER <select id="race-weather">${RACE_WEATHER.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>TIME OF DAY <select id="race-time">${RACE_TIMES.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><div class="race-track-preview" id="race-track-preview"></div>`;
+raceSetup.innerHTML=`<div class="race-setup-heading"><h2>SET UP YOUR RACE</h2><p>Choose your circuit and conditions. Six cars will line up: you and five opponents.</p></div><label>LOCATION <select id="race-environment">${RACE_ENVIRONMENTS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>RACE TRACK <select id="race-track"></select></label><label>RACE DISTANCE <select id="race-length">${RACE_LENGTHS.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>OPPONENT DIFFICULTY <select id="race-difficulty"><option value="0.86">EASY</option><option value="1" selected>NORMAL</option><option value="1.08">HARD</option><option value="1.15">EXPERT</option></select></label><label>OPPONENT SELECTION <select id="race-opponent-mode"><option value="quick" selected>QUICK RACE</option><option value="custom">CUSTOM RACE</option></select></label><div class="race-custom-opponents" id="race-custom-opponents" hidden>${[0,1,2,3,4].map(index=>`<label>OPPONENT ${index+1}<select data-opponent-slot="${index}">${AI_RACER_ROSTER.map(driver=>`<option value="${driver.id}">${driver.name} — ${driver.vehicleModel.replaceAll("-"," ").toUpperCase()}</option>`).join("")}</select></label>`).join("")}</div><label>WEATHER <select id="race-weather">${RACE_WEATHER.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><label>RACE TIME <select id="race-time">${RACE_TIMES.map(item=>`<option value="${item.id}">${item.label}</option>`).join("")}</select></label><div class="race-track-preview" id="race-track-preview"></div>`;
 raceSetup.querySelectorAll("[data-opponent-slot]").forEach((select,index)=>{select.selectedIndex=index});
 gameOverlay.querySelector(".panel-actions").insertBefore(raceSetup,gameOverlay.querySelector("#start-race"));
-raceSetup.insertAdjacentHTML("beforeend",'<section class="race-online-panel"><h3>ONLINE RACE LOBBY</h3><label>ROOM CODE <input id="race-room-code" maxlength="32" value="kennix-race"></label><div class="race-online-actions"><button type="button" id="race-room-join">JOIN LOBBY</button><button type="button" id="race-room-ready" disabled>READY UP</button><button type="button" id="race-room-start" disabled>START ONLINE RACE</button><button type="button" id="race-room-leave" disabled>LEAVE LOBBY</button></div><p id="race-room-status" aria-live="polite">Sign in, then join a lobby with another driver.</p><ol id="race-room-players"></ol></section>');
+raceSetup.insertAdjacentHTML("beforeend",'<section class="race-online-panel"><h3>ONLINE RACE</h3><p>Race with another player. Both drivers must join the same room and be ready before the host starts.</p><label>ROOM CODE <input id="race-room-code" maxlength="32" value="kennix-race"></label><div class="race-online-actions"><button type="button" id="race-room-join">JOIN LOBBY</button><button type="button" id="race-room-ready" disabled>READY UP</button><button type="button" id="race-room-start" disabled>START ONLINE RACE</button><button type="button" id="race-room-leave" disabled>LEAVE LOBBY</button></div><p id="race-room-status" aria-live="polite">Sign in, then enter the same room code as the other driver.</p><ol id="race-room-players"></ol></section>');
 const raceRoomStatus=raceSetup.querySelector("#race-room-status"),raceRoomPlayers=raceSetup.querySelector("#race-room-players");
 const raceRoomReadyButton=raceSetup.querySelector("#race-room-ready"),raceRoomStartButton=raceSetup.querySelector("#race-room-start");
 function renderRaceLobby(lobby){
@@ -4311,8 +4311,8 @@ openingScene.innerHTML=`<div class="intro-film-grain" aria-hidden="true"></div>
  <div class="intro-wordmark">KENNIX</div>
  <div class="intro-game-title">INFINITE CITY</div>
 </div>
-<div class="opening-cinematic-copy" id="opening-cinematic-copy">A WORLD WITHOUT LIMITS</div>
-<div class="intro-start-prompt" id="intro-start-prompt"><span class="intro-prompt-line"></span><button id="opening-start" type="button">TAP TO START</button><small>HEADPHONES RECOMMENDED</small></div>
+<div class="opening-cinematic-copy" id="opening-cinematic-copy">YOUR CITY. YOUR RACE. YOUR WORLD.</div>
+<div class="intro-start-prompt" id="intro-start-prompt"><span class="intro-prompt-line"></span><button id="opening-start" type="button">TAP TO START</button><small>TURN ON SOUND FOR THE FULL EXPERIENCE</small></div>
 <button id="opening-skip" class="opening-skip" type="button" hidden>SKIP</button>`;
 document.body.appendChild(openingScene);
 
@@ -4322,14 +4322,14 @@ mainMenu.innerHTML=`<div class="kx-menu-world-label"><span>NOVA CITY</span><i></
  <div class="kx-menu-card">
   <div class="kx-menu-brand"><span class="kx-menu-emblem">K</span><div><strong>KENNIX</strong><small>INFINITE CITY</small></div></div>
   <div class="kx-menu-welcome">WELCOME TO THE CITY</div>
-  <h1>CHOOSE YOUR DRIVE</h1>
-  <p id="kx-menu-caption">THE STREETS ARE YOURS.</p>
+  <h1>CHOOSE HOW TO PLAY</h1>
+  <p id="kx-menu-caption">EXPLORE THE CITY OR TAKE ON THE CIRCUIT.</p>
   <div class="kx-menu-actions" id="kx-menu-actions">
-   <button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore the city at your pace</small><b aria-hidden="true">›</b></button>
-   <button data-menu="race"><strong>RACE</strong><small>Enter a racing event</small><b aria-hidden="true">›</b></button>
-   <button data-menu="garage"><strong>GARAGE</strong><small>Choose and customise your car</small><b aria-hidden="true">›</b></button>
+   <button class="menu-primary" data-menu="explore"><strong>FREE ROAM</strong><small>Explore Nova City at your own pace.</small><b aria-hidden="true">›</b></button>
+   <button data-menu="race"><strong>RACE</strong><small>Choose a circuit, set your race and compete.</small><b aria-hidden="true">›</b></button>
+   <button data-menu="garage"><strong>GARAGE</strong><small>Choose a car and customise its appearance.</small><b aria-hidden="true">›</b></button>
    <button data-menu="settings"><strong>SETTINGS</strong><small>Game and audio preferences</small><b aria-hidden="true">›</b></button>
-   <button data-menu="profile"><strong>PLAYER PROFILE</strong><small>Your level, records and achievements</small><b aria-hidden="true">›</b></button><button data-menu="online"><strong>MULTIPLAYER</strong><small>Online rooms, driver chat and voice</small><b aria-hidden="true">›</b></button>
+   <button data-menu="profile"><strong>DRIVER PROFILE</strong><small>View your level, race records and achievements.</small><b aria-hidden="true">›</b></button><button data-menu="online"><strong>MULTIPLAYER</strong><small>Join online rooms and connect with other drivers.</small><b aria-hidden="true">›</b></button>
   </div>
   <div class="kx-menu-footer"><span>YOUR CITY. YOUR DRIVE.</span><span>KENNIX GAME STUDIOS</span></div>
  </div>`;
@@ -4425,14 +4425,14 @@ function renderGameModeHub(){
  mainMenu.querySelector("#kx-menu-caption").textContent="CHOOSE A MODE • YOUR CITY AWAITS";
  mainMenu.querySelector("#kx-menu-actions").innerHTML=
  '<section class="kx-mode-hub">'+
- '<button data-mode="quick" class="kx-mode-card mode-available"><span class="mode-state">PLAY NOW</span><strong>QUICK RACE</strong><small>Jump straight into a three-lap race against five AI drivers.</small><b>START QUICK RACE ›</b></button>'+
- '<button data-mode="circuit" class="kx-mode-card mode-available"><span class="mode-state">5 AI DRIVERS</span><strong>CIRCUIT RACING</strong><small>Choose your circuit and race distance. Compete against five AI drivers.</small><b>RACE SETUP ›</b></button>'+
- '<button data-mode="time-trial" class="kx-mode-card mode-available"><span class="mode-state">SOLO</span><strong>TIME TRIAL</strong><small>Race the clock alone. Set a lap time and beat your personal best.</small><b>SET A LAP TIME ›</b></button>'+
- '<button data-mode="sprint" class="kx-mode-card mode-available"><span class="mode-state">CITY RACE</span><strong>STREET SPRINT</strong><small>Race through six city checkpoints against two AI street drivers.</small><b>START SPRINT ›</b></button>'+
+ '<button data-mode="quick" class="kx-mode-card mode-available"><span class="mode-state">PLAY NOW</span><strong>QUICK RACE</strong><small>Start with a three-lap race against five AI drivers.</small><b>SET UP QUICK RACE ›</b></button>'+
+ '<button data-mode="circuit" class="kx-mode-card mode-available"><span class="mode-state">5 AI DRIVERS</span><strong>CIRCUIT RACING</strong><small>Choose a track, race length, weather and five AI opponents.</small><b>RACE SETUP ›</b></button>'+
+ '<button data-mode="time-trial" class="kx-mode-card mode-available"><span class="mode-state">SOLO</span><strong>TIME TRIAL</strong><small>Race alone against the clock and beat your personal best.</small><b>SET A LAP TIME ›</b></button>'+
+ '<button data-mode="sprint" class="kx-mode-card mode-available"><span class="mode-state">CITY RACE</span><strong>STREET SPRINT</strong><smallRace through six city checkpoints against two AI drivers.</small><b>START SPRINT ›</b></button>'+
  '<button data-mode="story" class="kx-mode-card mode-available"><span class="mode-state">CAMPAIGN</span><strong>STORY CAMPAIGN</strong><small>Choose unlocked missions, outrun police and complete city objectives.</small><b>ENTER CAMPAIGN ›</b></button>'+
- '<button data-mode="freeroam" class="kx-mode-card mode-available"><span class="mode-state">OPEN WORLD</span><strong>FREE ROAM</strong><small>Explore the city without a race or mission objective.</small><b>ENTER CITY ›</b></button>'+
- '<button data-mode="practice" class="kx-mode-card mode-available"><span class="mode-state">DRIVER TRAINING</span><strong>PRACTICE</strong><small>Train your steering, braking and control in the open city.</small><b>START PRACTICE ›</b></button>'+
- '<button data-mode="online" class="kx-mode-card mode-online"><span class="mode-state">ONLINE</span><strong>ONLINE ROOMS</strong><small>Sign in to meet other drivers in a shared city room.</small><b>CONNECT ONLINE ›</b></button>'+
+ '<button data-mode="freeroam" class="kx-mode-card mode-available"><span class="mode-state">OPEN WORLD</span><strong>FREE ROAM</strong><small>Drive anywhere in the city. No race or mission required.</small><b>ENTER CITY ›</b></button>'+
+ '<button data-mode="practice" class="kx-mode-card mode-available"><span class="mode-state">DRIVER TRAINING</span><strong>PRACTICE</strong><small>Improve your steering, braking and car control.</small><b>START PRACTICE ›</b></button>'+
+ '<button data-mode="online" class="kx-mode-card mode-online"><span class="mode-state">ONLINE</span><strong>ONLINE ROOMS</strong><small>Sign in to meet and drive with other players online.</small><b>CONNECT ONLINE ›</b></button>'+
  '<button data-mode="drift" class="kx-mode-card mode-available"><span class="mode-state">60-SECOND CHALLENGE</span><strong>DRIFT ATTACK</strong><small>Build drift points with speed, steering angle and handbrake control before the clock runs out.</small><b>START DRIFT ATTACK ›</b></button><button data-mode="drag" class="kx-mode-card mode-available"><span class="mode-state">233-METRE CITY STRIP</span><strong>DRAG RACING</strong><small>Launch hard, hold the straight and race two AI drivers through six checkpoints.</small><b>START DRAG RACE ›</b></button><button data-mode="championship" class="kx-mode-card mode-available"><span class="mode-state">3-ROUND SERIES</span><strong>CHAMPIONSHIP</strong><small>Three consecutive street rounds. Points are awarded by finishing position; the overall winner takes the title.</small><b>ENTER CHAMPIONSHIP ›</b></button><button data-mode="seasonal" class="kx-mode-card mode-available"><span class="mode-state">ROTATING WEEKLY CHALLENGE</span><strong>SEASONAL EVENT</strong><small>Complete this week’s city sprint challenge. Your result and personal best are saved on this device.</small><b>ENTER WEEKLY EVENT ›</b></button>'+
  '<button class="profile-back" data-mode="back">BACK TO MAIN MENU</button></section>';
 }
