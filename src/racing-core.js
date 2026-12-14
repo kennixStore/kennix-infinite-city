@@ -84,63 +84,51 @@ export const DRIVER_STYLES = Object.freeze({
 
 export const DEFAULT_CIRCUITS = Object.freeze([
   {
-    id: "rural-ridge",
-    name: "Rural Ridge",
-    district: "Countryside",
-    width: 15,
-    points: [
-      [-82, -34], [-55, -78], [8, -88], [64, -63], [88, -12],
-      [72, 42], [30, 78], [-26, 82], [-78, 48]
-    ],
-    elevation: [0, 2, 7, 5, 1, 4, 9, 3, 1]
+    id: "rural-ridge", name: "Rural Ridge", district: "Countryside", width: 15,
+    // A fast start/finish straight leads into a right-angle entry, a flowing
+    // downhill section, a tight left hairpin and a climbing final sequence.
+    points: [[-112,24],[-70,24],[-24,24],[22,24],[49,13],[58,-18],[48,-48],[22,-69],[-12,-74],[-42,-60],[-54,-34],[-78,-22],[-105,-2]],
+    elevation: [0,0,0,1,1,0,-2,-3,-1,2,5,4,1]
   },
   {
     id: "rural-valley", name: "Rural Valley Run", district: "Countryside", width: 16,
-    points: [[-108,-22],[-82,-78],[-24,-96],[34,-82],[94,-48],[112,8],[78,62],[18,94],[-48,78],[-102,42]],
-    elevation: [1,5,10,6,2,0,4,8,3,1]
+    // Long valley straight, fast sweepers, linked S-bends and a tight uphill
+    // hairpin make this route substantially less uniform than an oval.
+    points: [[-138,18],[-96,18],[-52,18],[-10,18],[26,8],[50,-14],[70,-42],[54,-66],[28,-73],[4,-56],[-18,-34],[-46,-30],[-70,-48],[-92,-72],[-120,-58],[-138,-22]],
+    elevation: [1,1,1,0,-1,-2,-3,-1,2,4,6,8,9,7,4,2]
   },
   {
     id: "city-riverfront", name: "City Riverfront", district: "Downtown", width: 15,
-    points: [[-104,-62],[-48,-88],[18,-82],[82,-58],[106,-4],[76,54],[22,84],[-46,78],[-100,34]],
-    elevation: [0,0,1,0,0,2,1,0,0]
+    // Broad boulevard, tight waterfront turn, short technical section and
+    // another long straight through the city blocks.
+    points: [[-128,-48],[-82,-48],[-36,-48],[10,-48],[48,-40],[72,-18],[78,12],[60,36],[34,48],[12,34],[-2,10],[-28,2],[-58,8],[-88,28],[-116,12],[-128,-18]],
+    elevation: [0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0]
   },
   {
     id: "elevated-ring", name: "Elevated Ring", district: "Urban", width: 19,
-    points: [[-132,-54],[-88,-104],[-18,-112],[58,-92],[126,-42],[138,28],[88,94],[18,116],[-62,92],[-126,36]],
-    elevation: [2,7,12,10,5,3,9,14,8,3]
+    // High-speed elevated straight into a long radius corner, descending
+    // esses, a hairpin and a climbing exit ramp.
+    points: [[-158,34],[-108,34],[-58,34],[-8,34],[42,34],[82,20],[108,-10],[112,-48],[88,-78],[54,-82],[28,-58],[4,-32],[-24,-30],[-52,-54],[-82,-78],[-118,-62],[-150,-24]],
+    elevation: [3,4,5,6,7,8,7,5,3,2,4,7,10,12,13,10,6]
   },
   {
-    id: "downtown-loop",
-    name: "Downtown Loop",
-    district: "Modern City",
-    width: 14,
-    points: [
-      [-90, -55], [-25, -72], [45, -70], [88, -25], [78, 42],
-      [28, 76], [-42, 68], [-88, 24]
-    ],
-    elevation: [0, 0, 2, 1, 0, 3, 1, 0]
+    id: "downtown-loop", name: "Downtown Loop", district: "Modern City", width: 14,
+    // City grid character: a long avenue, ninety-degree style corners,
+    // a short chicane and a second acceleration zone.
+    points: [[-112,-42],[-70,-42],[-28,-42],[14,-42],[48,-42],[70,-22],[72,8],[52,30],[28,36],[12,18],[-4,-2],[-30,2],[-54,24],[-82,34],[-106,12],[-112,-14]],
+    elevation: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
   },
   {
-    id: "lakeside-run",
-    name: "Lakeside Run",
-    district: "Lakeside",
-    width: 16,
-    points: [
-      [-100, -18], [-72, -68], [-12, -82], [48, -65], [96, -22],
-      [86, 38], [42, 78], [-22, 88], [-82, 55]
-    ],
-    elevation: [1, 3, 4, 2, 1, 5, 7, 4, 2]
+    id: "lakeside-run", name: "Lakeside Run", district: "Lakeside", width: 16,
+    points: [[-132,22],[-88,22],[-44,22],[0,22],[36,10],[58,-12],[72,-42],[54,-68],[24,-78],[-4,-62],[-24,-38],[-52,-34],[-78,-48],[-104,-34],[-128,-8]],
+    elevation: [1,1,1,1,2,3,4,5,6,7,6,4,3,2,1]
   },
   {
-    id: "urban-expressway",
-    name: "Urban Expressway",
-    district: "Urban",
-    width: 18,
-    points: [
-      [-118, -42], [-80, -88], [-12, -92], [58, -82], [112, -34],
-      [118, 26], [72, 82], [4, 96], [-66, 76], [-116, 22]
-    ],
-    elevation: [0, 1, 2, 4, 3, 1, 5, 7, 3, 0]
+    id: "urban-expressway", name: "Urban Expressway", district: "Urban", width: 18,
+    // Expressway run with two long straights, fast sweepers and a tight
+    // interchange chicane rather than one continuous rounded loop.
+    points: [[-154,-36],[-106,-36],[-58,-36],[-10,-36],[36,-36],[76,-24],[104,0],[112,32],[92,60],[62,68],[38,48],[18,24],[-10,22],[-38,42],[-70,62],[-106,52],[-140,22]],
+    elevation: [0,0,0,0,1,2,3,4,5,6,7,8,7,5,3,1,0]
   }
 ]);
 
