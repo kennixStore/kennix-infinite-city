@@ -220,6 +220,68 @@ function createRoadRibbon(pc, app, parent, points, width, material) {
   return surface;
 }
 
+function createCircuitTerrain(pc, app, parent, points, trackWidth, material, bounds) {
+  // A single low-poly heightfield gives the circuit a real rolling landscape
+  // instead of the old flat green box. Terrain stays low beside the road,
+  // then rises gradually into distant hills so it cannot swallow the track.
+  const segments = 56;
+  const margin = 180;
+  const minX = bounds.minX - margin;
+  const maxX = bounds.maxX + margin;
+  const minZ = bounds.minZ - margin;
+  const maxZ = bounds.maxZ + margin;
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  const roadClearance = trackWidth * .5 + 22;
+
+  for (let zIndex = 0; zIndex <= segments; zIndex++) {
+    const z = minZ + (maxZ - minZ) * zIndex / segments;
+    for (let xIndex = 0; xIndex <= segments; xIndex++) {
+      const x = minX + (maxX - minX) * xIndex / segments;
+      let nearest = Infinity;
+      for (let p = 0; p < points.length; p++) {
+        const dx = x - points[p].x;
+        const dz = z - points[p].z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < nearest) nearest = distance;
+      }
+      const blend = clamp((nearest - roadClearance) / 58, 0, 1);
+      const smoothBlend = blend * blend * (3 - 2 * blend);
+      const broadHill = Math.sin(x * .0105 + Math.cos(z * .006)) * 3.1;
+      const crossHill = Math.cos(z * .014 + Math.sin(x * .004)) * 2.4;
+      const ridge = Math.max(0, Math.sin((x + z) * .0065)) * 3.8;
+      const height = -1.12 + smoothBlend * (broadHill + crossHill + ridge + 4.2);
+      positions.push(x, height, z);
+      uvs.push(x / 34, z / 34);
+    }
+  }
+
+  const row = segments + 1;
+  for (let z = 0; z < segments; z++) {
+    for (let x = 0; x < segments; x++) {
+      const a = z * row + x;
+      const b = a + 1;
+      const d = a + row;
+      const c = d + 1;
+      indices.push(a, d, b, b, d, c);
+    }
+  }
+
+  const mesh = new pc.Mesh(app.graphicsDevice);
+  mesh.setPositions(positions);
+  mesh.setNormals(pc.calculateNormals(positions, indices));
+  mesh.setUvs(0, uvs);
+  mesh.setIndices(indices);
+  mesh.update();
+  const terrain = new pc.Entity("Rolling natural circuit terrain");
+  terrain.addComponent("render", {
+    meshInstances: [new pc.MeshInstance(mesh, material, terrain)]
+  });
+  parent.addChild(terrain);
+  return terrain;
+}
+
 function createGuardrailRibbon(pc, app, parent, points, trackWidth, material, side) {
   // One continuous formed-steel ribbon follows the full circuit edge.
   // A closed rectangular cross-section avoids the disconnected block look
@@ -664,9 +726,7 @@ export function createCircuitVisuals(pc, app, track, atmosphere = {}) {
     minX:Math.min(b.minX,p.x),maxX:Math.max(b.maxX,p.x),
     minZ:Math.min(b.minZ,p.z),maxZ:Math.max(b.maxZ,p.z)
   }),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
-  box(pc,root,"Circuit landscape",
-    {x:(bounds.minX+bounds.maxX)/2,y:-1.2,z:(bounds.minZ+bounds.maxZ)/2},
-    {x:bounds.maxX-bounds.minX+240,y:.5,z:bounds.maxZ-bounds.minZ+240},grass);
+  createCircuitTerrain(pc,app,root,points,track.width,grass,bounds);
   if(track.district==="Lakeside"){
     box(pc,root,"Lakeside water",{x:bounds.maxX+55,y:-.5,z:(bounds.minZ+bounds.maxZ)/2},
       {x:110,y:.3,z:bounds.maxZ-bounds.minZ+150},water);
