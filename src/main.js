@@ -3375,6 +3375,7 @@ sprintResultPanel.querySelector("#sprint-retry").addEventListener("click",()=>{s
 sprintResultPanel.querySelector("#sprint-exit").addEventListener("click",()=>{sprintResultPanel.classList.add("hidden");raceActive=false;raceGates.forEach(g=>g.enabled=false);showMainMenu();renderGameModeHub()});
 
 let circuitRace=null,circuitVisuals=null,circuitScene=null,circuitSceneHidden=[],circuitRaceHudClock=0,circuitPreviousPosition=null,circuitCalloutUntil=0;
+function playerResultPlaceholder(snapshot){return Boolean(snapshot?.standings?.some(car=>car.id==="player"))}
 function updateRemoteRaceDriver(snapshot){
  let entity=remoteRaceDrivers.get(snapshot.userId);
  if(!entity){
@@ -3609,6 +3610,7 @@ function renderCircuitRaceHud(){
  }
  if(snapshot.phase==="finished"||snapshot.phase==="destroyed"){
   raceActive=false;
+  if(raceLobby&&playerResultPlaceholder(snapshot))raceLobby.finish(snapshot.elapsed||0,snapshot.standings.find(car=>car.id==="player")?.position||1).catch(error=>{raceRoomStatus.textContent=error.message});
   const destroyed=snapshot.phase==="destroyed";
   const resultRows=snapshot.results.map(result=>'<p class="'+(result.carId==="player"?"is-player-result":"")+'"><strong>'+result.position+'. '+result.name+'</strong><span>'+(result.finishTime?result.finishTime.toFixed(2)+"s":(result.carId==="player"&&destroyed?"DNF":"—"))+'</span></p>').join("");
   const profileReward=recordCircuitProfileResult(snapshot,destroyed,selectedCircuitMode);
