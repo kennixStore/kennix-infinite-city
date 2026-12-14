@@ -156,6 +156,9 @@ export async function joinRaceLobby(roomCode, callbacks = {}) {
 
   return {
     room,
+    channel,
+    userId,
+    displayName,
     get isHost() { return hostId === userId; },
     get isReady() { return isReady; },
     async setReady(value) {
