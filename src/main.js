@@ -3465,6 +3465,9 @@ function clearCircuitRace(){
  raceActive=false;
 }
 function startCircuitRace(mode=selectedCircuitMode){
+ // Start circuit races in an external chase view so a saved cockpit/bonnet
+ // camera cannot clip the roof and obscure the car on the starting grid.
+ cameraMode="chase";persistCameraMode();syncCameraButton();
  selectedCircuitMode=mode;activeCityMode=mode;
  const environment=RACE_ENVIRONMENTS.find(item=>item.id===raceSetup.querySelector("#race-environment").value)||RACE_ENVIRONMENTS[0];
  const definition=DEFAULT_CIRCUITS.find(item=>item.id===raceSetup.querySelector("#race-track").value&&environment.trackIds.includes(item.id))||DEFAULT_CIRCUITS.find(item=>item.id===environment.trackIds[0])||DEFAULT_CIRCUITS[0];
@@ -4820,7 +4823,7 @@ app.on("update", dt => {
   if(gamePaused)return;
   if(circuitRace){
     if(raceActive){
-      const steer=Math.max(-1,Math.min(1,wheelSteeringInput+(isDown("a","arrowleft","left")?-1:0)+(isDown("d","arrowright","right")?1:0)));
+      const steer=-Math.max(-1,Math.min(1,wheelSteeringInput+(isDown("a","arrowleft","left")?-1:0)+(isDown("d","arrowright","right")?1:0)));
       const throttle=isDown("w","arrowup","gas")?1:0;
       const brake=isDown("s","arrowdown","brake")?1:0;
       const previousEventCount=circuitRace.events.length;
