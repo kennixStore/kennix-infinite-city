@@ -1517,3 +1517,27 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){
  .touch-controls button{transition:none!important}
 }
+
+
+/* KENNIX UI copy and layout polish — clearer hierarchy and mobile-safe race setup. */
+.race-setup-heading{grid-column:1/-1;display:grid;gap:5px;padding:3px 2px 8px}
+.race-setup-heading h2{margin:0;color:#f1dfbd;font:900 clamp(15px,2vw,20px)/1.2 system-ui;letter-spacing:.12em}
+.race-setup-heading p{margin:0;color:#aebbc0;font:500 11px/1.5 system-ui;letter-spacing:.01em}
+.race-setup-panel label{font-size:9px;letter-spacing:.1em;line-height:1.35}
+.race-setup-panel select{font-size:12px;letter-spacing:.015em}
+.race-online-panel h3{font-size:11px;letter-spacing:.13em}
+.race-online-panel>p{font-size:11px;line-height:1.5;letter-spacing:0}
+.race-online-panel label{font-size:9px;letter-spacing:.08em}
+.race-online-panel input{box-sizing:border-box;min-height:43px;padding:9px 11px;border:1px solid rgba(216,182,117,.32);border-radius:4px;background:#101a21;color:#f3eee2;font:600 13px system-ui}
+.race-online-actions button{font-size:9px;letter-spacing:.07em;white-space:normal;line-height:1.25}
+.kx-menu-actions>button small,.kx-mode-card small{overflow-wrap:anywhere;word-break:normal}
+.kx-menu-actions>button strong,.kx-mode-card strong{line-height:1.35}
+@media(max-width:600px){
+ .race-setup-heading p{font-size:10px}
+ .race-setup-panel{gap:7px}
+ .race-setup-panel label{font-size:8px}
+ .race-setup-panel select{font-size:11px;padding:8px 7px}
+ .race-online-panel{padding:11px;gap:8px}
+ .race-online-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .race-online-actions button{min-width:0;padding:8px 6px;font-size:8px}
+}
