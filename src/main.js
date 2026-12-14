@@ -3593,7 +3593,7 @@ function renderCircuitRaceHud(){
  const progress=totalRaceDistance>0?Math.min(100,((playerCar?.distanceTravelled||0)/totalRaceDistance)*100):0;
  circuitProgressFill.style.width=progress.toFixed(1)+"%";
  if(player&&circuitPreviousPosition!==null&&player.position!==circuitPreviousPosition){
-  circuitCalloutLabel.textContent=player.position<circuitPreviousPosition?"POSITION UP • P"+player.position:"POSITION LOST • P"+player.position;
+  circuitCalloutLabel.textContent=player.position<circuitPreviousPosition?"OVERTAKEN • NOW P"+player.position:"DROPPED TO P"+player.position;
   circuitCalloutUntil=performance.now()+1700;
  }
  if(player)circuitPreviousPosition=player.position;
@@ -4914,6 +4914,10 @@ app.on("update", dt => {
         tireSquealGain.gain.setTargetAtTime(slip>.14 ? .035+slip*.055 : 0,audioContext.currentTime,.06);
       }
       if(playerCar){
+        // The open-world speedometer update is skipped during circuit races,
+        // so keep the shared dashboard synced to the actual race vehicle.
+        if(speedValue)speedValue.textContent=Math.round(Math.max(0,playerCar.speed||0)*3.6).toString().padStart(3,"0");
+        if(gearValue)gearValue.textContent=(playerCar.speed||0)>.6?"D":(playerCar.speed||0)<-.6?"R":"N";
         const playerVisual=circuitVisuals?.vehicles.find(item=>item.car.isPlayer)?.visual;
         const steeringAnchor=playerVisual?.steeringWheel?.getPosition?.()||null;
         const speedRatio=Math.min(1,Math.abs(playerCar.speed||0)/58);
