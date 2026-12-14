@@ -4120,7 +4120,22 @@ async function refreshAccount(){
 async function refreshWallet(){walletLabel.textContent="KX "+(await getKXBalance()).toLocaleString("en-US")}
 async function runOnline(button,task){const label=button.textContent;button.disabled=true;button.textContent="PLEASE WAIT";try{await task()}catch(error){onlineStatus.textContent=error.message||"Request failed"}finally{button.disabled=false;button.textContent=label}}
 accountButton.addEventListener("click",openAccount);
-onlinePanel.querySelector("#account-create").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{if(accountPassword.value.length<8)throw new Error("Password must be at least 8 characters.");await createPlayerAccount(accountEmail.value.trim(),accountPassword.value,accountName.value.trim());accountPassword.value="";onlineStatus.textContent="Registration submitted. Confirm your email if requested.";await refreshAccount()}));
+onlinePanel.querySelector("#account-create").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{
+ const name=accountName.value.trim(),email=accountEmail.value.trim(),password=accountPassword.value;
+ if(name.length<2)throw new Error("Enter a driver name with at least 2 characters.");
+ if(!email||!accountEmail.validity.valid)throw new Error("Enter a valid email address.");
+ if(password.length<8)throw new Error("Password must be at least 8 characters.");
+ const result=await createPlayerAccount(email,password,name);
+ accountPassword.value="";
+ await refreshAccount();
+ if(result?.session){
+  onlineStatus.textContent="Account created successfully. You are now signed in.";
+ }else if(result?.user){
+  onlineStatus.textContent="Account created. Check your email inbox (and spam folder) to confirm your address, then sign in.";
+ }else{
+  onlineStatus.textContent="Registration request completed. Check your email for next steps.";
+ }
+}));
 onlinePanel.querySelector("#account-login").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{await signInPlayer(accountEmail.value.trim(),accountPassword.value);accountPassword.value="";await refreshAccount()}));
 
 onlinePanel.querySelector("#account-reset").addEventListener("click",e=>runOnline(e.currentTarget,async()=>{await requestPasswordReset(accountEmail.value.trim());onlineStatus.textContent="If the email is registered, a password reset link has been sent."}));
